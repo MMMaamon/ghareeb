@@ -1,8 +1,59 @@
 // One server projection for ordinary accounts. The demo store never crosses this boundary.
+// Other people's answers are readable only after answering, or by the host.
+const openRounds75 = `SELECT scope AS id FROM g72_items WHERE actor=?1 AND kind='roundAnswer'
+  UNION SELECT id FROM g72_items WHERE actor=?1 AND kind='roundQuestion'`;
+
+// An answer needs its own author's history, the question and its host. It
+// never needs the rest of the community.
+function answerQueries(db, me, scenario) {
+  const id = typeof scenario === 'string' ? scenario.slice(0, 64) : '';
+  const parties = `(SELECT ?1 UNION SELECT actor FROM g72_items WHERE kind='roundQuestion' AND id=?2)`;
+  const sql = text => db.prepare(text).bind(me.id, id);
+  return [
+    db.prepare("SELECT version FROM g72_versions WHERE id='write'"),
+    sql(`SELECT * FROM g72_items WHERE actor=?1 AND kind IN
+        ('roundQuestion','roundAnswer','roundComment','roundFlag','dailyNote','extraPick')
+      UNION SELECT * FROM g72_items WHERE kind='roundQuestion' AND id=?2
+      UNION SELECT * FROM g72_items WHERE kind='safetyPrefs' AND id IN ${parties}
+      UNION SELECT * FROM g72_items WHERE kind='safetyCase' AND target=?1
+      UNION SELECT * FROM g72_items WHERE kind='safetyCase' AND id='round:'||?2`),
+    sql(`SELECT id,avatar,tag,created_at FROM g47_members WHERE id IN ${parties}`),
+    sql(`SELECT id,actor,target,created_at FROM g47_follows WHERE actor IN ${parties} AND target IN ${parties}`),
+    sql(`SELECT actor,target FROM g47_blocks WHERE actor IN ${parties} AND target IN ${parties}`),
+    sql(`SELECT actor,post,reason,created_at FROM g47_reports WHERE actor=?1 AND post=?2`),
+  ];
+}
+
+// Independent answers must not compete for the community-wide version. The
+// insert itself checks for an earlier answer, a deleted question and blocks.
+// An answer to a member's question still advances the version, so a concurrent
+// deletion of that question reads it again and removes the answer too.
+async function commitAnswer(c, scenario) {
+  const {db} = c;
+  const row = c.rows.findLast(r => r.kind === 'roundAnswer' && r.actor === c.me && r.scope === scenario);
+  const {host=null, asked=null} = row.data;
+  const steps = [db.prepare(`INSERT INTO g72_items(kind,id,actor,target,scope,parent,data,created_at,updated_at)
+    SELECT 'roundAnswer',?1,?2,?3,?4,NULL,?5,?6,?6
+    WHERE NOT EXISTS(SELECT 1 FROM g72_items WHERE kind='roundAnswer' AND actor=?2 AND scope=?4)
+      AND (?3 IS NULL OR (
+        EXISTS(SELECT 1 FROM g72_items WHERE kind='roundQuestion' AND id=?4 AND actor=?3 AND created_at=?7)
+        AND NOT EXISTS(SELECT 1 FROM g47_blocks WHERE (actor=?2 AND target=?3) OR (actor=?3 AND target=?2))))
+    RETURNING id`).bind(row.id, c.me, host, scenario, JSON.stringify(row.data), row.created_at, asked)];
+  if (host) steps.push(db.prepare(`INSERT INTO g72_versions(id,version) VALUES('write',1)
+    ON CONFLICT(id) DO UPDATE SET version=version+1`));
+  const [saved] = await db.batch(steps);
+  if (saved.results.length) return;
+  const mine = await db.prepare("SELECT 1 FROM g72_items WHERE kind='roundAnswer' AND actor=? AND scope=?")
+    .bind(c.me, scenario).first();
+  if (mine) ghFail('gh_answered', 409);
+  ghFail('gh_missing', 404);
+}
+
 // A feed read only needs the visible window and the principals of its
 // active discussions. Keep the entire authorisation graph for mutations.
 // Scope room contents in SQL before parsing, then apply the existing
 // membership, channel epoch and block checks in tiesView72.
+// D1 allows at most five terms in one compound SELECT.
 function feedQueries75(db, me, snapshot) {
   const people = new Set([me.id, ...snapshot.members.map(p=>p.id),
     ...snapshot.blocked.map(p=>p.id), ...snapshot.mutual, ...snapshot.posts.map(p=>p.author_id)]);
@@ -13,17 +64,30 @@ function feedQueries75(db, me, snapshot) {
     db.prepare(`WITH rooms(id) AS MATERIALIZED (
       SELECT id FROM g72_items r WHERE r.kind='tiesRoom' AND
         (r.actor=?1 OR EXISTS (SELECT 1 FROM json_each(r.data,'$.guests') j
-                               WHERE json_extract(j.value,'$.member')=?1)))
-      SELECT * FROM g72_items WHERE kind NOT IN ('tiesParcel','support75','gate75','invite75')
-        AND (kind NOT IN ('safetyMeasure','journey75','dailyPrefs','extraLater','extraWatch','safetyRead') OR actor=?1)
+                               WHERE json_extract(j.value,'$.member')=?1))),
+      answered(id) AS MATERIALIZED (${openRounds75})
+      SELECT * FROM g72_items WHERE kind<'roundAnswer' AND kind NOT IN ('gate75','invite75')
+        AND (kind NOT IN ('journey75','dailyPrefs','extraLater','extraWatch') OR actor=?1)
         AND (kind<>'extraInvite' OR actor=?1 OR target=?1)
+      UNION ALL SELECT r.* FROM answered a CROSS JOIN g72_items r INDEXED BY g72_scope
+        WHERE r.scope=a.id AND r.kind IN ('roundAnswer','roundComment')
+      UNION ALL SELECT r.* FROM g72_items r INDEXED BY g72_actors
+        WHERE r.actor=?1 AND r.kind IN ('roundAnswer','roundComment') AND r.scope NOT IN (SELECT id FROM answered)
+      UNION ALL SELECT r.* FROM g72_items f INDEXED BY g72_actors CROSS JOIN g72_items r
+        WHERE f.actor=?1 AND f.kind='roundFlag' AND r.id=f.parent AND r.kind IN ('roundAnswer','roundComment')
+          AND r.actor<>?1 AND r.scope NOT IN (SELECT id FROM answered)
+      UNION ALL SELECT * FROM g72_items WHERE kind>'roundComment' AND kind NOT IN ('tiesParcel','support75')
+        AND (kind NOT IN ('safetyMeasure','safetyRead') OR actor=?1)
         AND (kind<>'tiesRoom' OR id IN (SELECT id FROM rooms))
         AND (kind<>'tiesLine' OR scope IN (SELECT id FROM rooms))`).bind(me.id),
     db.prepare(`WITH relevant(id) AS (
       SELECT value FROM json_each(?1)
+      UNION SELECT r.actor FROM (${openRounds75.replaceAll('?1','?2')}) a CROSS JOIN g72_items r INDEXED BY g72_scope
+        WHERE r.scope=a.id AND r.kind IN ('roundAnswer','roundComment')
       UNION SELECT actor FROM g72_items WHERE kind IN
-        ('roundAnswer','roundComment','roundQuestion','dailyNote','tiesLink','tiesRoom','extraInvite','safetyCase')
+        ('roundQuestion','dailyNote','tiesLink','tiesRoom','extraInvite','safetyCase')
       UNION SELECT target FROM g72_items WHERE kind IN ('tiesLink','extraInvite','safetyCase')
+        OR (kind='roundFlag' AND actor=?2)
       UNION SELECT j.value FROM g72_items r,json_each(r.data,'$.muted') j
         WHERE r.kind='dailyPrefs' AND r.actor=?2)
       SELECT id,avatar,tag,created_at FROM g47_members WHERE id IN (SELECT id FROM relevant)`).bind(users,me.id),
@@ -39,16 +103,16 @@ function feedQueries75(db, me, snapshot) {
   ];
 }
 
-async function context72(env, me, now, snapshot=null) {
+async function context72(env, me, now, snapshot=null, queries=null) {
   const db = env.DB;
-  const [version, items, people, edges, blocked, flags] = await db.batch(snapshot ? feedQueries75(db,me,snapshot) : [
+  const [version, items, people, edges, blocked, flags] = await db.batch(queries ?? (snapshot ? feedQueries75(db,me,snapshot) : [
     "SELECT version FROM g72_versions WHERE id='write'",
     db.prepare("SELECT * FROM g72_items WHERE kind<>'tiesParcel' AND kind<>'support75' AND kind NOT IN ('gate75','invite75') AND (kind NOT IN ('safetyMeasure','journey75') OR actor=?)").bind(me.id),
     "SELECT id,avatar,tag,created_at FROM g47_members",
     "SELECT id,actor,target,created_at FROM g47_follows",
     "SELECT actor,target FROM g47_blocks",
     "SELECT actor,post,reason,created_at FROM g47_reports",
-  ].map(sql=>typeof sql==='string'?db.prepare(sql):sql));
+  ].map(sql=>typeof sql==='string'?db.prepare(sql):sql)));
   const members = new Map(people.results.map(m=>[m.id,ghProfile(m)]));
   if(!members.has(me.id)) ghFail('gh_session',403);
   const blocks = new Set(blocked.results.map(b=>b.actor+':'+b.target));
@@ -144,10 +208,24 @@ async function feed72(env,me,params) {
   await safetyView72(c);
   c.feed.activity.sort((a,b)=>b.created_at.localeCompare(a.created_at));
   c.feed.activity=c.feed.activity.slice(0,80);
+  roundTrim72(c,params);
   return c.feed;
 }
 
-async function mutate72(env,me,input,now) {
+// Another member's change can land between reading the community and saving.
+// The whole batch was rolled back, so read again and repeat it. Public-write
+// counters are charged on the first attempt only.
+async function mutate72(env,me,input) {
+  for(let attempt=0;;attempt++) {
+    try {return await mutateOnce72(env,me,input,Date.now(),attempt>0);}
+    catch(error) {
+      if(!(error instanceof GhRequestError)||error.message!=='gh_busy'||attempt>=9)throw error;
+      await new Promise(done=>setTimeout(done,Math.random()*Math.min(400,20*2**attempt)));
+    }
+  }
+}
+
+async function mutateOnce72(env,me,input,now,repeated) {
   const db=env.DB, op=input.op, user=me.id;
   if(op==='safety67' && input.choice==='launch75')return launchAPI75(env,me,input,now);
   if(op==='safety67' && input.choice==='help75')return helpAPI75(env,me,input,now);
@@ -159,7 +237,8 @@ async function mutate72(env,me,input,now) {
     await db.prepare('UPDATE g47_members SET seen_at=MAX(COALESCE(seen_at,0),?) WHERE id=?').bind(now,user).run();
     return ghReply({ok:true});
   }
-  const c=await context72(env,me,now);
+  const answering=op==='place69'&&input.task==='answer';
+  const c=await context72(env,me,now,null,answering?answerQueries(db,me,input.scenario):null);
   async function extra(){
     const params=new URLSearchParams();
     const target=input.post??input.reply??input.replyTo??input.parent;
@@ -167,9 +246,9 @@ async function mutate72(env,me,input,now) {
     c.feed=await ghSnapshot(db,me,params);
     return extraAction72(c,input);
   }
-  if(['ties67','daily67','avatar69','place69','safety67'].includes(op))tiesExpire72(c);
+  if(!answering&&['ties67','daily67','avatar69','place69','safety67'].includes(op))tiesExpire72(c);
   if(op==='publish')await guardPost72(c,input);
-  if(typeof defense73==='function')await defense73(c,input,env);
+  if(!repeated&&typeof defense73==='function')await defense73(c,input,env);
   let published, committed=false, broadcast=false;
   switch(op) {
     case 'publish':
@@ -230,6 +309,7 @@ async function mutate72(env,me,input,now) {
       break;
     case 'place69':case 'return70':
       await roundAction72(c,input);
+      if(answering){await commitAnswer(c,input.scenario);committed=true;}
       broadcast=!['report','hide'].includes(input.task);
       if(!broadcast){
         c.notify.clear();c.notify.add(user);
@@ -255,5 +335,6 @@ async function mutate72(env,me,input,now) {
   }
   await socialPulse72(db,c.notify,broadcast);
   if(typeof pushSocial73==='function')await pushSocial73(env,c,input,published);
-  return ghReply(published?{ok:true,id:published}:{ok:true});
+  const care=typeof defenseFields73==='function'&&defenseFields73(input).some(ghNeedsCare);
+  return ghReply({ok:true,...(published?{id:published}:{}),...(care?{care}:{})});
 }

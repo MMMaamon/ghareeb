@@ -19,7 +19,9 @@ import 'widget_helpers.dart' show key;
 class _Server {
   final world = LocalWorld.seeded();
   final writes = <Json>[];
-  bool extended = true;
+  final queries = <Map<String, String>>[];
+  bool extended = true, care = false;
+  Json? totals;
 
   Future<http.Response> handle(http.Request request) async {
     expect(request.url.path, '/api/community');
@@ -29,11 +31,13 @@ class _Server {
       expect(data['viewer'], world.viewer);
       world.mutate(data);
       writes.add(data);
-      return http.Response('{"ok":true}', 200);
+      return http.Response(jsonEncode({'ok': true, 'care': care}), 200);
     }
     final data = world.feed();
     data['safety67'] = {'admin': false, 'cases': <Json>[]};
     if (extended) data['extended72'] = true;
+    if (totals != null) (data['place69'] as Json)['totals'] = totals;
+    queries.add(request.url.queryParameters);
     return http.Response.bytes(utf8.encode(jsonEncode(data)), 200);
   }
 }
@@ -162,10 +166,25 @@ void main() {
       await _tap(t, 'place-preview69');
       expect(api.writes.any((e) => e['op'] == 'place69'), isFalse);
       expect(key('place-poll69'), findsNothing);
+      api.care = true;
+      api.totals = {
+        for (final id in placeRounds69.keys)
+          id: {
+            'answers': 400,
+            'counts': [100, 120, 90, 90],
+          },
+      };
       await _tap(t, 'place-send69');
       expect(key('place-poll69'), findsOneWidget);
       expect(api.writes.last['op'], 'place69');
       expect(api.writes.last['task'], 'answer');
+      expect(key('care-offer'), findsOneWidget);
+      await t.tap(key('care-close'));
+      await t.pumpAndSettle();
+      expect(key('care-offer'), findsNothing);
+      expect(find.text('120 / 400'), findsOneWidget);
+      await _tap(t, 'place-more-answers');
+      expect(api.queries.last['take'], '60');
       await _finish(t);
     },
   );
