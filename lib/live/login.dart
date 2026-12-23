@@ -28,7 +28,11 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
   final _passwordFocus = FocusNode();
   final _repeatFocus = FocusNode();
   final _codeFocus = FocusNode();
-  _LoginMode _mode = _LoginMode.login;
+  // Someone following a friend's question is most likely new here.
+  late _LoginMode _mode =
+      ref.read(_pending75).scenario == null && ref.read(_pending75).quiz == null
+      ? _LoginMode.login
+      : _LoginMode.register;
   bool get _register => _mode == _LoginMode.register;
   bool get _recover => _mode == _LoginMode.recover;
   bool get _newPassword => _mode != _LoginMode.login;

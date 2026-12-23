@@ -14,8 +14,7 @@ const _packageHost = 'ghareeb-community.lastinglapis1.chatgpt.site';
 
 // The local viewer and the two self-contained files never link to a host.
 bool get packageAvailable =>
-    Uri.base.scheme == 'https' &&
-    Uri.base.host == _packageHost;
+    Uri.base.scheme == 'https' && Uri.base.host == _packageHost;
 
 void getPackage() {
   if (!packageAvailable) return;

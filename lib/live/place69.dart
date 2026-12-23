@@ -56,6 +56,7 @@ Future<void> _openPlace69(
   BuildContext context, {
   String? scenario,
   String? person,
+  int? choice,
 }) async {
   if (!canOpenPage(context)) return;
   final scope = ProviderScope.containerOf(context, listen: false);
@@ -81,16 +82,29 @@ Future<void> _openPlace69(
   }
   await pushPage<void>(
     context,
-    (_) => _Place69(viewer: viewer, start: start, person: person),
+    (_) => _Place69(
+      viewer: viewer,
+      start: start,
+      person: person,
+      choice: scenario == null ? null : choice,
+    ),
     private: true,
   );
   scope.read(liveProvider.notifier).endAnswers();
 }
 
 class _Place69 extends ConsumerStatefulWidget {
-  const _Place69({required this.viewer, required this.start, this.person});
+  const _Place69({
+    required this.viewer,
+    required this.start,
+    this.person,
+    this.choice,
+  });
   final String viewer, start;
   final String? person;
+
+  /// Marked on the way here. It still waits for the member's confirmation.
+  final int? choice;
   @override
   ConsumerState<_Place69> createState() => _PlaceState69();
 }
@@ -101,7 +115,7 @@ class _PlaceState69 extends ConsumerState<_Place69> {
   final _comparison71 = GlobalKey();
   final _scroll = ScrollController();
   late String current = widget.start;
-  int? choice;
+  late int? choice = widget.choice;
   bool reveal = false, sending = false, writing = false;
   (String, String)? preview;
   String? error;
@@ -901,60 +915,11 @@ class _PlaceState69 extends ConsumerState<_Place69> {
         ),
         const SizedBox(height: 10),
         for (final (i, text) in options.indexed) ...[
-          Semantics(
-            inMutuallyExclusiveGroup: true,
-            checked: choice == i,
-            child: Material(
-              color: choice == i ? c.primaryContainer : c.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(
-                  color: choice == i ? c.primary : c.outlineVariant,
-                  width: choice == i ? 1.6 : 1,
-                ),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                key: ValueKey('place-choice69-$i'),
-                onTap: sending ? null : () => setState(() => choice = i),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 52),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    child: Row(
-                      children: [
-                        ExcludeSemantics(
-                          child: Icon(
-                            choice == i
-                                ? Icons.check_circle_rounded
-                                : Icons.circle_outlined,
-                            size: 21,
-                            color: choice == i ? c.primary : c.outline,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            text,
-                            textDirection: contentDirection(text, null),
-                            style: TextStyle(
-                              fontSize: 16,
-                              height: 1.5,
-                              fontWeight: choice == i
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          _Option82(
+            key: ValueKey('place-choice69-$i'),
+            label: text,
+            selected: choice == i,
+            onTap: sending ? null : () => setState(() => choice = i),
           ),
           const SizedBox(height: 8),
         ],
@@ -1186,6 +1151,23 @@ class _PlaceState69 extends ConsumerState<_Place69> {
               index == mine,
               c,
             ),
+          // A small count says little. One more person says something real.
+          if (mine != null &&
+              total < 10 &&
+              placeRounds69.containsKey(current)) ...[
+            const SizedBox(height: 16),
+            Text(
+              context.tr('لسه عدد اللي جاوبوا قليل. شوف صاحبك هيختار إيه.'),
+              style: TextStyle(color: c.onSurfaceVariant, height: 1.55),
+            ),
+            const SizedBox(height: 8),
+            FilledButton.tonalIcon(
+              key: const ValueKey('place-invite82'),
+              onPressed: sending ? null : () => _send82(context, current),
+              icon: const Icon(Icons.send_rounded, size: 19),
+              label: Text(context.tr('ابعت الموقف لصاحبك')),
+            ),
+          ],
           if (rows.any((r) => r['sample'] == true)) ...[
             const SizedBox(height: 12),
             Text(

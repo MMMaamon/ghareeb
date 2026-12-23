@@ -66,6 +66,7 @@ import 'keep_stub.dart' if (dart.library.js_interop) 'keep_web.dart';
 import 'nav_stub.dart' if (dart.library.js_interop) 'nav_web.dart';
 
 import 'vault_stub.dart' if (dart.library.js_interop) 'vault_web.dart';
+import 'send_stub.dart' if (dart.library.js_interop) 'send_web.dart';
 import 'site_mode.dart';
 
 part 'translated_text.dart';
@@ -134,6 +135,7 @@ part 'check_ins.dart';
 part 'care_writer.dart';
 part 'care_cards.dart';
 part 'care_hub.dart';
+part 'first82.dart';
 part 'ground.dart';
 part 'heard.dart';
 part 'circle_index.dart';
@@ -261,6 +263,8 @@ class _WelcomeNetworkState extends ConsumerState<_WelcomeNetwork> {
     );
     return WelcomeFrame(
       demo: false,
+      // A friend's question is the one to answer, not the sample above it.
+      question: ref.watch(_pending75).scenario == null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

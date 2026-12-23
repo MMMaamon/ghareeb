@@ -112,9 +112,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
 
   Future<void> invite() async {
     try {
-      await Clipboard.setData(
-        const ClipboardData(text: _site75),
-      );
+      await Clipboard.setData(const ClipboardData(text: _site75));
       if (mounted) notice(context, context.tr('اتنسخ رابط غريب.'));
     } catch (_) {
       if (mounted) notice(context, context.tr('تعذّر النسخ.'));
@@ -863,7 +861,15 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             const SizedBox(height: 10),
             // The introduction already opens the same questions.
             if (cold)
-              _DailyRound75(s)
+              _RoundCard82(
+                s,
+                dailyRound75(
+                  DateTime.now(),
+                  arabic: displayMessages.code == 'ar',
+                ),
+                key: const ValueKey('daily75-first'),
+                today: true,
+              )
             else if (!introduction)
               _PlaceFeature70(s),
           ],
@@ -1225,6 +1231,9 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
         SizedBox(height: enhanced && dialogues ? 6 : 10),
       ],
     );
+    // A short feed ends with something to do instead of an empty screen.
+    final sparse =
+        beforeFirst && enhanced && count > 0 && b.threads.length < _few82;
     return RefreshIndicator(
       onRefresh: ref.read(liveProvider.notifier).refresh,
       child: ListView.builder(
@@ -1249,20 +1258,17 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
           w < 420 ? 12 : 18,
           32 + MediaQuery.textScalerOf(context).scale(34),
         ),
-        itemCount: count == 0 ? 2 : count + 1,
+        itemCount: count == 0 ? 2 : count + (sparse ? 2 : 1),
         itemBuilder: (context, i) {
           if (i == 0) return heading;
-          if (cold) {
-            return Center(
-              child: TextButton(
-                key: const ValueKey('daily75-more'),
-                onPressed: () => _openPlace69(context),
-                child: Text(context.tr('مواقف تانية')),
-              ),
+          if (cold || count > 0 && i > count) {
+            return Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: _FewPosts82(s, cold: cold),
             );
           }
           if (count == 0) {
-            return Paper(
+            final empty = Paper(
               child: Column(
                 children: [
                   const SizedBox(height: 78, child: CharacterScene.listen()),
@@ -1390,6 +1396,26 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                     ),
                 ],
               ),
+            );
+            // Nobody else is here yet, so a filter can't help. A friend can.
+            if (!enhanced ||
+                bookmarks ||
+                query.isNotEmpty ||
+                b.threads.any((e) => e.authorId != me.id)) {
+              return empty;
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                empty,
+                const SizedBox(height: 10),
+                _InviteRow82(
+                  id: dailyRound75(
+                    DateTime.now(),
+                    arabic: displayMessages.code == 'ar',
+                  ),
+                ),
+              ],
             );
           }
           if (missed) {

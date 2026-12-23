@@ -196,6 +196,12 @@ class _Discover67State extends ConsumerState<_Discover67> {
       ...excluded,
       if (selected == null && daily != null) daily,
     });
+    // Nobody else has written yet.
+    final alone =
+        people.isEmpty &&
+        selected == null &&
+        excluded.isEmpty &&
+        dailyExamples.isEmpty;
     final c = Theme.of(context).colorScheme;
     void choose(_Path67? path) => setState(() {
       selected = path;
@@ -276,73 +282,84 @@ class _Discover67State extends ConsumerState<_Discover67> {
                     board: board,
                   ),
                 ],
-                const SizedBox(height: 18),
-                title(context.tr('ناس ممكن تفهمك')),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 3,
-                  children: [
-                    for (final path in <_Path67?>[null, ..._Path67.values])
-                      ChoiceChip(
-                        key: ValueKey(
-                          'discover67-reason-${path?.name ?? 'all'}',
+                if (alone) ...[
+                  const SizedBox(height: 16),
+                  _FewPosts82(ref.watch(liveProvider), cold: false),
+                ],
+                // Filters over nobody only look broken.
+                if (!alone) ...[
+                  const SizedBox(height: 18),
+                  title(context.tr('ناس ممكن تفهمك')),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 3,
+                    children: [
+                      for (final path in <_Path67?>[null, ..._Path67.values])
+                        ChoiceChip(
+                          key: ValueKey(
+                            'discover67-reason-${path?.name ?? 'all'}',
+                          ),
+                          selected: selected == path,
+                          label: Text(
+                            path == null
+                                ? context.tr('الكل')
+                                : _pathLabel67(context, path),
+                          ),
+                          onSelected: (_) => choose(path),
                         ),
-                        selected: selected == path,
-                        label: Text(
-                          path == null
-                              ? context.tr('الكل')
-                              : _pathLabel67(context, path),
-                        ),
-                        onSelected: (_) => choose(path),
+                    ],
+                  ),
+                  if (excluded.isNotEmpty)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        key: const ValueKey('discover67-reset'),
+                        icon: const Icon(Icons.undo_rounded),
+                        onPressed: () =>
+                            ref.read(_discoveryDismissals67.notifier).clear(),
+                        label: Text(context.tr('رجّع الاقتراحات اللي خبيتها')),
                       ),
-                  ],
-                ),
-                if (excluded.isNotEmpty)
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: TextButton.icon(
-                      key: const ValueKey('discover67-reset'),
-                      icon: const Icon(Icons.undo_rounded),
-                      onPressed: () =>
-                          ref.read(_discoveryDismissals67.notifier).clear(),
-                      label: Text(context.tr('رجّع الاقتراحات اللي خبيتها')),
                     ),
-                  ),
-                if (people.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text(
-                      context.tr('مفيش اقتراحات تانية هنا حاليًا.'),
-                      style: TextStyle(color: c.onSurfaceVariant),
+                  if (people.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        context.tr('مفيش اقتراحات تانية هنا حاليًا.'),
+                        style: TextStyle(color: c.onSurfaceVariant),
+                      ),
                     ),
-                  ),
-                for (final row in people.take(limit))
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: _Person67(
-                      match: row,
-                      board: board,
-                      hidden: widget.hidden,
+                  for (final row in people.take(limit))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: _Person67(
+                        match: row,
+                        board: board,
+                        hidden: widget.hidden,
+                      ),
                     ),
+                  if (people.length > limit)
+                    TextButton(
+                      onPressed: () => setState(() => limit += 4),
+                      child: Text(context.tr('عرض المزيد')),
+                    ),
+                ],
+                if (index.waiting != null) ...[
+                  const SizedBox(height: 16),
+                  _Waiting67(
+                    waiting: index.waiting,
+                    hidden: widget.hidden,
+                    onWaiting: widget.onWaiting,
                   ),
-                if (people.length > limit)
-                  TextButton(
-                    onPressed: () => setState(() => limit += 4),
-                    child: Text(context.tr('عرض المزيد')),
+                ],
+                if (index.recent.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _Weekly67(
+                    index: index,
+                    hidden: widget.hidden,
+                    me: board.me!.id,
                   ),
-                const SizedBox(height: 16),
-                _Waiting67(
-                  waiting: index.waiting,
-                  hidden: widget.hidden,
-                  onWaiting: widget.onWaiting,
-                ),
-                const SizedBox(height: 12),
-                _Weekly67(
-                  index: index,
-                  hidden: widget.hidden,
-                  me: board.me!.id,
-                ),
+                ],
                 const SizedBox(height: 14),
                 Wrap(
                   spacing: 7,
