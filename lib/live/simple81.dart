@@ -233,3 +233,9 @@ String _codeLines81(String code, double width) {
       groups.skip(i).take(row).join('-'),
   ].join('\n');
 }
+
+/// One of this member's own posts is waiting for a moderator. The marks on the
+/// way to the safety page lead its author to the reason.
+bool _held81(Json safety) => (safety['cases'] as List? ?? const [])
+    .whereType<Json>()
+    .any((row) => row['mine'] != true && row['status'] == 'held');

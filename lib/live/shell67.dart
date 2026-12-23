@@ -64,12 +64,9 @@ class _Shell67 extends ConsumerWidget {
       Icons.person_outline_rounded,
     ];
     const destinations = [0, 5, 6, 3, 7];
-    // Point the author to the reason when a post is held for a moderator.
     final review =
         (s.safety67['queue'] as List? ?? const []).isNotEmpty ||
-        (s.safety67['cases'] as List? ?? const []).whereType<Json>().any(
-          (row) => row['mine'] != true && row['status'] == 'held',
-        );
+        _held81(s.safety67);
     final pending = (s.ties67['pending'] as int? ?? 0) > 0;
     Key k(int i) => ValueKey(switch (i) {
       5 => 'nav-discover67',
