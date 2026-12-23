@@ -13,6 +13,8 @@ function pushConfig73(env) {
     const cfg=JSON.parse(env.GHAREEB_WEBPUSH);
     if(cfg?.vapid?.crv!=='P-256'||cfg.vapid.kty!=='EC'||
         ![cfg.vapid.x,cfg.vapid.y,cfg.vapid.d,cfg.storage].every(v=>typeof v==='string'&&/^[A-Za-z0-9_-]{43}$/.test(v)))return null;
+    // Where a push provider can reach the people running this site.
+    if(!/^https:\/\/[a-z0-9.-]+\/$/.test(cfg.site??''))cfg.site='https://ghareeb-community.lastinglapis1.chatgpt.site/';
     cfg.key=b6473(Uint8Array.of(4,...pushDecode73(cfg.vapid.x),...pushDecode73(cfg.vapid.y)));
     return cfg;
   } catch {return null;}
@@ -49,7 +51,7 @@ async function pushAuth73(cfg,origin,now) {
   const key=await crypto.subtle.importKey('jwk',cfg.vapid,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
   const encode=value=>b6473(pushCodec73.encode(JSON.stringify(value)));
   const msg=encode({typ:'JWT',alg:'ES256'})+'.'+encode({aud:origin,exp:Math.floor(now/1000)+1800,
-    sub:'https://ghareeb-community.lastinglapis1.chatgpt.site/'});
+    sub:cfg.site});
   const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,pushCodec73.encode(msg));
   return 'vapid t='+msg+'.'+b6473(sig)+', k='+cfg.key;
 }

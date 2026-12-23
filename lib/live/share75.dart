@@ -2,7 +2,7 @@ part of 'network.dart';
 
 // The link grammar admits only official scenarios. No free text, server-side
 // resource, author, draft, user ID, session token or recovery information.
-const _site75 = 'https://ghareeb-community.lastinglapis1.chatgpt.site/';
+const _site75 = 'https://$siteHost/';
 typedef _QuizPick75 = ({String id, int vote});
 
 String scenarioLink75(String id) {

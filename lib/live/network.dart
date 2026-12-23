@@ -66,6 +66,7 @@ import 'keep_stub.dart' if (dart.library.js_interop) 'keep_web.dart';
 import 'nav_stub.dart' if (dart.library.js_interop) 'nav_web.dart';
 
 import 'vault_stub.dart' if (dart.library.js_interop) 'vault_web.dart';
+import 'site_mode.dart';
 
 part 'translated_text.dart';
 part 'social_state.dart';

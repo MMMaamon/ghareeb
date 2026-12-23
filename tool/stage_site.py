@@ -16,7 +16,12 @@ def publishable(path: Path) -> bool:
             and path.name != 'flutter_service_worker.js')
 
 
-def stage(source: Path, output: Path) -> None:
+SITE = 'https://ghareeb-community.lastinglapis1.chatgpt.site/'
+
+
+def stage(source: Path, output: Path, origin: str = SITE) -> None:
+    if not re.fullmatch(r'https://[a-z0-9.-]+/', origin):
+        raise ValueError('Expected an https origin ending with a slash')
     number = json.loads((source / 'version.json').read_text())['build_number']
     if not re.fullmatch('[0-9]+', number):
         raise ValueError('Expected a numeric Flutter build number')
@@ -48,7 +53,6 @@ def stage(source: Path, output: Path) -> None:
     versioned = f'src="flutter_bootstrap.js?v={number}"'
     # Public link previews always use the same generic image and copy. No
     # member identifiers, message excerpts, answers or invite codes.
-    origin = 'https://ghareeb-community.lastinglapis1.chatgpt.site/'
     preview = f"""  <link rel="canonical" href="{origin}">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="ar_EG">
@@ -76,5 +80,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', nargs='?', type=Path, default=Path('build/web'))
     parser.add_argument('output', nargs='?', type=Path, default=Path('dist'))
+    parser.add_argument('--origin', default=SITE)
     args = parser.parse_args()
-    stage(args.source, args.output)
+    stage(args.source, args.output, args.origin)

@@ -15,7 +15,8 @@ const { extname, join, resolve, sep } = require('node:path');
 const { test } = require('node:test');
 const { database } = require('./live_test_db.cjs');
 
-const origin = 'https://ghareeb-community.lastinglapis1.chatgpt.site';
+// A build for another address (GHAREEB_HOST) is tested at that address.
+const origin = process.env.GH_ORIGIN || 'https://ghareeb-community.lastinglapis1.chatgpt.site';
 const story = 'حد قاطعني مرتين في الاجتماع. إزاي أرجع لكلامي بهدوء؟';
 const reply = 'ممكن تقول بهدوء إنك لسه مكمّلتش فكرتك.';
 const privateText = 'شكراً إنك سمعتني النهارده.';

@@ -113,9 +113,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
   Future<void> invite() async {
     try {
       await Clipboard.setData(
-        const ClipboardData(
-          text: 'https://ghareeb-community.lastinglapis1.chatgpt.site/',
-        ),
+        const ClipboardData(text: _site75),
       );
       if (mounted) notice(context, context.tr('اتنسخ رابط غريب.'));
     } catch (_) {
