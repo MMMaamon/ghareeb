@@ -166,6 +166,7 @@ part 'profile.dart';
 part 'thread.dart';
 part 'composer.dart';
 part 'chat.dart';
+part 'care_offer.dart';
 
 class LiveNetwork extends ConsumerStatefulWidget {
   const LiveNetwork({super.key});
@@ -208,7 +209,10 @@ class _NetworkState extends ConsumerState<LiveNetwork> {
     return MaterialApp(
       key: ValueKey(key),
       onGenerateTitle: appTitle,
-      builder: (ctx, child) => _back.wrap(ctx, localizedApp(ctx, child)),
+      builder: (ctx, child) => _CareOffer(
+        offer: ref.read(liveProvider.notifier).careOffer,
+        child: _back.wrap(ctx, localizedApp(ctx, child)),
+      ),
       navigatorObservers: [_back],
       theme: ghareebTheme(false),
       darkTheme: ghareebTheme(true),

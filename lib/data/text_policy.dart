@@ -9,29 +9,89 @@ String demoBody(Object? raw, int maximum) {
   return raw.trim();
 }
 
-// Keep demo heuristics in step with gh_private.checked_text. Server-side
-// normalization (including NFKC) remains authoritative for real members.
+// Keep these patterns identical to edge/social.js, which stays authoritative
+// for real members. tool/policy_test.cjs compares the two copies. The
+// separate Supabase environment still has its earlier list.
 final _invisible = RegExp(r'[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]');
 final _letterOrDigit = RegExp(r'[\p{L}\p{Nd}]', unicode: true);
 final _fullWidth = RegExp(r'[\uff01-\uff5e]');
 final _contact = RegExp(
-  r'@|https?\s*:|www\.|\.(com|net|org|io|me|ly|co|eg|app|dev|info|link|xyz)([^a-z]|$)|(?:\p{Nd}[\s()_.+/-]*){7}',
+  r'@|(?:https?|ftp)\s*:|www\.|\.(com|net|org|io|me|ly|co|eg|app|dev|info|link|xyz)([^a-z]|$)|(?:\p{Nd}[\s()_.+/-]*){7}',
   unicode: true,
 );
-final _abuse = RegExp(
-  r'كسمك|كسامك|كسمامك|ابنمتناك|متناك|ابنوسخه|ابنالوسخه|ابنشرموطه|شرموط|ياعرص|ياخول|قحبه|ياحمار|ياكلب|ياغبي|يابهيم|يامغفل|ياوسخ|يازباله|ياحقير|ياحيوان|يلعنابوك|يلعنامك|ياعبيط|fuckyou|bitch',
+
+// Remove complete dates, year ranges and grouped amounts before looking for
+// a phone number. Digits next to any other digits always stay in place.
+final _numeric = RegExp(
+  r'(?<!\d[\s()_.+/-]*)(?:'
+  r'(?:0?[1-9]|[12]\d|3[01])([./-])(?:0?[1-9]|1[0-2])\1(?:19|20)\d\d'
+  r'|(?:19|20)\d\d([./-])(?:0?[1-9]|1[0-2])\2(?:0?[1-9]|[12]\d|3[01])'
+  r'|(?:19|20)\d\d\s*[-/]\s*(?:19|20)\d\d'
+  r'|[1-9]\d{0,2}([.,])\d{3}(?:\3\d{3})?'
+  r')(?![\s()_.+/-]*\d)',
 );
+
+// Slurs are refused in any position.
 final _slur = RegExp(
-  r'(^|[^ء-ي])(خول|عرص|غبي|حقير|وسخ|عبيط|بضان|احا|ابن الكلب)([^ء-ي]|$)',
+  r'(?<= )[وف]?(?:يا ?)?(?:ابن ?)?(?:ال)?(?:'
+  r'كس ?(?:ا?م|مام|اخت)(?:ك|كم|ه|ها|هم|ي)|متناك(?:ه|ين)?|شرموط[ء-ي]*|شراميط|قحب(?:ه|ات)'
+  r'|م?عرص(?:ين)?|خول(?:ات)?|بضان|احا|يلعن ?(?:دين ?)?(?:ابو|ام)(?:ك|كم)'
+  r'|fuck ?(?:yo)?u|bitch(?:es)?)(?= )|(?<= )[وف]?(?:يا ?)?[او]لاد? ?(?:ال)?(?:وسخه?|كلب)(?= )'
+  r'|(?<= )[وف]?(?:يا ?)?ابن ?(?:ال)?(?:وسخه?|كلب)(?= )',
 );
+
+// These words describe things, feelings and other people too. They are only
+// refused when they address the reader, along with first-person threats.
+final _addressed = RegExp(
+  r'(?<= )(?:[وف]?(?:يا ?|انت[يه]? ?(?:واحده? |مجرد |اصلا |فعلا |بجد )?)'
+  r'(?:غبي|حمار|كلب|حيوان|حقير|وسخ|زباله|بهيم|مغفل|عبيط|متخلف|معفن)(?:ه|ين)?'
+  r'|[وف]?يا ?(?:عاهره|لبوه|شاذ|فاشل|تافه|حشره)'
+  r'|[وف]?(?:[هح]ا?|راح ا)(?:قتل|موت|دبح|فضح|كسر)(?:ك|كي|كم|كو)(?! من (?:ال)?(?:ضحك|هزار|فرحه))'
+  r'|[هح]ولع فيك(?:ي|م)?'
+  r'|(?:اقتل|موت) نفسك|انتحر ?يا|روح موت|(?:تستاهل|اتمني) ?تموت'
+  r'|i ?(?:l|wil|am going to|gona) kil you|kil ?yourself|go die)(?= )',
+);
+
+// Someone may need to repeat what was said to them. "I am telling you" is
+// not a report, so forms that end by addressing the reader do not count.
+final _reported = RegExp(
+  r'^(?!.*(?:لك|لكم|لكو)$)(?:.*(?:قال|قول|قلت|قلي|نده|شتم'
+  r'|زعق|هدد|وصف|اتهم|بعتل|كتبل|سمعت|كلمه|جمله).*|لو|كاني|كانك|said|says|told|caled|threat.*)$',
+);
+final _separator = RegExp(r'[^ء-يa-z]+');
+final _inside = RegExp(r'(?<=[ء-يa-z])[^ء-يa-z\s]+(?=[ء-يa-z])');
+final _spelled = RegExp(r'(?<![ء-يa-z])[ء-يa-z](?: [ء-يa-z](?![ء-يa-z]))+');
+final _stretched = RegExp(r'([ء-يa-z])\1+');
+
+/// Compare whole words, so an ordinary word is never screened because it
+/// happens to sit next to another one. Letters written one by one are joined.
+String _words(String plain, {bool glue = false}) {
+  final joined = (glue ? plain.replaceAll(_inside, '') : plain)
+      .replaceAll(_separator, ' ')
+      .trim()
+      .replaceAllMapped(_spelled, (m) => m[0]!.replaceAll(' ', ''));
+  return ' $joined '.replaceAllMapped(_stretched, (m) => m[1]!);
+}
+
+bool _abusive(String plain) {
+  for (final words in {_words(plain), _words(plain, glue: true)}) {
+    if (_slur.hasMatch(words)) return true;
+    for (final hit in _addressed.allMatches(words)) {
+      final before = words.substring(0, hit.start).trim().split(' ');
+      final near = before.skip(before.length > 5 ? before.length - 5 : 0);
+      if (!near.any(_reported.hasMatch)) return true;
+    }
+  }
+  return false;
+}
 
 String screenDemoText(Object? raw) {
   if (raw is String && raw.runes.length > 1200) {
     throw const CommunityError('gh_invalid');
   }
   final body = demoBody(raw, 1200).replaceAll(_invisible, '').trim();
-  const original = '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹أإآٱىؤئةکگپچ';
-  const folded = '01234567890123456789اااايويهككبت';
+  const original = '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹أإآٱىیؤئةکگپچ';
+  const folded = '01234567890123456789ااااييويهككبت';
   // Fold full-width ASCII for screening only. Keep the contributor's script
   // and punctuation in the text returned for display and storage.
   final plain = body
@@ -48,12 +108,9 @@ String screenDemoText(Object? raw) {
   if (!_letterOrDigit.hasMatch(plain)) {
     throw const CommunityError('gh_invalid');
   }
-  if (_contact.hasMatch(plain)) throw const CommunityError('gh_contact');
-  final compact = plain
-      .replaceAll(RegExp('[^ء-يa-z]'), '')
-      .replaceAllMapped(RegExp(r'(.)\1+'), (m) => m[1]!);
-  if (_abuse.hasMatch(compact) || _slur.hasMatch(plain)) {
-    throw const CommunityError('gh_abuse');
+  if (_contact.hasMatch(plain.replaceAll(_numeric, ' # '))) {
+    throw const CommunityError('gh_contact');
   }
+  if (_abusive(plain)) throw const CommunityError('gh_abuse');
   return body;
 }

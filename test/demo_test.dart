@@ -5,6 +5,7 @@ import 'package:ghareeb/community/encounters.dart';
 import 'package:ghareeb/data/demo.dart';
 import 'package:ghareeb/data/models.dart';
 import 'package:ghareeb/data/repository.dart';
+import 'package:ghareeb/data/text_policy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Matcher fails(String code) =>
@@ -307,6 +308,8 @@ void main() {
         'يا ك ل ب',
         'يا شـرمـوط',
         'اِبْن وِسْخَة',
+        'بقولك يا غبي',
+        'والله هقتلك لو شفتك',
       ]) {
         await expectLater(publish(phrase), fails('gh_abuse'));
         await expectLater(publish(phrase, parent: id), fails('gh_abuse'));
@@ -329,6 +332,14 @@ void main() {
         rows(await repo.load()).first['body'],
         'أحب تصوير حيوان أليف عند دخول البيت.',
       );
+      for (final phrase in [
+        'أنا حاسس إني غبي ومش بفهم',
+        'معايا كلب صغير وعايز أربيه',
+        'كنا مع بعض 2019-2024',
+        'جوزي قالي والله هقتلك',
+      ]) {
+        expect(screenDemoText(phrase), phrase);
+      }
     },
   );
 

@@ -71,6 +71,7 @@ Future<void> _openPlace69(
     (_) => _Place69(viewer: viewer, start: start, person: person),
     private: true,
   );
+  scope.read(liveProvider.notifier).endAnswers();
 }
 
 class _Place69 extends ConsumerStatefulWidget {
@@ -277,6 +278,9 @@ class _PlaceState69 extends ConsumerState<_Place69> {
         ? context.tr(seeded.prompt)
         : custom!['prompt'] as String;
     final rows = _round69(state, current);
+    // The connected feed sends a short page of a busy question's answers.
+    final totals = (state.place69['totals'] as Json?)?[current] as Json?;
+    final answers = totals?['answers'] as int? ?? rows.length;
     final focus = widget.person;
     if (focus != null) {
       final index = rows.indexWhere((r) => r['member'] == focus);
@@ -320,7 +324,7 @@ class _PlaceState69 extends ConsumerState<_Place69> {
             ),
           ],
           const SizedBox(height: 12),
-          _poll(rows, c, options),
+          _poll(rows, c, options, totals?['counts'] as List?, answers),
           if (custom != null) ...[
             const SizedBox(height: 12),
             _PlaceReturn70(scenario: current),
@@ -356,6 +360,19 @@ class _PlaceState69 extends ConsumerState<_Place69> {
               ],
               for (final row in rows) ...[
                 _answer(state, row, rows, c, options, host),
+                const SizedBox(height: 12),
+              ],
+              if (answers > rows.length &&
+                  ref.read(liveProvider.notifier).canShowAnswers(current)) ...[
+                OutlinedButton(
+                  key: const ValueKey('place-more-answers'),
+                  onPressed: sending || state.busy
+                      ? null
+                      : () => ref
+                            .read(liveProvider.notifier)
+                            .showAnswers(current),
+                  child: Text(context.tr('اعرض إجابات أكتر')),
+                ),
                 const SizedBox(height: 12),
               ],
               if (next != null)
@@ -947,7 +964,13 @@ class _PlaceState69 extends ConsumerState<_Place69> {
     );
   }
 
-  Widget _poll(List<Json> rows, ColorScheme c, List<String> options) {
+  Widget _poll(
+    List<Json> rows,
+    ColorScheme c,
+    List<String> options,
+    List<dynamic>? counts,
+    int total,
+  ) {
     final me = rows.where((r) => r['member'] == widget.viewer).firstOrNull;
     return Paper(
       key: const ValueKey('place-poll69'),
@@ -962,7 +985,9 @@ class _PlaceState69 extends ConsumerState<_Place69> {
           for (final (index, option) in options.indexed)
             Builder(
               builder: (context) {
-                final count = rows.where((r) => r['vote'] == index).length;
+                final count =
+                    counts?[index] as int? ??
+                    rows.where((r) => r['vote'] == index).length;
                 final selected = index == me?['vote'];
                 return Padding(
                   padding: const EdgeInsets.only(top: 10),
@@ -989,14 +1014,14 @@ class _PlaceState69 extends ConsumerState<_Place69> {
                             ),
                           ),
                           Text(
-                            rows.isEmpty ? '—' : '$count / ${rows.length}',
+                            rows.isEmpty ? '—' : '$count / $total',
                             textDirection: TextDirection.ltr,
                           ),
                         ],
                       ),
                       const SizedBox(height: 5),
                       LinearProgressIndicator(
-                        value: rows.isEmpty ? 0 : count / rows.length,
+                        value: rows.isEmpty ? 0 : count / total,
                         minHeight: 6,
                         borderRadius: BorderRadius.circular(12),
                         color: selected ? c.primary : c.secondary,
@@ -1066,7 +1091,7 @@ class _PlaceState69 extends ConsumerState<_Place69> {
       final index = rows.indexWhere((r) => r['member'] == member) + 1;
       return reveal
           ? state.board!.members[member]?.name ?? ''
-          : context.tr('مشارك {0}', [index]);
+          : context.tr('مشارك {0}', [item['seat'] ?? index]);
     }
 
     Widget respond([Json? to]) => TextButton(

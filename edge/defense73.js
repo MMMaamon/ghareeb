@@ -74,11 +74,10 @@ function defenseCopy73(value) {
 // at the beginning of a turn. Reports of what someone said, disagreement,
 // criticism of actions and self-descriptions must remain possible.
 function defenseDirected73(value) {
-  const compact = defenseCopy73(value);
-  return /^(?:يا|انتي?)(?:فاشل|تافه|حمار|كلب|حشره|عديمالقيمه|زباله|حيوان|حقير|مقرف|مالكشلا?زمه|تستاهلتموت)/u.test(compact) ||
-    /^(?:انتافه|انتستاهلتموت)/u.test(compact) ||
-    /^(?:هقتلك|هاقتلك|هفضحك|هافضحك|هموتك|هاموتك|اتمنيتموت|روحموت|اقتلنفسك|انتحرياب)/u.test(compact) ||
-    /^(?:go(?:die|kilyourself)|kilyourself|i(?:wil|l)kilyou|you(?:are|re)(?:worthles|(?:an?)?(?:idiot|loser|moron)))/.test(compact);
+  const plain = ghFold(value);
+  return ghAbusive(plain) ||
+    /^ (?:يا ?|انتي? ?)(?:فاشل|تافه|حشره|عديم القيمه|مقرف|مالكش لا?زمه)(?:ه|ين)?(?= )/.test(ghWords(plain)) ||
+    /^ you ?(?:are|re) ?(?:worthles|(?:an? ?)?(?:idiot|loser|moron))(?= )/.test(ghWords(plain));
 }
 
 // Only public submissions have a text path. Private notes, group chats and

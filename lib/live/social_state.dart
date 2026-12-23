@@ -209,6 +209,24 @@ class LiveController extends Notifier<LiveState> {
     }
   }
 
+  /// Set after publishing words that may describe a crisis. Only the author
+  /// sees the offer, and dismissing it leaves nothing behind.
+  final careOffer = ValueNotifier(false);
+
+  static const _answerPage = 20, _answerLimit = 500;
+  String? _answersOf;
+  int _answers = _answerPage;
+  bool canShowAnswers(String scenario) =>
+      _answersOf != scenario || _answers < _answerLimit;
+  Future<void> showAnswers(String scenario) async {
+    if (_answersOf != scenario) _answers = _answerPage;
+    _answersOf = scenario;
+    _answers = math.min(_answerLimit, _answers + 40);
+    await refresh();
+  }
+
+  void endAnswers() => _answersOf = null;
+
   _SessionKeys? _keys;
   void _session(String? token, [_SessionKeys? keys]) {
     final client = ref.read(liveHttpProvider);
@@ -439,12 +457,14 @@ class LiveController extends Notifier<LiveState> {
 
   Future<Json> _requestJson([Json? payload, bool auth = false]) async {
     final client = ref.read(liveHttpProvider);
+    final query = {
+      ..._focus,
+      if (_answersOf case final id?) ...{'round': id, 'take': '$_answers'},
+    };
     final result =
         await (payload == null
                 ? client.get(
-                    _focus.isEmpty
-                        ? _uri
-                        : _uri.replace(queryParameters: _focus),
+                    query.isEmpty ? _uri : _uri.replace(queryParameters: query),
                     headers: {'Accept': 'application/json'},
                   )
                 : client.post(
@@ -517,6 +537,7 @@ class LiveController extends Notifier<LiveState> {
         if (owner != null) 'viewer': owner,
       });
       if (reply['ok'] != true) throw const CommunityError('gh_network');
+      if (reply['care'] == true) careOffer.value = true;
     } catch (e) {
       if (!ref.mounted) return;
       state = state.status();

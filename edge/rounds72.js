@@ -238,10 +238,13 @@ function roundView72(c) {
   const index = roundIndex72(c);
   const view = { answered: [], rounds: {}, returns: {} };
   c.feed.place69 = view;
+  const added = new Set();
+  c._roundPeople = added;
   const people = new Set([c.me, ...c.feed.members.map(profile => profile.id)]);
   function include(actor) {
     if (!people.has(actor) && c.visible(actor) && c.members.has(actor)) {
       people.add(actor);
+      added.add(actor);
       c.feed.members.push(c.members.get(actor));
     }
   }
@@ -285,6 +288,52 @@ function roundView72(c) {
       if (mine && outcome.created_at > ghDate(mine.created_at)) notify(outcome, 'placeReturn');
     }
   }
+}
+
+// A busy question can have thousands of answers, and every open tab reads it
+// again after each change. Send totals for the vote, with the newest answers
+// and any that this member needs for a reply, alert, profile or outcome.
+const roundPage = 20, roundPageMax = 500;
+function roundTrim72(c, params) {
+  const { place69: view, activity } = c.feed;
+  const linked = new Set(activity.map(item => item.id));
+  const followed = new Set(c.follows.filter(f => f.actor === c.me).map(f => f.target));
+  const person = ghFocus(params, 'person');
+  const wanted = params.get('round');
+  const take = Number(params.get('take'));
+  for (const [scenario, list] of Object.entries(view.rounds)) {
+    const size = scenario === wanted && Number.isInteger(take) && take > roundPage
+      ? Math.min(take, roundPageMax) : roundPage;
+    if (list.length <= size) continue;
+    const counts = [0, 0, 0, 0];
+    for (const answer of list) counts[answer.vote]++;
+    let friends = 0;
+    const credited = view.returns[scenario]?.inspiredBy;
+    const kept = new Set();
+    for (let i = list.length - 1; i >= 0; i--) {
+      const answer = list[i];
+      if (list.length - i <= size || answer.member === c.me || answer.member === person ||
+          answer.id === credited || linked.has(answer.id) ||
+          answer.comments.some(note => note.member === c.me || linked.has(note.id)) ||
+          (followed.has(answer.member) && ++friends <= roundPage)) kept.add(i);
+    }
+    // Keep the anonymous number of each speaker stable as pages load.
+    const seats = new Map(list.map((answer, i) => [answer.member, i + 1]));
+    view.rounds[scenario] = list.filter((_, i) => kept.has(i)).map(answer => ({
+      ...answer, seat: seats.get(answer.member),
+      comments: answer.comments.map(note => ({ ...note, seat: seats.get(note.member) })),
+    }));
+    (view.totals ??= {})[scenario] = { counts, answers: list.length };
+  }
+  if (!view.totals) return;
+  const used = new Set(activity.map(item => item.actor));
+  for (const prompt of view.prompts ?? []) used.add(prompt.member);
+  for (const outcome of Object.values(view.returns)) used.add(outcome.member);
+  for (const list of Object.values(view.rounds)) for (const answer of list) {
+    used.add(answer.member);
+    for (const note of answer.comments) used.add(note.member);
+  }
+  c.feed.members = c.feed.members.filter(m => !c._roundPeople.has(m.id) || used.has(m.id));
 }
 
 function roundNew72(c, kind, scope, data, options = {}) {

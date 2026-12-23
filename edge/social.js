@@ -111,24 +111,88 @@ function ghFocus(params, key) {
   return values.length === 1 && ghUuid.test(values[0]) ? values[0].toLowerCase() : null;
 }
 
+function ghFold(value) {
+  return value.normalize('NFKC').toLowerCase()
+    .replace(/[\u0640\u064b-\u065f\u0670\u06d6-\u06ed\p{Cf}]/gu, '')
+    .replace(/[أإآٱ]/g, 'ا').replace(/[ىئی]/g, 'ي').replace(/ؤ/g, 'و')
+    .replace(/ة/g, 'ه').replace(/[کگ]/g, 'ك').replace(/پ/g, 'ب').replace(/چ/g, 'ت')
+    .replace(/[٠-٩۰-۹]/g, ch => String(ch.charCodeAt(0) & 15));
+}
+
+// Remove complete dates, year ranges and grouped amounts before looking for
+// a phone number. Digits next to any other digits always stay in place.
+// Keep these patterns identical to lib/data/text_policy.dart.
+const ghNumeric = new RegExp(
+  String.raw`(?<!\d[\s()_.+/-]*)(?:` +
+  String.raw`(?:0?[1-9]|[12]\d|3[01])([./-])(?:0?[1-9]|1[0-2])\1(?:19|20)\d\d` +
+  String.raw`|(?:19|20)\d\d([./-])(?:0?[1-9]|1[0-2])\2(?:0?[1-9]|[12]\d|3[01])` +
+  String.raw`|(?:19|20)\d\d\s*[-/]\s*(?:19|20)\d\d` +
+  String.raw`|[1-9]\d{0,2}([.,])\d{3}(?:\3\d{3})?` +
+  String.raw`)(?![\s()_.+/-]*\d)`, 'g');
+const ghNumbers = plain => plain.replace(ghNumeric, ' # ');
+
+// Compare whole words, so an ordinary word is never screened because it
+// happens to sit next to another one. Letters written one by one are joined.
+function ghWords(plain, glue = false) {
+  return (' ' + (glue ? plain.replace(/(?<=[ء-يa-z])[^ء-يa-z\s]+(?=[ء-يa-z])/g, '') : plain)
+    .replace(/[^ء-يa-z]+/g, ' ').trim()
+    .replace(/(?<![ء-يa-z])[ء-يa-z](?: [ء-يa-z](?![ء-يa-z]))+/g, run => run.replace(/ /g, '')) + ' ')
+    .replace(/([ء-يa-z])\1+/g, '$1');
+}
+
+// Slurs are refused in any position.
+const ghSlur = new RegExp(
+  String.raw`(?<= )[وف]?(?:يا ?)?(?:ابن ?)?(?:ال)?(?:` +
+  String.raw`كس ?(?:ا?م|مام|اخت)(?:ك|كم|ه|ها|هم|ي)|متناك(?:ه|ين)?|شرموط[ء-ي]*|شراميط|قحب(?:ه|ات)` +
+  String.raw`|م?عرص(?:ين)?|خول(?:ات)?|بضان|احا|يلعن ?(?:دين ?)?(?:ابو|ام)(?:ك|كم)` +
+  String.raw`|fuck ?(?:yo)?u|bitch(?:es)?)(?= )|(?<= )[وف]?(?:يا ?)?[او]لاد? ?(?:ال)?(?:وسخه?|كلب)(?= )` +
+  String.raw`|(?<= )[وف]?(?:يا ?)?ابن ?(?:ال)?(?:وسخه?|كلب)(?= )`, 'g');
+// These words describe things, feelings and other people too. They are only
+// refused when they address the reader, along with first-person threats.
+const ghAddressed = new RegExp(
+  String.raw`(?<= )(?:[وف]?(?:يا ?|انت[يه]? ?(?:واحده? |مجرد |اصلا |فعلا |بجد )?)` +
+  String.raw`(?:غبي|حمار|كلب|حيوان|حقير|وسخ|زباله|بهيم|مغفل|عبيط|متخلف|معفن)(?:ه|ين)?` +
+  String.raw`|[وف]?يا ?(?:عاهره|لبوه|شاذ|فاشل|تافه|حشره)` +
+  String.raw`|[وف]?(?:[هح]ا?|راح ا)(?:قتل|موت|دبح|فضح|كسر)(?:ك|كي|كم|كو)(?! من (?:ال)?(?:ضحك|هزار|فرحه))` +
+  String.raw`|[هح]ولع فيك(?:ي|م)?` +
+  String.raw`|(?:اقتل|موت) نفسك|انتحر ?يا|روح موت|(?:تستاهل|اتمني) ?تموت` +
+  String.raw`|i ?(?:l|wil|am going to|gona) kil you|kil ?yourself|go die)(?= )`, 'g');
+// Someone may need to repeat what was said to them. "I am telling you" is
+// not a report, so forms that end by addressing the reader do not count.
+const ghReported = /^(?!.*(?:لك|لكم|لكو)$)(?:.*(?:قال|قول|قلت|قلي|نده|شتم|زعق|هدد|وصف|اتهم|بعتل|كتبل|سمعت|كلمه|جمله).*|لو|كاني|كانك|said|says|told|caled|threat.*)$/;
+
+function ghAbusive(plain) {
+  for (const words of new Set([ghWords(plain), ghWords(plain, true)])) {
+    if (words.search(ghSlur) >= 0) return true;
+    for (const hit of words.matchAll(ghAddressed)) {
+      const before = words.slice(0, hit.index).trim().split(' ').slice(-5);
+      if (!before.some(word => ghReported.test(word))) return true;
+    }
+  }
+  return false;
+}
+
+// A gentle, private offer of help to the author only. It is never stored,
+// shown to anyone else, reported to moderators or used to refuse a post.
+const ghCareWords = new RegExp(
+  String.raw`(?<= )(?:[وف]?(?:[هحب]ا?ن?|ا)نتحر|[وف]?(?:[هحب]?ا?)(?:قتل|موت|اذي|جرح|ءذي|ذي|خلص علي) نفسي` +
+  String.raw`|(?:[هحب]?ا?)نهي حياتي|اخلص من حياتي|(?:افكار|تفكير|افكر|بفكر) (?:انتحاريه|في الانتحار|بالانتحار)` +
+  String.raw`|حاولت الانتحار|(?:عايزه?|عاوزه?|نفسي|اتمني|ياريت) اموت(?! من (?:ال)?(?:ضحك|هزار|فرحه))` +
+  String.raw`|مش (?:عايزه?|عاوزه?|قادره?) (?:اعيش|اكمل حياتي)` +
+  String.raw`|(?:kil|hurt|harm) myself|end my life|suicidal|want to die)(?= )`);
+const ghNeedsCare = value => typeof value === 'string' && ghCareWords.test(ghWords(ghFold(value)));
+
 function ghText(value, max = 1200) {
   if (typeof value !== 'string' || [...value].length > max ||
       /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\uD800-\uDFFF]/u.test(value)) ghFail('gh_invalid');
   const body = value.replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g, '').trim();
   // Fold spelling variants for screening only. Preserve the author's wording.
-  const plain = body.normalize('NFKC').toLowerCase()
-    .replace(/[\u0640\u064b-\u065f\u0670\u06d6-\u06ed\p{Cf}]/gu, '')
-    .replace(/[أإآٱ]/g, 'ا').replace(/[ىئ]/g, 'ي').replace(/ؤ/g, 'و')
-    .replace(/ة/g, 'ه').replace(/[کگ]/g, 'ك').replace(/پ/g, 'ب').replace(/چ/g, 'ت');
+  const plain = ghFold(body);
   if (!/[\p{L}\p{Nd}]/u.test(plain)) ghFail('gh_invalid');
-  if (/@|(?:https?|ftp)\s*:|www\.|\.(?:com|net|org|io|me|ly|co|eg|app|dev|info|link|xyz)(?:[^a-z]|$)|(?:\p{Nd}[\s()_.+\/-]*){7}/u.test(plain)) {
+  if (/@|(?:https?|ftp)\s*:|www\.|\.(?:com|net|org|io|me|ly|co|eg|app|dev|info|link|xyz)(?:[^a-z]|$)|(?:\p{Nd}[\s()_.+\/-]*){7}/u.test(ghNumbers(plain))) {
     ghFail('gh_contact');
   }
-  const compact = plain.replace(/[^ء-يa-z]/g, '').replace(/(.)\1+/g, '$1');
-  if (/كسمك|كسامك|كسمامك|ابنمتناك|متناك|ابنوسخه|ابنالوسخه|ابنشرموطه|شرموط|ياعرص|ياخول|قحبه|ياحمار|ياكلب|ياغبي|يابهيم|يامغفل|ياوسخ|يازباله|ياحقير|ياحيوان|يلعنابوك|يلعنامك|ياعبيط|fuckyou|bitch/.test(compact) ||
-      /(^|[^ء-ي])(خول|عرص|غبي|حقير|وسخ|عبيط|بضان|احا|ابن الكلب)([^ء-ي]|$)/.test(plain)) {
-    ghFail('gh_abuse');
-  }
+  if (ghAbusive(plain)) ghFail('gh_abuse');
   return body;
 }
 
@@ -1041,7 +1105,7 @@ export async function social(request, env) {
     }
     const me = await ghActor(request, env);
     if (!me || input.viewer !== me.id) ghFail('gh_session', 403);
-    if(typeof context72==='function')return await mutate72(env,me,input,now);
+    if(typeof context72==='function')return await mutate72(env,me,input);
     switch (input.op) {
       case 'publish':
         return ghReply({ ok: true, id: await ghPublish(db, me.id, input, now) });
