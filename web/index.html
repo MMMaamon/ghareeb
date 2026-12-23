@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#210751">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="غريب، خلّي طبعك يبان. بنعرف بعض من مواقفنا وردودنا، من غير اسم حقيقي أو صورة شخصية. للبالغين.">
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="غريب">
+  <title>غريب</title>
+  <style id="opening-style">
+    body {margin:0;background:#f5f4fb}
+    #opening {display:grid;place-content:safe center;position:fixed;inset:0;z-index:10000;overflow:auto;padding:20px;justify-items:center;background:#f5f4fb;color:#452794;text-align:center;font:600 16px/1.6 system-ui,sans-serif}
+    #opening img {border-radius:24px;box-shadow:0 12px 36px #21075130}
+    #opening p {max-width:26rem}
+    #opening button,#opening a {display:inline-block;margin:5px;padding:10px 16px;border:0;border-radius:18px;cursor:pointer;font:inherit}
+    #opening button {color:white;background:#5526ad}
+    #opening a {color:inherit}
+    #opening [hidden] {display:none}
+    #opening :focus-visible {outline:3px solid #8870ed;outline-offset:3px}
+    @media(prefers-color-scheme:dark){body,#opening{background:#141122}#opening{color:#e5ddfa}}
+    @media(prefers-reduced-motion:no-preference){#opening:not(.lite) img{animation:pulse 1.5s ease-in-out infinite alternate}@keyframes pulse{to{transform:translateY(-6px)}}}
+    /* Flutter positions embedded images from the left. Widgets set their own text direction. */
+    flutter-view{direction:ltr}
+  </style>
+</head>
+<body>
+  <!-- Shared startup, also embedded by tool/bundle.py. -->
+  <div id="opening">
+    <img src="icons/Icon-192.png" width="92" height="92" alt="غريب">
+    <p role="status">بنجهّز غريب…</p>
+    <div id="recovery" hidden>
+      <button id="retry" type="button">إعادة المحاولة</button>
+      <a id="lite" href="?lite=1" referrerpolicy="no-referrer">افتح برسوم أخف</a>
+    </div>
+    <noscript>افتح التطبيق في متصفح حديث يسمح بتشغيل JavaScript.</noscript>
+  </div>
+  <script id="startup">
+    window.ghareebStartup = (() => {
+      const opening = document.getElementById('opening');
+      const status = opening.querySelector('p');
+      const recovery = document.getElementById('recovery');
+      const link = document.getElementById('lite');
+      const retry = document.getElementById('retry');
+
+      // Also runs in the offline bundle, before Flutter resolves the app language.
+      const messages = {
+        ar: {
+          loading: 'بنجهّز غريب…',
+          lighter: 'بنجهّز غريب برسوم أخف…',
+          slow: 'التحميل طول شوية. ممكن تستنى أو تعيد المحاولة.',
+          retry: 'إعادة المحاولة',
+          switchLite: 'افتح برسوم أخف',
+          fileError: 'تعذّر فتح التجربة. احفظ الملف وافتحه في إصدار حديث من Chrome أو Edge.',
+          webError: 'تعذّر تشغيل غريب. راجع اتصالك واقفل التبويبات اللي مش محتاجها، ثم أعد المحاولة.'
+        },
+        en: {
+          loading: 'Loading Ghareeb…',
+          lighter: 'Loading Ghareeb with lighter graphics…',
+          slow: 'Loading is taking longer than usual. You can wait or try again.',
+          retry: 'Try again',
+          switchLite: 'Use lighter graphics',
+          fileError: 'Couldn’t open Ghareeb. Save the file and open it in a recent version of Chrome or Edge.',
+          webError: 'Ghareeb couldn’t start. Check your connection, close any tabs you don’t need and try again.'
+        },
+        fr: {
+          loading: 'Chargement de Ghareeb…',
+          lighter: 'Chargement de Ghareeb avec des graphismes allégés…',
+          slow: 'Le chargement prend plus de temps que prévu. Tu peux patienter ou réessayer.',
+          retry: 'Réessayer',
+          switchLite: 'Alléger les graphismes',
+          fileError: 'Impossible d’ouvrir Ghareeb. Enregistre le fichier et ouvre-le dans une version récente de Chrome ou d’Edge.',
+          webError: 'Impossible de lancer Ghareeb. Vérifie ta connexion, ferme les onglets inutiles et réessaie.'
+        },
+        tr: {
+          loading: 'Ghareeb yükleniyor…',
+          lighter: 'Ghareeb daha sade grafiklerle yükleniyor…',
+          slow: 'Yükleme normalden uzun sürüyor. Bekleyebilir veya tekrar deneyebilirsin.',
+          retry: 'Tekrar dene',
+          switchLite: 'Daha sade grafiklerle aç',
+          fileError: 'Ghareeb açılamadı. Dosyayı kaydet ve Chrome veya Edge’in güncel bir sürümünde aç.',
+          webError: 'Ghareeb başlatılamadı. Bağlantını kontrol et, gereksiz sekmeleri kapat ve tekrar dene.'
+        },
+        de: {
+          loading: 'Ghareeb wird geladen…',
+          lighter: 'Ghareeb wird mit vereinfachter Grafik geladen…',
+          slow: 'Das Laden dauert länger als üblich. Du kannst warten oder es erneut versuchen.',
+          retry: 'Erneut versuchen',
+          switchLite: 'Mit einfacher Grafik öffnen',
+          fileError: 'Ghareeb lässt sich nicht öffnen. Speichere die Datei und öffne sie in einer aktuellen Version von Chrome oder Edge.',
+          webError: 'Ghareeb konnte nicht starten. Prüfe deine Verbindung, schließe unnötige Tabs und versuche es erneut.'
+        },
+        es: {
+          loading: 'Cargando Ghareeb…',
+          lighter: 'Cargando Ghareeb con gráficos simplificados…',
+          slow: 'La carga está tardando más de lo habitual. Puedes esperar o volver a intentarlo.',
+          retry: 'Intentar de nuevo',
+          switchLite: 'Usar gráficos simplificados',
+          fileError: 'No se pudo abrir Ghareeb. Guarda el archivo y ábrelo en una versión reciente de Chrome o Edge.',
+          webError: 'No se pudo iniciar Ghareeb. Revisa tu conexión, cierra las pestañas innecesarias y vuelve a intentarlo.'
+        },
+        ru: {
+          loading: 'Загрузка Ghareeb…',
+          lighter: 'Загрузка Ghareeb с упрощённой графикой…',
+          slow: 'Загрузка занимает больше времени, чем обычно. Можно подождать или попробовать снова.',
+          retry: 'Попробовать снова',
+          switchLite: 'Упростить графику',
+          fileError: 'Не удалось открыть Ghareeb. Сохрани файл и открой его в свежей версии Chrome или Edge.',
+          webError: 'Не удалось запустить Ghareeb. Проверь подключение к интернету, закрой ненужные вкладки и попробуй снова.'
+        },
+        zh: {
+          loading: '正在加载 Ghareeb…',
+          lighter: '正在以简化画面模式加载 Ghareeb…',
+          slow: '加载时间比平时长。你可以继续等待或重试。',
+          retry: '重试',
+          switchLite: '使用简化画面',
+          fileError: '无法打开 Ghareeb。请保存文件，然后用较新版本的 Chrome 或 Edge 打开。',
+          webError: '无法启动 Ghareeb。请检查网络连接，关闭不需要的标签页后重试。'
+        },
+        ko: {
+          loading: 'Ghareeb을 불러오고 있어요…',
+          lighter: '간단한 그래픽으로 Ghareeb을 불러오고 있어요…',
+          slow: '불러오는 데 평소보다 오래 걸려요. 조금 더 기다리거나 다시 시도해 주세요.',
+          retry: '다시 시도',
+          switchLite: '간단한 그래픽으로 열기',
+          fileError: 'Ghareeb을 열 수 없어요. 파일을 저장한 뒤 최신 버전의 Chrome 또는 Edge에서 열어 주세요.',
+          webError: 'Ghareeb을 시작할 수 없어요. 인터넷 연결을 확인하고 필요 없는 탭을 닫은 뒤 다시 시도해 주세요.'
+        }
+      };
+      const preferences = navigator.languages?.length ? navigator.languages : [navigator.language];
+      const supported = Object.keys(messages);
+      const language = preferences.map(tag => String(tag).toLowerCase().split(/[-_]/)[0])
+        .find(code => supported.includes(code)) || 'ar';
+      const copy = messages[language];
+      opening.lang = language;
+      opening.dir = language === 'ar' ? 'rtl' : 'ltr';
+      document.title = language === 'ar' ? 'غريب' : 'Ghareeb';
+      opening.querySelector('img').alt = document.title;
+      retry.textContent = copy.retry;
+      link.textContent = copy.switchLite;
+
+      const url = new URL(location.href);
+      const requested = url.searchParams.get('lite') === '1';
+      // Match startMobile's mode priority. Carry only known flags to the retry.
+      const enabled = key => url.searchParams.getAll(key).includes('1');
+      const mode = ['guest', 'trial', 'demo'].find(enabled);
+      const pair = mode !== 'trial' && enabled('pair');
+      url.search = '';
+      url.hash = '';
+      if (mode) url.searchParams.set(mode, '1');
+      if (pair) url.searchParams.set('pair', '1');
+      url.searchParams.set('lite', '1');
+      link.href = url.href;
+      retry.onclick = () => location.reload();
+
+      function needsLite() {
+        if (requested || document.wasDiscarded ||
+            navigator.deviceMemory <= 2 || navigator.hardwareConcurrency <= 2) return true;
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 1;
+          const gl = canvas.getContext('webgl2', {failIfMajorPerformanceCaveat:true});
+          if (!gl) return true;
+          gl.getExtension('WEBGL_lose_context')?.loseContext();
+          return false;
+        } catch (_) {
+          return true;
+        }
+      }
+      const lite = needsLite();
+      status.textContent = lite ? copy.lighter : copy.loading;
+      if (lite) {
+        opening.classList.add('lite');
+        link.hidden = true;
+      }
+
+      const slow = setTimeout(() => {
+        status.textContent = copy.slow;
+        recovery.hidden = false;
+      }, 15000);
+      function failed() {
+        if (!opening.isConnected) return;
+        clearTimeout(slow);
+        status.textContent = location.protocol === 'file:' ? copy.fileError : copy.webError;
+        recovery.hidden = false;
+      }
+      function onError(event) {
+        if (event.target === window || event.target?.tagName === 'SCRIPT') failed();
+      }
+      // The loader injects main.dart.js after its own promise resolves.
+      addEventListener('error', onError, true);
+      addEventListener('unhandledrejection', failed);
+      addEventListener('flutter-first-frame', () => {
+        clearTimeout(slow);
+        removeEventListener('error', onError, true);
+        removeEventListener('unhandledrejection', failed);
+        opening.remove();
+      }, {once:true});
+
+      async function launch(config) {
+        if (lite) config.canvasKitForceCpuOnly = true;
+        try {
+          await window._flutter.loader.load({
+            config,
+            async onEntrypointLoaded(initializer) {
+              try {
+                const runner = await initializer.initializeEngine(config);
+                await runner.runApp();
+              } catch (_) { failed(); }
+            }
+          });
+        } catch (_) { failed(); }
+      }
+      return {launch, failed};
+    })();
+  </script>
+  <script src="gh-vault-49.js"></script>
+  <script src="gh-push-73.js" defer></script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

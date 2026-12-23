@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ar-EG" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>غريب | دليل اللعب المباشر على جهازين</title>
+<style>
+:root { color-scheme:light; --ink:#1e1937; --sub:#554f68; --main:#5233bd; --soft:#f0ecff; --line:#dedbed; --page:#f8f7fd; --paper:#fff; --warm:#fff3e8; --wood:#773412 }
+* { box-sizing:border-box }
+body { color:var(--ink);background:var(--page);margin:0;font:1.05rem/1.9 Tahoma,"Noto Sans Arabic",Arial,sans-serif }
+main,header,footer { width:min(65rem,93%);margin-inline:auto }
+header,footer,.brand,.links,.specs { display:flex; align-items:center; flex-wrap:wrap; gap:1rem }
+header,footer { justify-content:space-between; padding-block:1rem }
+.brand { font-size:1.75rem;font-weight:800;gap:.55rem }
+.brand svg { width:2.8rem;height:2.8rem;border-radius:28% }
+a { color:var(--main);text-underline-offset:.3em;text-decoration-thickness:.08em }
+.links { gap:1.6rem;font-weight:700;font-size:.97rem }
+.links a { display:inline-flex;align-items:center;min-height:2.75rem }
+:focus-visible { outline:.2rem solid #976000;outline-offset:.35rem }
+.skip { position:absolute; inset-inline-start:.9rem; top:-20rem;background:var(--paper);padding:.5rem;z-index:2 }
+.skip:focus { top:.7rem }
+h1,h2,h3,p,figure { margin:0 }
+h1,h2,h3 { line-height:1.55; text-wrap:balance }
+h1 { font-size:clamp(2rem,5.4vw,3.15rem) }
+h2 { font-size:clamp(1.36rem,2.7vw,1.7rem) }
+h3 { font-size:1.18rem }
+article,section { scroll-margin-block-start:1rem }
+.hero { color:white; background:linear-gradient(113deg,#43268b,#23114f 75%); display:grid; grid-template-columns:1.22fr 1fr; align-items:center; padding:clamp(1.25rem,4vw,3rem); border-radius:1.75rem;gap:1.4rem }
+.hero>div { max-width:37rem }
+.hero p { color:#f0eaff; font-size:1.08rem; margin-top:.45rem }
+.hero small { color:#ffcea8;font-size:1rem;font-weight:700 }
+.hero strong { color:#ffd4b6 }
+.hero svg { display:block; width:100%;max-width:25rem; margin-inline:auto }
+.specs { margin-top:1.2rem; font-size:.94rem; gap:0;list-style:none;padding:0; margin-bottom:0;color:#fff }
+.specs li { padding-inline:.8rem;border-inline-start:1px solid #aa95ec }
+.specs li:first-child { border:none;padding-inline-start:0 }
+.caution { margin:1rem 0 1.7rem; background:var(--warm);color:var(--wood); border-radius:1.1rem;padding:1.1rem 1.5rem }
+.step { margin:1rem auto;background:var(--paper);border:1px solid var(--line);border-radius:1.35rem;padding:clamp(1.15rem,3.8vw,2.2rem) }
+.subhead { display:flex;gap:.8rem;align-items:baseline; margin-bottom:1rem }
+.subhead b { display:inline-grid;flex:0 0 2.35rem;place-items:center;height:2.35rem; background:var(--main); color:white;border-radius:50%;font-size:1.25rem;line-height:1 }
+p+p { margin-top:.6rem }
+.grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem; margin:1rem 0 }
+.cell { padding:1.1rem 1.3rem;border-radius:1rem;background:var(--soft) }
+.cell h3 { color:var(--main);margin-bottom:.5rem }
+.cell:nth-child(2) { background:#ecf8f5 }
+.cell:nth-child(2) h3 { color:#086352 }
+code,kbd { unicode-bidi:isolate;direction:ltr;display:inline-block;font:500 .94em/1.7 ui-monospace,"SFMono-Regular",Consolas,monospace;max-width:100%;overflow-wrap:anywhere;vertical-align:baseline }
+kbd { border:1px solid var(--line);background:var(--paper);padding-inline:.45rem;border-radius:.4rem }
+.cmd,.url { display:block; padding:.7rem 1.1rem;border-radius:.65rem; text-align:left; background:#261d44; color:#fff; margin:.6rem 0; user-select:all }
+.url { user-select:auto; margin:.5rem 0 1.2rem; font-size:.98rem }
+.meta,footer { color:var(--sub);font-size:.95rem }
+ol { padding-inline-start:1.45rem;margin-block:0 }
+ol li+li { margin-top:.4rem }
+ol li::marker {font-weight:bold}
+details+details { border-top:1px solid var(--line) }
+summary { padding:.85rem .15rem;font-weight:bold;color:var(--main);cursor:pointer }
+details p { margin-bottom:1rem }
+footer { padding-block: .6rem 2.2rem }
+.selection { display:flex;gap:.7rem;align-items:center;margin:.65rem 0 .85rem;flex-wrap:wrap }
+.selection code { background:var(--paper);color:var(--ink);padding:.22rem .65rem;font-weight:700;border-radius:.65rem;border:1px solid var(--line) }
+.route { display:flex;gap:1rem;align-items:center;background:#faf9ff;border:1px solid var(--line);padding:1rem 1.15rem;border-radius:1rem }
+.route svg { flex:0 0 3rem;width:3rem;height:3rem;color:var(--main) }
+.route strong { color:var(--main) }
+.guess { margin-top:1rem }
+.route+.route { margin-block-start:.6rem }
+.route.pin { background:#f4fbf9;border-color:#cfeae4 }
+.route.pin svg,.route.pin strong { color:#086352 }
+.receipt { border-inline-start:.28rem solid #14806a;border-radius:.65rem;background:#ecf8f5;margin:1rem 0;padding:1rem 1.25rem }
+.receipt strong { color:#075443;display:block }
+.step,.hero,.grid>* { min-width:0;overflow-wrap:anywhere }
+@media(max-width:26rem) {
+ .route { align-items:flex-start;gap:.65rem;padding:.8rem }
+ .route svg { flex-basis:2.1rem;height:2.1rem }
+ .specs { row-gap:.4rem }
+}
+@media(max-width:49rem) {
+ .hero,.grid {grid-template-columns:1fr}
+ .hero svg { max-width:17rem }
+ .specs li {padding-inline:.45rem}
+ .specs {font-size:.88rem}
+ .links {gap:1.1rem}
+ header { gap:.3rem }
+ .caution {padding:1rem}
+ .cmd,.url {padding:.6rem .7rem;font-size:.9rem}
+ .cell { padding:.95rem }
+}
+@media print {
+ @page {size:A4;margin:14mm}
+ body,body .hero,.hero p,.hero small,.hero strong,.hero li,.subhead b,code.cmd,code.url,.caution,.cell,.cell h3,.cell:nth-child(2),.cell:nth-child(2) h3 { background:white; color:#111 }
+ body {font-size:11pt;line-height:1.62}
+ main,header,footer {width:100%}
+ .skip,.links,.hero figure,details:not([open]) { display:none }
+ .hero,.grid {display:block}
+ .hero,header,.caution,.step,.cell {padding:.45rem;margin:.4rem auto}
+ h1 {font-size:1.6rem}
+ h2 {font-size:1.3rem}
+ .step,.caution {break-inside:avoid}
+ .grid,.cmd,.url,.subhead,.specs {margin:.35rem 0}
+ .cmd,.url { padding:0;text-align:right }
+}
+</style>
+</head>
+<body>
+<a href="#setup" class="skip">انتقل لخطوات التشغيل</a>
+<header>
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 104 104" xmlns="http://www.w3.org/2000/svg">
+<rect width="104" height="104" fill="#33245D"/>
+        <path fill="#FFFEFC"
+            d="M49,23 C65,23 76,35 76,50 L76,72 C76,79 72,83 66,83 C59,83 57,77 52,77 C47,77 45,83 38,83 C32,83 30,77 25,77 C21,77 19,79 16,78 C13,77 13,74 15,71 C20,63 22,58 22,50 C22,35 34,23 49,23 Z"/>
+        <path fill="#33245D"
+            d="M41,43 C46.5,43 46.5,55 41,55 C35.5,55 35.5,43 41,43 Z M62,43 C67.5,43 67.5,55 62,55 C56.5,55 56.5,43 62,43 Z"/>
+        <path fill="#FFB384"
+            d="M81,14 C83,14 83,20 85.5,22.5 C88,25 93,25 93,27 C93,29 88,29 85.5,31.5 C83,34 83,40 81,40 C79,40 79,34 76.5,31.5 C74,29 69,29 69,27 C69,25 74,25 76.5,22.5 C79,20 79,14 81,14 Z"/>
+</svg>
+غريب</div>
+<nav class="links" aria-label="أقسام الدليل">
+<a href="#setup">التجهيز</a><a href="#join">اللعب</a><a href="#help">حل المشاكل</a>
+</nav>
+</header>
+<main>
+<section class="hero" aria-labelledby="title">
+<div>
+<small>دليل «تفتكر عارفني؟»</small>
+<h1 id="title">جولة على نفس الواي فاي</h1>
+<p>صاحبك هيعرف إنت هتختار إيه؟ ابدأ «جولة سريعة» من غير ما تعمل شخصية. افتحوا صفحة اللعب على الموبايل بالكاميرا، واتبادلوا رمز الدخول. <strong>إنت اللي تقرّر تكشف اختيارك بعد التخمين.</strong></p>
+<ul class="specs"><li>لشخصين بالغين</li><li>٦ أرقام</li><li>لحد ٥ دقايق</li></ul>
+</div>
+<figure>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 402 238" role="img" aria-labelledby="diagram">
+<title id="diagram">كمبيوتر على شبكة واي فاي خاصة يعرض رمزًا من ست خانات، وصديق يكتبه على هاتفه.</title>
+<g fill="none">
+<circle cx="195" cy="116" r="111" fill="#6642ae" opacity=".26"/>
+<circle cx="195" cy="116" r="92" stroke="#d5c2ff" stroke-opacity=".22" stroke-dasharray="5 7"/>
+<g stroke="#ffcc9d" stroke-width="7" stroke-linecap="round">
+<path d="M157 37Q195 5 233 37M170 52Q195 31 220 52M184 67Q195 58 206 67"/>
+</g>
+<circle cx="195" cy="81" r="4" fill="#ffcc9d"/>
+<rect x="154" y="103" width="221" height="117" rx="10" fill="#f7f2ff" stroke="#ab92f4" stroke-width="4"/>
+<path d="M136 215H394Q393 227 381 227H148Q136 227 136 215Z" fill="#d1c2ff"/>
+<path d="M237 215H293L287 220H243Z" fill="#7660cc"/>
+<rect x="237" y="121" width="55" height="5" rx="2.5" fill="#b5a5e7"/>
+<rect x="188" y="140" width="151" height="38" rx="10" fill="#e6e0ff"/>
+<g fill="#5937cb">
+<circle cx="207" cy="159" r="6"/><circle cx="227" cy="159" r="6"/><circle cx="247" cy="159" r="6"/><circle cx="279" cy="159" r="6"/><circle cx="299" cy="159" r="6"/><circle cx="319" cy="159" r="6"/>
+</g>
+<rect x="226" y="191" width="78" height="6" rx="3" fill="#b5a5e7"/>
+<rect x="9" y="50" width="93" height="165" rx="17" fill="#fff" stroke="#bcadf7" stroke-width="4"/>
+<rect x="42" y="57" width="27" height="4" rx="2" fill="#7960c0"/>
+<circle cx="55" cy="86" r="11" fill="#ffba92"/>
+<rect x="26" y="107" width="58" height="5" rx="2.5" fill="#d4c8ef"/>
+<rect x="19" y="126" width="73" height="22" rx="6" fill="#e9e2ff"/>
+<g fill="#5937cb">
+<circle cx="29" cy="137" r="3"/><circle cx="39" cy="137" r="3"/><circle cx="49" cy="137" r="3"/><circle cx="61" cy="137" r="3"/><circle cx="71" cy="137" r="3"/><circle cx="81" cy="137" r="3"/>
+<rect x="20" y="166" width="71" height="21" rx="8"/>
+</g>
+<path d="M145 150H111M123 138L111 150L123 162" stroke="#ffc393" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>
+</figure>
+</section>
+<aside class="caution">
+<strong>العبوا على واي فاي خاص بتثقوا فيه.</strong> الاتصال عبر <bdi dir="ltr">HTTP</bdi> غير مشفّر. الأجهزة التانية على الشبكة تقدر تفتح صفحة التجربة، واللي يقدر يراقب حركة الشبكة ممكن يشوف الرموز والاختيارات. لو في مكان عام أو مش عارفين مين متصل، جرّبوا <a href="#offline">طريقة الأكواد اليدوية</a> من غير شبكة.
+</aside>
+<section class="step" id="setup">
+<div class="subhead"><b aria-hidden="true">١</b><h2>جهّز الكمبيوتر</h2></div>
+<p>وصّلوا الكمبيوتر والموبايل بنفس شبكة الواي فاي. مش لازم يكون فيه إنترنت. فكّ ضغط <code>Ghareeb-Local.zip</code> بالكامل. هتحتاج <bdi dir="ltr">Python 3.9</bdi> أو أحدث على الكمبيوتر بس.</p>
+<div class="grid">
+<article class="cell"><h3>على ويندوز</h3>
+<p class="selection">افتح <code>Pair.cmd</code></p>
+<p>تقدر تلاقي عنوان <bdi dir="ltr">IPv4</bdi> في إعدادات الشبكة، في خصائص شبكة الواي فاي الحالية.</p>
+<details><summary>تشغيل يدوي على ويندوز</summary>
+<p>افتح المجلد اللي فيه <code>live_pair.py</code>، واكتب <code>cmd</code> في شريط العنوان واضغط <kbd>Enter</kbd>. في النافذة اللي هتفتح، شغّل الأمر ده.</p>
+<code class="cmd">py -3 live_pair.py</code></details>
+</article>
+<article class="cell"><h3>على ماك</h3>
+<p class="selection">افتح <code>Pair.command</code></p>
+<p>تقدر تلاقي عنوان <bdi dir="ltr">IP</bdi> في تفاصيل شبكة الواي فاي الحالية في إعدادات النظام.</p>
+<details><summary>تشغيل يدوي على ماك</summary>
+<p>افتح <bdi dir="ltr">Terminal</bdi>، واكتب <code>cd</code> وبعدها مسافة. اسحب المجلد اللي فيه <code>live_pair.py</code> للنافذة واضغط <kbd>Return</kbd>. شغّل الأمر ده.</p>
+<code class="cmd">python3 live_pair.py</code></details>
+</article>
+</div>
+<p>البرنامج مش بيكتشف العنوان تلقائيًا. اكتب عنوان <bdi dir="ltr">IPv4</bdi> الخاص <strong>بالكمبيوتر</strong> لما يطلبه البرنامج. راجع تنبيه الخصوصية، ولو موافق اكتب <code>YES</code> واضغط إدخال. سيب نافذة التشغيل مفتوحة. الكمبيوتر هيستضيف غرفة واحدة في كل مرة.</p>
+</section>
+<section class="step">
+<div class="subhead"><b aria-hidden="true">٢</b><h2>ابدأ جولة سريعة</h2></div>
+<p>افتح العنوان الكامل اللي ظهر في نافذة التشغيل في متصفحك. ممكن تلعب من الكمبيوتر نفسه وصاحبك من الموبايل. صاحبك يقدر يكتب نفس العنوان أو يستنى لما تبدأ الجولة ويمسحه بالكاميرا.</p>
+<p class="meta">ده مثال بس. استخدم العنوان اللي ظهر عندك.</p>
+<code class="url">http://192.168.1.10:56332/?pair=1&amp;guest=1</code>
+<ol>
+<li>من شاشة الترحيب أو «شخصيتي» افتح <strong>«جولة سريعة»</strong>. اختار من قائمة الـ١٤ موقف أو جرّب «موقف عشوائي».</li>
+<li>حدّد هتتصرّف إزاي، وأكّد إن سنك ١٨ سنة أو أكتر وهتلعب مع شخص بالغ بتثق فيه. اضغط <strong>«ثبّت اختياري»</strong>. الاختيار مؤقت، ومش بيتسجل في «مواقفي» أو ملفك أو التقارير.</li>
+<li>من «تفتكر عارفني؟» اختار «العب مباشر». راجع الموافقة واضغط «ابدأ الجولة». قدامكم ٥ دقايق بالكتير من لحظة إنشاء الغرفة.</li>
+</ol>
+<p class="meta">لو محتاجين رسوم أخف، أضيفوا <code>&amp;lite=1</code> لآخر العنوان الكامل قبل بداية اللعب.</p>
+<p>كل واحد هيبدأ جلسة ضيف جديدة. إجاباتك القديمة مش هتظهر هنا. خلّوا الشاشتين مفتوحتين، لأن إخفاء الصفحة أو تحديثها بيمسح جلسة الضيف. ما تشاركوش العنوان أو الرمز مع أي حد تاني.</p>
+</section>
+<section class="step" id="join">
+<div class="subhead"><b aria-hidden="true">٣</b><h2>خلّي صاحبك يدخل من الموبايل</h2></div>
+<div class="route">
+<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path d="M6 17V9a3 3 0 0 1 3-3h8m14 0h8a3 3 0 0 1 3 3v8M6 31v8a3 3 0 0 0 3 3h8m14 0h8a3 3 0 0 0 3-3v-8M5 24h38"/>
+<path d="M15 16h4m6 0h8M15 32h9m6 0h3" opacity=".55"/>
+</svg>
+<p><strong>رمز <bdi dir="ltr">QR</bdi> بيفتح الصفحة.</strong> أثناء انتظار صاحبك، اضغط «افتح على الموبايل». خلّيه يمسح الرمز بكاميرا جهازه ويفتح الرابط. الرمز فيه عنوان المشغّل المحلي بس، زي <code>http://192.168.1.10:56332/</code>، من غير رقم الدخول أو اختيارك أو بيانات شخصية.</p>
+</div>
+<div class="route pin">
+<svg viewBox="0 0 48 48" aria-hidden="true" fill="currentColor">
+<rect x="2" y="11" width="44" height="26" rx="7" fill="none" stroke="currentColor" stroke-width="2.5"/>
+<circle cx="9" cy="24" r="2"/><circle cx="15" cy="24" r="2"/><circle cx="21" cy="24" r="2"/><circle cx="27" cy="24" r="2"/><circle cx="33" cy="24" r="2"/><circle cx="39" cy="24" r="2"/>
+</svg>
+<p><strong>الـ٦ أرقام لدخول الجولة.</strong> ورّيها لصاحبك بس. من الترحيب أو «شخصيتي»، يختار «انضم لجولة مباشرة»، ويكتب الأرقام، ويراجع الموافقة ويضغط «انضم للجولة». الرمز بيختفي بعد الانضمام.</p>
+</div>
+<p class="guess">دلوقتي صاحبك هيشوف الموقف من غير اختيارك. يحدّد توقّعه ويضغط «ابعت التخمين». التخمين هيوصلك تلقائيًا. خلّوا الشاشتين ظاهرتين لحد ما تخلصوا.</p>
+</section>
+<section class="step">
+<div class="subhead"><b aria-hidden="true">٤</b><h2>قرّروا تشاركوا إيه</h2></div>
+<p>لو إنت صاحب الموقف، راجع التخمين واتأكد إن صاحبك هو اللي دخل معاك. الرمز لوحده ما بيثبتش الهوية. تقدر تضغط «إنهاء الجولة» من غير كشف إجابتك. لو حابب تكشف اختيارك، وافق واضغط <strong>«شارك النتيجة»</strong> وسيّب الصفحة مفتوحة.</p>
+<aside class="receipt"><strong>«النتيجة وصلت لجهاز صاحبك»</strong>الرسالة دي بتظهر لما جهاز صاحبك يستلم النتيجة ويتحقّق منها ويبعت تأكيد. ما بتضمنش إن صاحبك قرأ النتيجة أو مين كان ماسك الجهاز. لو التأكيد ما ظهرش، اسأل صاحبك لو النتيجة ظهرت عنده.</aside>
+<p>مفيش اسم أو سبب مكتوب أو ملاحظات خاصة بتتبعت مع الاختيار. بعد النتيجة، افتحوا كلام عن سؤال «نكمّل كلام؟». السؤال بيختلف حسب الموقف والتخمين. تقدروا تبدّلوا بين «سؤال تاني» و«السؤال الأول» على كل جهاز. الكلام بينكم من غير كتابة رد أو تسجيله.</p>
+<p>اقفلوا الجولة على الجهازين. في نافذة التشغيل على الكمبيوتر اضغط <kbd>Ctrl</kbd> + <kbd>C</kbd> عشان توقف الخادم، حتى لو على ماك. الخادم بيقف تلقائيًا بعد ٣٠ دقيقة من تشغيله حتى لو فيه جولة لسه شغّالة. اللي شاف نتيجة يقدر يحتفظ بيها.</p>
+</section>
+<section class="step" id="help">
+<div class="subhead"><h2>لو حاجة وقفت معاكم</h2></div>
+<details>
+<summary>ملف التشغيل ما فتحش</summary>
+<p>اتأكد إنك فكّيت الضغط بالكامل، وإن <code>live_pair.py</code> ومجلد <code>web</code> موجودين جنب ملف التشغيل. لو عندك <bdi dir="ltr">Python 3.9</bdi> أو أحدث، هتلاقي أمر التشغيل اليدوي تحت اسم نظامك في <a href="#setup">خطوة التجهيز</a>.</p>
+</details>
+<details>
+<summary>ظاهر «إزاي ألعب مباشر؟» بس</summary>
+<p>الزر ده موجود على الموقع وفي الملفات المستقلة عشان يشرح التجهيز. على الموقع الخاص، استخدم «نزّل حزمة الكمبيوتر» لو الزر ظاهر. اتأكد إنكم فاتحين العنوان اللي طبعه <code>live_pair.py</code>، وفيه <code>?pair=1&amp;guest=1</code>. المشغّل العادي على <code>127.0.0.1</code> للكمبيوتر لوحده.</p>
+</details>
+<details>
+<summary>الكاميرا مش بتقرأ الرمز أو العنوان مش بيفتح</summary>
+<p>اكتب رابط نافذة التشغيل كامل في متصفح الموبايل. راجع عنوان الكمبيوتر والمنفذ <code>56332</code> واتأكد إن نافذة التشغيل مفتوحة وإنكم على نفس الشبكة. بعض الشبكات بتعزل الأجهزة عن بعض. ما تفتحش منفذ للإنترنت وما تعطّلش حماية الجهاز. لو المشكلة مستمرة استخدم الأكواد اليدوية.</p>
+</details>
+<details>
+<summary>رمز الدخول مرفوض أو الغرفة مش متاحة</summary>
+<p>اتأكد إنك بتكتب الست أرقام بتاعة الجولة الحالية. خمس محاولات غلط بتقفل الغرفة. لو ضيف دخل قبلك أو الوقت خلص، اطلب من صاحب الموقف ينهي الجولة القديمة ويبدأ واحدة جديدة.</p>
+</details>
+<details>
+<summary>الصفحة اتقفلت أو الاتصال انقطع</summary>
+<p>ممكن أمر إنهاء الجولة ما يكونش وصل للكمبيوتر. اقفلوا الصفحتين وأوقفوا البرنامج بـ <kbd>Ctrl+C</kbd>. لما تحبوا تعيدوا التجربة شغّلوه من الأول وافتحوا العنوان اللي ظهر.</p>
+</details>
+</section>
+<section class="step" id="offline">
+<div class="subhead"><h2>لو عايزين تلعبوا من غير شبكة</h2></div>
+<p>من «جولة سريعة» بعد «ثبّت اختياري»، صاحب الموقف يفتح «تفتكر عارفني؟» ثم «العب على جهازين». صاحبه يفتح <code>Ghareeb-Guest.html</code> ويختار «معاك كود موقف؟». اتبادلوا كود السؤال، ثم التخمين، ثم النتيجة لو صاحب الموقف وافق. كل كود من <strong>٩ أرقام</strong>. ما ينفعش تسحب كود بعد ما حد شافه.</p>
+<p>ولو معاكم جهاز واحد، اختاروا «ابدأ وسلّم الجهاز» بعد الموافقة على كشف الاختيار عقب التخمين. خليك مع صاحبك وهو بيجرّب.</p>
+</section>
+</main>
+<footer><span>غريب · دليل محلي · إصدار ٠٫١٥ · ١٧ ديسمبر ٢٠٢٦</span><a href="#setup">الرجوع للتجهيز</a></footer>
+</body>
+</html>

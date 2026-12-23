@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>غريب | تكلفة التجربة المغلقة</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:20px;max-width:970px;background:#f7f6fb;color:#261e3b;font:16px/1.7 Tahoma,Arial,sans-serif}
+header,nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}
+header{justify-content:space-between;margin-bottom:16px}
+a,header strong{color:#5936ac;text-underline-offset:4px}
+header strong{font-size:26px}
+section{background:white;border:1px solid #e0dcec;padding:22px;border-radius:20px;margin-bottom:16px}
+h1,h2,p,dl,dd{margin:0}
+h1{font-size:clamp(23px,4vw,32px);line-height:1.45;margin-bottom:8px}
+h2{font-size:20px}
+.hero{background:#35275d;color:white}
+small{display:block;font-weight:normal;font-size:14px;color:#625570}
+.fields,.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px;margin-top:16px}
+label{font-weight:bold}
+input,select,button{font:inherit;color:inherit;padding:8px 12px;border-radius:12px;min-height:46px;width:100%;border:1px solid #c8bfdc;background:#f7f6fb;margin-top:6px}
+input{direction:ltr;text-align:right}
+button{cursor:pointer;background:#5936ac;color:white;width:auto;min-width:100px}
+button+button{background:white;color:#5936ac}
+:focus-visible{outline:3px solid #8050c6;outline-offset:3px}
+[aria-invalid=true]{border-color:#942b1e;background:#fff4ed}
+#warning{color:#942b1e;font-weight:bold;margin-top:8px}
+.results{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+dl div{padding:14px;background:#f7f6fb;border-radius:12px}
+dt{font-size:15px}dd{font-weight:bold;font-size:19px;color:#51329c;overflow-wrap:anywhere}
+#balance{font-weight:bold;margin:12px 0;color:#125944}
+#balance[data-over=true]{color:#942b1e}
+@media(max-width:630px){body{padding:12px}section{padding:16px}.fields,.results{grid-template-columns:1fr;gap:12px}}
+@media print{nav,button{display:none}section,.hero{background:white;color:#222;padding:10px;break-inside:avoid}.fields{grid-template-columns:1fr 1fr}.results{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header><strong>غريب</strong><nav><a href="Pilot.html">تقرير الأسبوعين</a><a href="Sessions.html">الجلسات الخمس</a></nav></header>
+<main>
+<section class="hero">
+ <h1>هل تكفي الميزانية للتجربة المغلقة؟</h1>
+ <p>استخدم عروض أسعار موحّدة العملة لتقدير تكلفة دعوة ٣٠ إلى ٥٠ بالغًا لمدة أسبوعين. احسب مدة التجهيز والمتابعة حتى نهاية اليوم السابع لآخر من انضم.</p>
+</section>
+<section>
+ <h2>أسعار المورّد وافتراضات الفريق</h2>
+ <p>أدخل السعر الفعلي لكل بند. اكتب صفرًا للبند المجاني المؤكّد فقط. استخدم حتى ٦ منازل عشرية دون فواصل الآلاف.</p>
+ <form id="quote" autocomplete="off" novalidate>
+  <div class="fields">
+   <label>عملة جميع المبالغ
+    <select id="currency"><option value="">اختر العملة</option><option value="EGP">جنيه مصري</option><option value="USD">دولار أمريكي</option></select>
+    <small>لا تُحوَّل العملات هنا. استخدم عرضًا بالعملة نفسها لكل بند.</small>
+   </label>
+   <label>سقف الإنفاق للتجربة بالكامل<input id="limit" inputmode="decimal"></label>
+   <label>سعر الاستضافة لكل دورة فوترة<input id="fee" inputmode="decimal">
+    <small>أدخل سعر الاشتراك الكامل الذي سيُخصم، حتى لو كانت التجربة أقصر من الدورة.</small>
+   </label>
+   <label>عدد دورات الفوترة المدفوعة للتجربة<input id="cycles" inputmode="numeric">
+    <small>أدخل ١ للسعر المقطوع أو دورة واحدة. ضمّن أي تجديد يلزم حتى نهاية المتابعة.</small>
+   </label>
+   <label>عدد المشاركين المتوقع من ٣٠ إلى ٥٠<input id="people" inputmode="numeric"></label>
+   <label>عدد محاولات إرسال الرمز لكل عضو<input id="attempts" inputmode="numeric">
+    <small>أدخل عددًا صحيحًا يشمل إعادة الإرسال. احسب كل محاولة برسالة واحدة مفوترة.</small>
+   </label>
+   <label>سعر الرسالة النصية الواحدة<input id="sms" inputmode="decimal">
+    <small>استخدم سعرًا ثابتًا لكل رسالة. لا تحسب رصيد باقة مدفوعة مرتين.</small>
+   </label>
+   <label>إجمالي المصروفات الإضافية للتجربة<input id="extra" inputmode="decimal">
+    <small>اجمع رسوم التأسيس والاشتراكات الأخرى والضرائب غير المحتسبة لكل المدة. أدخل ٠ إن لم توجد.</small>
+   </label>
+  </div>
+  <p id="warning" role="alert"></p>
+  <button type="submit">احسب التكلفة</button>
+  <button type="reset">مسح الأرقام</button>
+ </form>
+</section>
+<section id="estimate" role="status" aria-live="polite" hidden>
+ <h2 id="heading"></h2>
+ <dl class="results">
+  <div><dt>استضافة المدة كلها</dt><dd id="hosting"></dd></div>
+  <div><dt id="quantity"></dt><dd id="messages"></dd></div>
+  <div><dt>المصروفات الإضافية</dt><dd id="extras"></dd></div>
+  <div><dt>الإجمالي المتوقع</dt><dd id="total"></dd></div>
+  <div><dt>الإجمالي عند ٣٠ مشاركًا</dt><dd id="lower"></dd></div>
+  <div><dt>الإجمالي عند ٥٠ مشاركًا</dt><dd id="upper"></dd></div>
+ </dl>
+ <p id="balance"></p>
+ <p>المقارنة تخص العدد المختار. تقديرا ٣٠ و٥٠ يغيّران عدد المشاركين فقط ويفترضان ثبات الأسعار وباقي الرسوم. راجع أي حد أدنى للفوترة أو رسوم متغيرة مع المورّد.</p>
+</section>
+<p>هذه حسبة تقديرية على جهازك. لا تحفظ الصفحة الأرقام ولا تفعّل خدمة أو ترسل رسائل. يتطلب بدء التجربة قرارًا مستقلًا بعد مراجعة التشغيل والخصوصية والإشراف.</p>
+</main>
+<script id="budget-engine">
+'use strict';
+// Integer millionths preserve sub-cent SMS quotes, including exact ties.
+const scale=1000000n;
+const normalize=value=>String(value).trim().replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)%16)).replace('٫','.');
+function amount(raw){
+ const value=normalize(raw);
+ if(!/^\d{1,12}(?:\.\d{1,6})?$/.test(value)) return null;
+ const [integer,part='']=value.split('.');
+ return BigInt(integer)*scale+BigInt(part.padEnd(6,'0'));
+}
+function calculateBudget(input){
+ const errors={};
+ const money={};
+ const counts={};
+ if(!['EGP','USD'].includes(input.currency)) errors.currency='اختر عملة واحدة لكل البنود.';
+ for(const key of ['limit','fee','sms','extra']){
+  money[key]=amount(input[key]);
+  if(money[key]===null) errors[key]='أدخل مبلغًا من صفر حتى ١٢ خانة صحيحة و٦ عشرية كحد أقصى.';
+ }
+ for(const key of ['people','attempts','cycles']){
+  const value=normalize(input[key]);
+  const participants=key==='people';
+  if(!/^\d{1,3}$/.test(value) || Number(value)<(participants?30:1) || Number(value)>(participants?50:999)){
+   errors[key]=participants?'اختر من ٣٠ إلى ٥٠ مشاركًا.':'أدخل عددًا صحيحًا من ١ إلى ٩٩٩.';
+  }else counts[key]=BigInt(value);
+ }
+ if(Object.keys(errors).length) return {errors};
+ const {limit,fee,sms,extra}=money;
+ const {people,cycles,attempts}=counts;
+ const hosting=fee*cycles;
+ const quantity=people*attempts;
+ const messages=quantity*sms;
+ const totalFor=n=>hosting+extra+n*attempts*sms;
+ const total=totalFor(people);
+ return {currency:input.currency,people,hosting,quantity,messages,extra,total,
+  lower:totalFor(30n),upper:totalFor(50n),balance:limit-total};
+}
+function price(value,currency){
+ const whole=(value/scale).toLocaleString('ar-EG');
+ const part=(value%scale).toString().padStart(6,'0').replace(/0+$/,'').padEnd(2,'0');
+ return whole+'٫'+part.replace(/\d/g,c=>'٠١٢٣٤٥٦٧٨٩'[Number(c)])+' '+(currency==='EGP'?'ج.م.':'دولار أمريكي');
+}
+</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const ids=['currency','limit','fee','cycles','people','attempts','sms','extra'];
+function invalidate(){
+ $('estimate').hidden=true;
+ $('warning').textContent='';
+ for(const id of ids) $(id).removeAttribute('aria-invalid');
+ for(const id of ['heading','quantity','hosting','messages','extras','total','lower','upper','balance']) $(id).textContent='';
+}
+$('quote').oninput=invalidate;
+$('quote').onchange=invalidate;
+$('quote').onreset=invalidate;
+window.addEventListener('pagehide',()=>$('quote').reset());
+$('quote').onsubmit=event=>{
+ event.preventDefault();
+ invalidate();
+ const result=calculateBudget(Object.fromEntries(ids.map(id=>[id,$(id).value])));
+ if(result.errors){
+  for(const id of Object.keys(result.errors)) $(id).setAttribute('aria-invalid','true');
+  const first=ids.find(id=>result.errors[id]);
+  $('warning').textContent=result.errors[first];
+  $(first).focus();
+  return;
+ }
+ const money=n=>price(n,result.currency);
+ $('heading').textContent='تكلفة تجربة '+result.people.toLocaleString('ar-EG')+' مشاركًا';
+ $('quantity').textContent='تكلفة '+result.quantity.toLocaleString('ar-EG')+' رسالة';
+ for(const key of ['hosting','messages','total','lower','upper']) $(key).textContent=money(result[key]);
+ $('extras').textContent=money(result.extra);
+ const gap=result.balance;
+ $('balance').dataset.over=String(gap<0n);
+ $('balance').textContent=gap===0n?'الإجمالي يساوي سقف الإنفاق.':gap<0n?'العجز المتوقع '+money(-gap):'المتبقي من الميزانية '+money(gap);
+ $('estimate').hidden=false;
+ $('estimate').scrollIntoView({block:'nearest'});
+};
+</script>
+</body>
+</html>

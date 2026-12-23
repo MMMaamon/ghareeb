@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>غريب | تقرير تجربة الأسبوعين</title>
+<style>
+*{box-sizing:border-box}
+:root{--purple:#5936ac;--line:#e0dcec;--muted:#645b74;--white:#fff;--ink:#261e3b;--soft:#f7f6fb}
+body{margin:0 auto;background:var(--soft);color:var(--ink);max-width:1080px;padding:20px 28px 36px;font:16px/1.7 Tahoma,Arial,sans-serif}
+[hidden]{display:none!important}
+#cohort{background:var(--soft);border-radius:16px;padding:12px 16px}
+#cohort summary{font-weight:bold;line-height:1.6;min-height:32px}
+#cohort p,#cohort ol,#cohort .line{margin-top:10px}
+#cohort pre{margin:8px 0;padding:12px;background:#35275d;color:#fff;border-radius:12px;overflow:auto;font:14px/1.7 monospace}
+#cohort input{max-width:100%;width:21em;padding:8px;font-size:15px;background:white;text-align:start}
+#cohort bdi{font-family:monospace;font-size:15px;color:var(--purple)}
+#cohort #preview:empty{display:none}
+#cohort #preview{color:#35275d;font-weight:bold}
+#cohort button:disabled{cursor:default;color:var(--muted);background:#eeeaf4;border-color:#ddd5ef}
+a,summary{color:var(--purple);text-underline-offset:4px}
+a,button,summary{cursor:pointer}
+header,nav,footer,.line{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header, .line{justify-content:space-between}
+header{margin-bottom:14px}
+header b{font-size:26px;color:var(--purple)}
+nav{font-size:15px;gap:24px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(23px,4vw,34px);line-height:1.45;margin-block:6px}
+h2{font-size:20px}
+h3{font-size:17px}
+p+p{margin-top:6px}
+small,.hint{font-size:14px;color:var(--muted)}
+section{padding:22px;border-radius:22px;border:1px solid var(--line);background:var(--white);margin-bottom:14px}
+.intro{background:#35275d;color:white}
+.intro small{color:#dfd6fc}
+.intro p{max-width:74ch}
+.grid{display:grid;gap:14px 22px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}
+.scores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-block:14px}
+.scores article{border:1px solid var(--line);border-radius:18px;background:var(--white);padding:16px}
+.scores output{display:block;color:var(--purple);font-weight:700;line-height:1.6;font-size:30px}
+.scores .note{font-size:14px;color:var(--muted);min-height:1.7em}
+.scores .note[data-level=pass]{color:#06634f}
+.scores .note[data-level=low]{color:#964109}
+.scores progress{accent-color:var(--purple);height:10px;width:100%;margin-top:8px}
+.scores progress[hidden]{display:none}
+.count label{display:grid;grid-template-columns:1fr 78px;gap:8px;font-weight:bold;align-items:center}
+.hint{display:block;font-weight:normal}
+button,input,select{font:inherit;min-height:46px;min-width:0;border-radius:12px;border:1px solid #c8bfdc;background:var(--white);padding:5px 10px;color:inherit}
+input,select{width:100%}
+input{font-size:19px;text-align:center;background:var(--soft)}
+select{cursor:pointer;margin-top:4px;text-overflow:ellipsis}
+button.primary{color:white;background:var(--purple);border-color:var(--purple)}
+:focus-visible{outline:3px solid #8252db;outline-offset:3px}
+[aria-invalid=true]{border-color:#b12e1f;background:#fff1ee}
+.errors{color:#90291d;font-weight:bold;padding-block-start:10px}
+.errors:empty{display:none}
+details{margin-top:12px}summary{min-height:36px;display:list-item}
+ol,ul{margin:4px 0;padding-inline-start:24px}
+li+li{margin-top:4px}
+#gate{border-inline-start:5px solid var(--purple);padding:16px 18px}
+#gate[data-level=stop]{border-color:#bf3f29;background:#fff2ed;color:#862514}
+#gate[data-level=ready]{border-color:#008269;background:#ebfaf6;color:#125944}
+#gate[data-level=review]{border-color:#ab590d;background:#fff7e9;color:#6e3a0d}
+#record{margin-top:16px;background:#f2eefc;color:#3b2b6c;border-radius:14px;padding:14px}
+#storage{font-size:14px;color:var(--muted)}
+@media(max-width:750px){
+ body{padding:14px}section{padding:16px}.grid{grid-template-columns:1fr;gap:12px}
+ .scores{grid-template-columns:1fr;gap:8px}.scores article{padding:12px 16px}
+ .scores output{font-size:25px}.scores .line{gap:4px}
+ nav{gap:12px}footer{gap:8px}button{flex-grow:1}
+}
+@media print{
+ @page{size:A4;margin:12mm}body{background:white;padding:0;font-size:11pt}nav,footer,details,button,.noprint,.grid{display:none}
+ header,section,.scores{margin:6px 0}header b{font-size:18px}
+ section,.scores article{padding:10px;border-radius:10px;break-inside:avoid}
+ .intro,.intro small,#gate,#record{color:#222!important;background:white!important}
+ h1{font-size:21px}h2{font-size:16px}h3{font-size:15px}
+ .scores{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .scores .line{display:block}.scores output{font-size:19px}.scores progress{display:none}
+ small,.hint,.scores .note{font-size:10pt}
+}
+</style>
+</head>
+<body>
+<header>
+ <b>غريب</b>
+ <nav aria-label="متابعة خطة غريب"><a href="Budget.html">تكلفة التجربة</a><a href="Sessions.html">الجلسات الخمس</a><a href="Ghareeb-Progress.html#F2">خطة التنفيذ</a></nav>
+</header>
+<main>
+<section class="intro">
+ <small>تجربة مغلقة للبالغين · قياس الأثر واتخاذ القرار</small>
+ <h1>هل تحوّلت المواقف إلى حوار؟</h1>
+ <p>سجّل أعداد المشاركين في تجربة الأسبوعين، ثم راجع من أجاب ومن تبادل الردود ومن عاد بعد أسبوع. الأهداف أولية لمجموعة من ٣٠ إلى ٥٠ بالغًا.</p>
+</section>
+<section id="counts">
+ <div class="line"><h2>أعداد المشاركين</h2><small>إدخال يدوي أو ملف على جهازك</small></div>
+ <p class="hint">احسب كل عضو مرة واحدة في كل خانة. استبعد حسابات الفريق والتجارب ومن لم يوافق على القياس. اترك العدد المجهول فارغًا. أدخل صفرًا عند التأكد من عدم وجود مشاركين.</p>
+ <details class="noprint" id="cohort">
+  <summary>احسب الأعداد من ملف المجموعة على جهازك</summary>
+  <p>اختَر ملف CSV مُجهّزًا مسبقًا بأكواد مؤقتة للمجموعة. راجع النتيجة ثم انقل المجاميع الستة فقط. لا تُرسل الصفحة الملف ولا تحفظ سجلات الأعضاء.</p>
+  <p class="hint">استخدم سجلات الموافقين حاليًا فقط، بعد اعتماد التجربة. لا تضع أسماء أو نصوصًا أو أرقام هاتف أو معرّفات حسابات. افحص مصدر البيانات أولًا لأن الأداة لا تتحقق من الموافقة الفعلية أو اكتمال الأحداث.</p>
+  <details>
+   <summary>طريقة تجهيز الملف ومثال خيالي</summary>
+   <p>وحّد توقيت المجموعة واستخدم أرقامًا إنجليزية وفواصل عادية بلا عناوين أعمدة. خصّص رمزًا مختلفًا لكل عضو من <bdi>m1</bdi> إلى <bdi>m999</bdi> ولكل نقاش من <bdi>t1</bdi> إلى <bdi>t9999</bdi>. أعد استخدام نفس الرمز في كل سطور الملف.</p>
+   <pre dir="ltr" id="sample">through,14
+member,m1,1,1,pilot,yes
+member,m2,3,3,pilot,yes
+answer,m1,1,first,live
+reply,m1,m2,t1,3,live
+reply,m2,m1,t1,4,live
+visit,m1,8,live</pre>
+   <ol>
+    <li>السطر الأول <bdi>through</bdi> ثم رقم آخر يوم مكتمل البيانات. يبدأ الأسبوعان من ١ إلى ١٤. تمتد المتابعة لليوم ٢١ لمن انضم في اليوم ١٤.</li>
+    <li><bdi>member</bdi> ثم رمز العضو، يوم انضمامه، يوم انتهاء جلسته الأولى أو <bdi>open</bdi>، نوع الحساب، والموافقة. نعدّ <bdi>pilot,yes</bdi> فقط. تُستبعد <bdi>team</bdi> و<bdi>trial</bdi> وأي عضوية عليها <bdi>no</bdi>. لا تصدّر بيانات المستبعدين.</li>
+    <li><bdi>answer</bdi> ثم صاحب الإجابة المؤكدة، اليوم، <bdi>first</bdi> لأول جلسة أو <bdi>later</bdi> لما بعدها، ثم نوع النشاط.</li>
+    <li><bdi>reply</bdi> ثم المرسِل، المستلم المباشر، النقاش، اليوم، نوع النشاط. احذف من المصدر أي رد يخص طرفًا مستبعدًا. لا تدخل رسائل خاصة أو تعليقات عامة.</li>
+    <li><bdi>visit</bdi> ثم العضو، اليوم، نوع النشاط. أدرج زيارات كل يوم حتى لو شارك العضو في اليوم نفسه. تُحسب العودة من الزيارات فقط.</li>
+   </ol>
+   <p>نوع النشاط <bdi>live</bdi> للتجربة الفعلية و<bdi>practice</bdi> للتدريب المستبعد. في المثال انضم اثنان، وأكمل الأول موقفًا، وتبادل الردود وعاد في اليوم الثامن من التجربة، أي بعد سبعة أيام من انضمامه.</p>
+  </details>
+  <div class="line">
+   <input type="file" id="events" accept=".csv,text/csv" autocomplete="off" aria-label="ملف المجموعة بصيغة CSV">
+   <small>حتى ١ ميجابايت</small>
+  </div>
+  <p id="preview" role="status" aria-live="polite"></p>
+  <div class="line" id="reviewCounts" hidden>
+   <button id="applyCounts" type="button" class="primary">نقل الأعداد إلى التقرير</button>
+   <button id="cancelCounts" type="button">إغلاق المعاينة</button>
+  </div>
+ </details>
+ <div class="grid count">
+  <label><span>المنضمّون الجدد<span class="hint">بعد انتهاء جلستهم الأولى، حتى لو غادروا مبكرًا.</span></span><input id="joined" inputmode="numeric" autocomplete="off" placeholder="—"></label>
+  <label><span>أكملوا موقفًا<span class="hint">من المنضمّين في أول جلسة، مع استبعاد جولة التدريب.</span></span><input id="activated" inputmode="numeric" autocomplete="off" placeholder="—"></label>
+  <label><span>انقضى يومهم السابع<span class="hint">جميع من اكتملت متابعتهم سواء عادوا أم لم يعودوا.</span></span><input id="mature" inputmode="numeric" autocomplete="off" placeholder="—"></label>
+  <label><span>أكملوا موقفًا وانقضى يومهم السابع<span class="hint">التقاطع بين من أكملوا موقفًا في أول جلسة ومن اكتملت متابعتهم.</span></span><input id="eligible" inputmode="numeric" autocomplete="off" placeholder="—"></label>
+  <label><span>تبادلوا الردود<span class="hint">من التقاطع السابق فقط. ردّ من كل طرف للآخر في نفس النقاش خلال أول ٧ أيام.</span></span><input id="talked" inputmode="numeric" autocomplete="off" placeholder="—"></label>
+  <label><span>عادوا في اليوم السابع<span class="hint">من كل من انقضى يومهم السابع، حتى من لم يُكملوا الموقف.</span></span><input id="returned" inputmode="numeric" autocomplete="off" placeholder="—"></label>
+ </div>
+ <p id="errors" role="alert" class="errors"></p>
+ <details>
+  <summary>كيف نحسب الأيام ونراجع الأعداد؟</summary>
+  <ul>
+   <li>وحّد توقيت المجموعة. يوم الانضمام هو اليوم صفر. احسب الحوار في الأيام من صفر إلى ستة، والعودة في اليوم السابع وحده حتى نهايته. استخدم في المؤشرين نفس الأعضاء الذين اكتملت متابعتهم حتى نهاية اليوم السابع.</li>
+   <li>انتظر انتهاء متابعة آخر من انضم حتى لو تجاوزت مدة الأسبوعين. لا تعدّ من لم ينقضِ يومه السابع غائبًا.</li>
+   <li>احسب الحوار عند تبادل ردّين موجّهين بين شخصين مختلفين. لا تحتسب التقديرات أو الدعوات أو التعليقات المنفصلة. إذا حاور العضو أكثر من شخص احسبه مرة واحدة.</li>
+   <li>وثّق الأعداد الإجمالية فقط. اسأل المشاركين اختياريًا عمّا عرفوه عن بعضهم دون نقل إجاباتهم إلى هذه الصفحة.</li>
+  </ul>
+ </details>
+ <p id="coverage" class="hint"></p>
+</section>
+<div class="scores" aria-label="مؤشرات المجموعة" role="group"></div>
+<section>
+ <h2>مراجعة الفريق</h2>
+ <div class="grid">
+  <label>الاستعداد للتجربة
+   <select id="ready"><option value="">لم يُراجع بعد</option><option value="yes">اكتمل اختبار الاستخدام واعتماد التشغيل</option><option value="no">ما زالت هناك متطلبات معلّقة</option></select>
+  </label>
+  <label>فترة القياس
+   <select id="period"><option value="">غير محددة</option><option value="open">الأسبوعان لم ينتهيا</option><option value="done">انتهى الأسبوعان واكتملت مراجعة الأعداد</option></select>
+  </label>
+  <label>الخصوصية والبلاغات والحظر
+   <select id="safety"><option value="">لم تُراجع بعد</option><option value="stop">مشكلة خصوصية أو بلاغ خطير دون حل</option><option value="block">تعثّر في الحظر أو الإبلاغ دون معالجة</option><option value="clear">رُوجعت الحالات ولا توجد مشكلة معلّقة</option></select>
+  </label>
+  <label>ما تعلّمه المشاركون عن بعضهم
+   <select id="quality"><option value="">لم تُراجع الأمثلة الطوعية بعد</option><option value="ok">الأمثلة تدعم جودة الحوار</option><option value="weak">الحوار يحتاج تحسينًا</option><option value="missing">لم تتوفر أمثلة كافية</option></select>
+  </label>
+ </div>
+ <p id="audit" class="hint"></p>
+</section>
+<section id="gate" role="status" aria-live="polite" aria-atomic="true">
+ <h2 id="headline"></h2>
+ <ul id="reasons"></ul>
+</section>
+<section>
+ <h2>قرار الفريق</h2>
+ <p class="hint noprint">حدّد الإجراء وسببه والمسؤول ومؤشر المراجعة. تُمسح هذه الاختيارات عند تغيير الأعداد أو مراجعة الفريق. لا تُرسل أي دعوات من هنا.</p>
+ <div class="grid">
+  <label>الإجراء
+   <select id="action"><option value="">لم يتخذ الفريق قرارًا</option><option value="pause">وقف التوسّع ومراجعة السلامة</option><option value="repeat">تعديل خطوة وإعادة الاختبار</option><option value="expand">توسّع محدود مع المتابعة</option></select>
+  </label>
+  <label>سبب القرار
+   <select id="basis"><option value="">حدّد السبب</option><option value="targets">تحقّقت الأهداف واكتملت المراجعة</option><option value="protection">مراجعة السلامة قبل أي توسّع</option><option value="sample">صغر المجموعة أو نقص المتابعة</option><option value="first">صعوبة إكمال الموقف الأول</option><option value="conversation">الحاجة إلى حوار أعمق</option><option value="retention">الحاجة إلى تحسين العودة</option><option value="recheck">تكرار القياس للتأكد من النتيجة</option></select>
+  </label>
+  <label>المسؤول عن المتابعة
+   <select id="owner"><option value="">حدّد الدور</option><option value="product">إدارة المنتج</option><option value="research">بحث الاستخدام</option><option value="ops">فريق التشغيل</option><option value="moderation">مسؤول الإشراف</option></select>
+  </label>
+  <label>مؤشر المراجعة
+   <select id="metric"><option value="">حدّد المؤشر</option><option value="safe">حلّ البلاغات وسلامة الحظر</option><option value="activation">إكمال الموقف الأول</option><option value="dialogue">الحوار المتبادل</option><option value="return">عودة اليوم السابع</option><option value="quality">فهم المشاركين لبعضهم</option><option value="coverage">اكتمال المتابعة وحجم المجموعة</option></select>
+  </label>
+ </div>
+ <p id="record"></p>
+</section>
+</main>
+<footer>
+ <button type="button" class="primary" id="print">طباعة التقرير</button>
+ <button type="button" id="reset">مسح هذه المجموعة</button>
+ <span id="storage">الأعداد والاختيارات محفوظة في هذا المتصفح فقط. لا توجد مزامنة مع التطبيق.</span>
+</footer>
+<script id="cohort-engine">
+'use strict';
+// File dates use the cohort's calendar day 1..21. No member-level data leaves
+// this function. Repeated rows are idempotent; inconsistent exports fail closed.
+class CohortError extends Error {}
+function summarizeCohort(source) {
+ if (typeof source !== 'string' || !source || source.length > 1048576)
+   throw new CohortError('اختر ملفًا غير فارغ لا يتجاوز ١ ميجابايت.');
+ const lines = source.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n').replace(/\n$/,'').split('\n');
+ const header = /^through,([1-9]|1\d|2[01])$/.exec(lines[0]);
+ if (!header) throw new CohortError('ابدأ الملف بكلمة through ثم فاصلة ورقم آخر يوم مكتمل من ١ إلى ٢١.');
+ const through = Number(header[1]);
+ const members = new Map();
+ const events = [];
+ const fail = i => { throw new CohortError('راجع السطر رقم '+(i+1).toLocaleString('ar-EG')+' وصيغة الأكواد والأيام. لم تتغير أعداد التقرير.'); };
+ const day = x => /^[1-9]\d?$/.test(x) && Number(x)<=through;
+ const memberCode = x => /^m[1-9]\d{0,2}$/.test(x);
+ for(let i=1;i<lines.length;i++){
+   const line = lines[i];
+   if(line.length>64 || !/^[a-z0-9,]+$/.test(line)) fail(i);
+   const [kind,id,...fields] = line.split(',');
+   if(!memberCode(id)) fail(i);
+   if(kind==='member'){
+     const [joined,end,role,consent]=fields;
+     if(fields.length!==4 || !day(joined) || Number(joined)>14 ||
+       (end!=='open' && (!day(end) || Number(end)<Number(joined))) ||
+       !['pilot','trial','team'].includes(role) || !['yes','no'].includes(consent)) fail(i);
+     const prev=members.get(id);
+     if(prev && prev.line!==line) fail(i);
+     members.set(id,{line,joined:Number(joined),end:end==='open'?null:Number(end),
+       included:role==='pilot' && consent==='yes'});
+   }else if(['answer','reply','visit'].includes(kind)) events.push({kind,id,fields,i});
+   else fail(i);
+ }
+ if(!members.size) throw new CohortError('لا توجد سجلات أعضاء في الملف.');
+ const activated=new Set(), returned=new Set(), talked=new Set();
+ // Each directed edge is indexed separately for each party's own first week.
+ const directed=new Set();
+ function record(owner,other,topic,when,outgoing){
+   if(when-members.get(owner).joined>=7) return;
+   const pair=owner+'/'+other+'/'+topic+'/';
+   if(directed.has(pair+(!outgoing))) talked.add(owner);
+   directed.add(pair+outgoing);
+ }
+ for(const {kind,id,fields,i} of events){
+   const member=members.get(id);
+   const mode=fields.pop();
+   const date=kind==='reply'?fields[2]:fields[0];
+   const when=Number(date);
+   if(!member || !['live','practice'].includes(mode) || !day(date) || when<member.joined) fail(i);
+   const include=member.included && mode==='live';
+   if(kind==='answer'){
+     const first=fields[1]==='first';
+     if(fields.length!==2 || (!first && fields[1]!=='later') ||
+       (first && member.end!==null && when>member.end) ||
+       (!first && (member.end===null || when<member.end))) fail(i);
+     if(include && first) activated.add(id);
+   }else if(kind==='visit'){
+     if(fields.length!==1) fail(i);
+     if(include && when===member.joined+7) returned.add(id);
+   }else{
+     const [to,topic]=fields;
+     const receiver=members.get(to);
+     if(fields.length!==3 || !receiver || to===id || when<receiver.joined || !/^t[1-9]\d{0,3}$/.test(topic)) fail(i);
+     if(include && receiver.included){
+       record(id,to,topic,when,true);
+       record(to,id,topic,when,false);
+     }
+   }
+ }
+ const counts={joined:0,activated:0,mature:0,eligible:0,talked:0,returned:0};
+ let pending=0;
+ for(const [id,person] of members){
+   if(!person.included) continue;
+   if(person.end===null){pending++;continue}
+   counts.joined++;
+   if(activated.has(id)) counts.activated++;
+   if(person.joined+7>through) continue;
+   counts.mature++;
+   if(returned.has(id)) counts.returned++;
+   if(!activated.has(id)) continue;
+   counts.eligible++;
+   if(talked.has(id)) counts.talked++;
+ }
+ return {counts,through,pending};
+}
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const key = 'ghareeb.pilot.05';
+const countIds = ['joined','activated','mature','eligible','talked','returned'];
+const checkIds = ['ready','period','safety','quality'];
+const decisionIds = ['action','basis','owner','metric'];
+const all = [...countIds, ...checkIds, ...decisionIds];
+const fmt = n => n.toLocaleString('ar-EG',{maximumFractionDigits:1});
+const selected = id => $(id).selectedOptions[0].textContent;
+const metrics = [
+ {id:'activation', title:'التفعيل', target:60, num:'activated', den:'joined'},
+ {id:'dialogue', title:'الحوار المتبادل', target:30, num:'talked', den:'eligible'},
+ {id:'return', title:'عودة اليوم السابع', target:25, num:'returned', den:'mature'},
+];
+for(const m of metrics){
+ const node=document.createElement('article');
+ node.id=m.id;
+ node.innerHTML='<div class="line"><h3>'+m.title+'</h3><small>الهدف '+fmt(m.target)+'٪</small></div>'+
+  '<output>—</output><p class="fraction"></p><progress max="100" aria-label="'+m.title+'" hidden></progress><p class="note"></p>';
+ document.querySelector('.scores').append(node);
+}
+const digits = raw => raw.trim().replace(/[٠-٩۰-۹]/g,x=>String(x.charCodeAt(0)%16));
+const valid = value => /^\d{1,3}$/.test(value);
+function readCounts(){
+ const values={}, errors=[];
+ countIds.forEach(id=>{
+   const raw=digits($(id).value);
+   $(id).removeAttribute('aria-invalid');
+   values[id]=valid(raw)?Number(raw):null;
+   if(raw && values[id]===null){
+     $(id).setAttribute('aria-invalid','true');
+     if(!errors.length) errors.push('استخدم أعدادًا صحيحة من صفر إلى ٩٩٩ فقط.');
+   }
+ });
+ const bound=(left,right,reason)=>{
+   if(values[left]!=null && values[right]!=null && values[left]>values[right]){
+     $(left).setAttribute('aria-invalid','true');
+     errors.push(reason);
+   }
+ };
+ bound('activated','joined','عدد من أكملوا الموقف يتجاوز المنضمّين.');
+ bound('mature','joined','عدد من انقضى يومهم السابع يتجاوز المنضمّين.');
+ bound('eligible','activated','التقاطع يتجاوز من أكملوا الموقف.');
+ bound('eligible','mature','التقاطع يتجاوز من اكتملت متابعتهم.');
+ bound('talked','eligible','عدد من تبادلوا الردود يتجاوز التقاطع.');
+ bound('returned','mature','عدد من عادوا يتجاوز من اكتملت متابعتهم.');
+ const {joined,activated,mature,eligible}=values;
+ if([joined,activated,mature,eligible].every(n=>n!=null) && eligible < activated+mature-joined){
+   $('eligible').setAttribute('aria-invalid','true');
+   errors.push('التقاطع أقل من الممكن لهذه المجموعة. الحد الأدنى '+fmt(activated+mature-joined)+'.');
+ }
+ $('errors').textContent=errors.join(' ');
+ return {values,invalid:errors.length>0};
+}
+function drawMetric(m,v,invalid){
+ const num=v[m.num],den=v[m.den],el=$(m.id),bar=el.querySelector('progress');
+ const known=!invalid && num!=null && den>0;
+ const pass=known && num*100>=den*m.target;
+ el.querySelector('output').textContent=known?fmt(num*100/den)+'٪':'—';
+ el.querySelector('.fraction').textContent=invalid?'راجع الأعداد':den===0?'بيانات غير كافية · '+(num==null?'—':fmt(num))+' من ٠':num==null||den==null?'بانتظار الأعداد':fmt(num)+' من '+fmt(den);
+ const note=el.querySelector('.note');
+ note.dataset.level=known?(pass?'pass':'low'):'';
+ note.textContent=known?((pass?'بلغ الهدف':'أقل من الهدف')+' · كل عضو يغيّر النسبة '+fmt(100/den)+' نقطة مئوية.'):'';
+ bar.hidden=!known;
+ if(known) bar.value=num*100/den;
+ return {known,pass};
+}
+function update(){
+ const {values:v,invalid}=readCounts();
+ const scores=metrics.map(m=>drawMetric(m,v,invalid));
+ const missing=countIds.some(id=>v[id]===null);
+ const count=id=>v[id]==null?'—':fmt(v[id]);
+ $('coverage').textContent=invalid?'':'اكتملت متابعة '+count('mature')+' من '+count('joined')+'. '+
+  (v.joined!=null && v.mature!=null && v.joined>v.mature?'عدد من لم تنتهِ متابعتهم بعد هو '+fmt(v.joined-v.mature)+'.':'');
+ $('audit').textContent=checkIds.map((id,index)=>['الاستعداد','المدّة','السلامة','جودة الحوار'][index]+' — '+selected(id)).join(' · ');
+ const messages=[];
+ const stopped=['stop','block'].includes($('safety').value);
+ if(stopped) messages.push('أوقف التوسّع والميزة المتأثرة والدعوات الجديدة. عالج المشكلة وأعد اختبارها بحسابين قبل الاستئناف.');
+ if(!stopped && $('safety').value!=='clear') messages.push('راجع البلاغات وأي تعثّر في الحظر أو الإبلاغ.');
+ if($('ready').value!=='yes') messages.push('تحقّق من نتيجة الجلسات الخمس واعتماد الإشراف والتشغيل.');
+ if($('period').value!=='done') messages.push('انتظر نهاية الأسبوعين وراجع الأعداد.');
+ if(invalid) messages.push('صحّح الأعداد المتعارضة قبل تفسير النسب.');
+ else {
+   if(missing) messages.push('أكمل الأعداد الستة من نتائج المجموعة الفعلية.');
+   if(v.joined!=null && (v.joined<30 || v.joined>50)) messages.push('الحجم خارج نطاق التجربة من ٣٠ إلى ٥٠. راجع أثر حجم المجموعة قبل تعميم النتائج.');
+   if(v.joined!=null && v.mature!=null && v.mature<v.joined) messages.push('النتائج مؤقتة. انتظر انقضاء اليوم السابع لبقية المجموعة.');
+   if(!missing && scores.some(s=>!s.known)) messages.push('بيانات غير كافية لحساب كل المؤشرات. لا تُعامل النسبة الناقصة كصفر.');
+ }
+ const complete=!invalid && !missing && v.joined===v.mature && $('period').value==='done';
+ if(complete){
+   if(scores[0].known && !scores[0].pass) messages.push('راجع أول موقف مع من تركوا الجلسة قبل تأكيد الإجابة.');
+   if(scores[1].known && !scores[1].pass) messages.push('جرّب سؤال متابعة بعد الإجابة وشاهد هل يبدأ حوار متبادل.');
+   if(scores[2].known && !scores[2].pass) messages.push('اسأل من لم يعودوا اختياريًا عن سبب ترك التجربة.');
+ }
+ if($('quality').value!=='ok') messages.push($('quality').value==='weak'?'راجع مواضع ضعف الحوار مع المشاركين.':'راجع أمثلة طوعية على ما فهمه المشاركون عن بعضهم.');
+ const ready=messages.length===0;
+ const level=stopped?'stop':ready?'ready':complete?'review':'wait';
+ $('gate').dataset.level=level;
+ $('headline').textContent={stop:'أوقف التوسّع لحين معالجة مشكلة السلامة',ready:'يمكن للفريق مناقشة توسّع محدود',review:'راجع النتائج قبل التوسّع',wait:'القرار ينتظر اكتمال المراجعة'}[level];
+ if(ready) messages.push('بلغت المجموعة الأهداف الثلاثة بعد اكتمال المتابعة. الأعداد تخص هذه التجربة وحدها. راجع أثر تغيّر نتيجة عضو واحد قبل تعميمها.');
+ $('reasons').replaceChildren(...messages.map(text=>{const li=document.createElement('li');li.textContent=text;return li}));
+ const action=$('action');
+ action.querySelector('[value=expand]').disabled=!ready;
+ action.querySelector('[value=repeat]').disabled=stopped;
+ if(action.selectedOptions[0].disabled) action.value='';
+ const paused=action.value==='pause', expanding=action.value==='expand';
+ const basis=$('basis');
+ for(const reason of basis.options){
+   reason.disabled=(reason.value==='targets' && !expanding) || (reason.value==='protection' && !paused);
+ }
+ if(paused || expanding) basis.value=paused?'protection':'targets';
+ else if(basis.selectedOptions[0].disabled || !action.value) basis.value='';
+ basis.disabled=action.value!=='repeat';
+ if(stopped || paused) $('metric').value='safe';
+ $('metric').disabled=stopped || paused;
+ const filled=decisionIds.every(id=>$(id).value);
+ $('record').textContent=filled?'قرار الفريق هو '+selected('action')+'. سبب القرار هو '+selected('basis')+'. الجهة المسؤولة عن متابعة مؤشر «'+selected('metric')+'» هي '+selected('owner')+'.':'لم يُوثّق قرار نهائي بعد.';
+}
+const defaultStorage=$('storage').textContent;
+function persist(){
+ const data={};
+ for(const id of countIds){
+   const value=digits($(id).value);
+   data[id]=valid(value)?value:'';
+ }
+ for(const id of [...checkIds,...decisionIds]) data[id]=$(id).value;
+ try{
+  localStorage.setItem(key,JSON.stringify(data));
+  $('storage').textContent=defaultStorage;
+ }catch{ $('storage').textContent='تعذّر الحفظ على هذا الجهاز. اطبع التقرير قبل إغلاق الصفحة.' }
+}
+function restore(){
+ try{
+  const data=JSON.parse(localStorage.getItem(key)||'{}');
+  for(const id of countIds) if(typeof data[id]==='string' && valid(data[id])) $(id).value=data[id];
+  for(const id of [...checkIds,...decisionIds]) if([...$(id).options].some(o=>o.value===data[id])) $(id).value=data[id];
+ }catch{ $('storage').textContent='تعذّرت قراءة السجل. يمكنك تعبئة النموذج وطباعته.' }
+ update();
+}
+for(const id of all){
+ $(id).addEventListener(countIds.includes(id)?'input':'change',()=>{
+   if(!decisionIds.includes(id)) decisionIds.forEach(item=>$(item).value='');
+   update();
+   persist();
+ });
+}
+// Review before replacing any figures. Dropping a preview also cancels a pending
+// read, so the previous file cannot overwrite a more recent choice or a reset.
+let fileRevision=0, previewCounts=null;
+function clearPreview(){
+ fileRevision++;
+ previewCounts=null;
+ $('events').value='';
+ $('preview').textContent='';
+ $('reviewCounts').hidden=true;
+}
+$('events').onchange=async ()=>{
+ const file=$('events').files[0];
+ clearPreview();
+ const revision=fileRevision;
+ if(!file) return;
+ if(!file.size || file.size>1048576){
+   $('preview').textContent='اختر ملفًا غير فارغ لا يتجاوز ١ ميجابايت.';
+   return;
+ }
+ $('preview').textContent='جارٍ فحص السجلات على جهازك…';
+ try{
+   const source=await file.text();
+   if(revision!==fileRevision) return;
+   const {counts:c,through,pending}=summarizeCohort(source);
+   const warnings=[];
+   if(through<14) warnings.push('انتظر اكتمال الأسبوعين قبل النقل.');
+   if(pending) warnings.push('انتظر انتهاء الجلسات الأولى المفتوحة وعددها '+fmt(pending)+'.');
+   if(!c.joined) warnings.push('لا يوجد أعضاء مؤهلون للقياس بعد.');
+   if(!warnings.length) previewCounts=c;
+   $('applyCounts').disabled=!previewCounts;
+   $('reviewCounts').hidden=false;
+   $('preview').textContent='حتى نهاية اليوم '+fmt(through)+' من التجربة · انضمّ '+fmt(c.joined)+
+    ' · أكملوا موقفًا '+fmt(c.activated)+' · اكتملت متابعتهم '+fmt(c.mature)+
+    ' · من أكملوا الاثنين '+fmt(c.eligible)+' · تبادلوا الردود '+fmt(c.talked)+
+    ' · عادوا في اليوم السابع '+fmt(c.returned)+'. '+warnings.join(' ');
+ }catch(error){
+   if(revision===fileRevision) $('preview').textContent=error instanceof CohortError?
+    error.message:'تعذرت قراءة الملف. لم تتغير أعداد التقرير.';
+ }
+};
+$('cancelCounts').onclick=clearPreview;
+$('applyCounts').onclick=()=>{
+ if(!previewCounts || !confirm('استبدال الأعداد الستة ومسح المراجعة والقرار السابقين؟ أي مشكلة سلامة مسجّلة هتفضل ظاهرة.')) return;
+ const safety=$('safety').value;
+ for(const id of countIds) $(id).value=String(previewCounts[id]);
+ for(const id of [...checkIds,...decisionIds]) $(id).value='';
+ if(['block','stop'].includes(safety)) $('safety').value=safety;
+ clearPreview();
+ update();
+ persist();
+ $('preview').textContent='انتقلت المجاميع الستة. راجع الأعداد والبلاغات قبل توثيق القرار.';
+};
+window.addEventListener('pagehide',clearPreview);
+$('print').onclick=()=>window.print();
+$('reset').onclick=()=>{
+ if(!confirm('مسح أعداد المجموعة وقرارها من هذا المتصفّح؟ لن تتأثر جلسات الاستخدام أو التطبيق.')) return;
+ clearPreview();
+ all.forEach(id=>$(id).value='');
+ try{localStorage.removeItem(key);$('storage').textContent='مُسحت أعداد المجموعة وقرارها.'}
+ catch{$('storage').textContent='تعذّر التأكد من مسح السجل المحفوظ. امسح بيانات الصفحة من المتصفّح.'}
+ update();
+};
+restore();
+</script>
+</body>
+</html>

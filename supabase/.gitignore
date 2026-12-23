@@ -1,0 +1,7 @@
+.temp/
+.branches/
+.env
+.env.*
+*.local.toml
+config.*.bak
+signing_keys.json

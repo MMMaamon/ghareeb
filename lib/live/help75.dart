@@ -1,0 +1,545 @@
+part of 'network.dart';
+
+String _helpReason75(BuildContext context, Object? reason) => switch (reason) {
+  'technical' => context.tr('مشكلة تقنية'),
+  'idea' => context.tr('اقتراح'),
+  'minor' => context.tr('اشتباه في حساب قاصر'),
+  'privacy' => context.tr('خصوصية'),
+  'abuse' => context.tr('إساءة'),
+  _ => context.tr('إزعاج'),
+};
+
+String _helpTopic75(BuildContext context, Object? scope) => switch (scope) {
+  'group' => context.tr('بلاغ من مجموعة'),
+  'direct' => context.tr('بلاغ من محادثة خاصة'),
+  _ => context.tr('طلب مساعدة'),
+};
+
+Future<void> _openHelp75(BuildContext context) async {
+  if (!canOpenPage(context)) return;
+  final scope = ProviderScope.containerOf(context, listen: false);
+  final s = scope.read(liveProvider);
+  if (scope.read(_playground) != null || !s.extended72 || s.me == null) return;
+  await pushPage<void>(context, (_) => _Help75(owner: s.me!.id), private: true);
+}
+
+Future<bool> _reportPrivate75(
+  BuildContext context,
+  WidgetRef ref,
+  Json message,
+  String peer, {
+  String? room,
+}) async {
+  final me = ref.read(liveProvider).me?.id;
+  if (me == null ||
+      me == peer ||
+      ref.read(_playground) != null ||
+      !canOpenPage(context)) {
+    return false;
+  }
+  final submitted = await pushPage<bool>(
+    context,
+    (_) => _Help75(
+      owner: me,
+      peer: peer,
+      room: room,
+      message: message['id'] as String,
+      excerpt: message['locked'] == true ? null : message['body'] as String?,
+    ),
+    private: true,
+  );
+  if (submitted != true ||
+      !context.mounted ||
+      ref.read(liveProvider).me?.id != me) {
+    return false;
+  }
+  await ref.read(liveProvider.notifier).refresh();
+  return true;
+}
+
+class _Help75 extends ConsumerStatefulWidget {
+  const _Help75({
+    required this.owner,
+    this.peer,
+    this.room,
+    this.message,
+    this.excerpt,
+  });
+  final String owner;
+  final String? peer, room, message, excerpt;
+  @override
+  ConsumerState<_Help75> createState() => _HelpState75();
+}
+
+class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
+  final text = TextEditingController();
+  String draftId = _newId();
+  bool busy = false,
+      queue = false,
+      disclose = false,
+      hidden = false,
+      composing = false;
+  Json? detail, listing;
+  String? id, error;
+  int page = 0, epoch = 0;
+  bool get reporting => widget.peer != null;
+  late String reason = reporting ? 'abuse' : 'technical';
+  bool current() =>
+      mounted &&
+      canOpenPage(context) &&
+      ref.read(_playground) == null &&
+      ref.read(liveProvider).me?.id == widget.owner &&
+      (!queue || ref.read(liveProvider).safety67['admin'] == true);
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (current()) unawaited(load());
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    text.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!mounted) return;
+    setState(() {
+      hidden = state != AppLifecycleState.resumed;
+      if (hidden) {
+        epoch++;
+        busy = false;
+        disclose = false;
+        detail = null;
+        id = null;
+        if (queue) text.clear();
+      }
+    });
+    if (!hidden && current()) unawaited(load());
+  }
+
+  Future<Json?> call(String task, Json fields) async {
+    if (!current() || busy || hidden) return null;
+    final run = ++epoch;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final data = await ref.read(liveProvider.notifier)._requestJson({
+        'op': 'safety67',
+        'choice': 'help75',
+        'task': task,
+        'viewer': widget.owner,
+        'queue': queue,
+        ...fields,
+      });
+      return current() && run == epoch && data['ok'] == true ? data : null;
+    } catch (e) {
+      if (current() && run == epoch) {
+        setState(() => error = _liveError(e is CommunityError ? e.code : null));
+      }
+      return null;
+    } finally {
+      if (mounted && run == epoch) setState(() => busy = false);
+    }
+  }
+
+  Future<void> load({int? target}) async {
+    final n = target ?? page;
+    final next = await call('list', {'page': n});
+    if (next != null && current()) {
+      setState(() {
+        page = n;
+        listing = next;
+        detail = null;
+        id = null;
+      });
+    }
+  }
+
+  void reset() {
+    detail = null;
+    id = null;
+    error = null;
+    text.clear();
+    composing = false;
+    disclose = false;
+    draftId = _newId();
+  }
+
+  Future<void> submit() async {
+    final key = id;
+    final note = text.text.trim();
+    if (!reporting && note.isEmpty) return;
+    final scope = reporting
+        ? (widget.room == null ? 'direct' : 'group')
+        : 'support';
+    final next = await call(
+      key != null ? 'resolve' : 'create',
+      key != null
+          ? {'id': key, 'answer': note}
+          : {
+              'id': draftId,
+              'reason': reason,
+              'scope': scope,
+              if (!reporting) 'note': note,
+              if (reporting) ...{
+                'peer': widget.peer,
+                'message': widget.message,
+                if (widget.room != null) 'room': widget.room,
+                if (disclose && widget.excerpt != null) ...{
+                  'copy': widget.excerpt,
+                  'disclose': true,
+                },
+              },
+            },
+    );
+    if (!mounted || next == null || !current()) return;
+    if (reporting) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr('اتسجّل البلاغ للمراجعة.'))),
+      );
+      closePage(context, true);
+      return;
+    }
+    setState(reset);
+    await load(target: 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(liveProvider);
+    final admin = state.safety67['admin'] == true;
+    if (state.me?.id != widget.owner ||
+        ref.watch(_playground) != null ||
+        !state.extended72 ||
+        hidden) {
+      return const Scaffold();
+    }
+    if (queue && !admin) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(child: Text(context.tr('المشاركة لم تعد متاحة.'))),
+      );
+    }
+    final c = Theme.of(context).colorScheme;
+    final item = detail;
+    final selected = reporting
+        ? widget.room == null
+              ? 'direct'
+              : 'group'
+        : 'support';
+    final rows = _tieItems(listing?['items']);
+    final reasons = reporting
+        ? ['abuse', 'privacy', 'spam', 'minor']
+        : ['technical', 'idea', 'privacy', 'minor'];
+    final responding = item != null && queue && item['closed'] != true;
+    final enabled = !busy && !state.offline;
+    Widget title(String value) => Text(
+      value,
+      style: Theme.of(
+        context,
+      ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+    );
+    Widget words(String value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Text(
+        value,
+        textDirection: contentDirection(value, null),
+        style: TextStyle(color: c.onSurface, height: 1.6),
+      ),
+    );
+    return Scaffold(
+      key: const ValueKey('help75'),
+      appBar: AppBar(
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            reporting
+                ? context.tr('إبلاغ عن الرسالة')
+                : context.tr('الدعم والبلاغات'),
+          ),
+        ),
+        actions: [
+          if (!reporting && item == null && !composing)
+            IconButton(
+              onPressed: enabled ? () => load() : null,
+              icon: const Icon(Icons.refresh),
+              tooltip: context.tr('تحديث'),
+            ),
+        ],
+      ),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 670),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(15, 12, 15, 40),
+              children: [
+                if (busy) const LinearProgressIndicator(),
+                if (error != null)
+                  Text(error!, style: TextStyle(color: c.error)),
+                if (listing?['staffed'] == false)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: Text(
+                      context.tr(
+                        'لسه مفيش مشرف متاح. هنحفظ طلبك، لكن الرد مش مضمون.',
+                      ),
+                      style: TextStyle(color: c.error, height: 1.6),
+                    ),
+                  ),
+                if (!reporting && (item != null || composing))
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: busy ? null : () => setState(reset),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      label: Text(
+                        queue
+                            ? context.tr('صندوق المراجعة')
+                            : context.tr('طلباتي'),
+                      ),
+                    ),
+                  ),
+                if (reporting || composing) ...[
+                  title(_helpTopic75(context, selected)),
+                  Wrap(
+                    spacing: 7,
+                    children: [
+                      for (final code in reasons)
+                        ChoiceChip(
+                          key: ValueKey('help75-reason-$code'),
+                          selected: reason == code,
+                          label: Text(_helpReason75(context, code)),
+                          onSelected: busy
+                              ? null
+                              : (_) => setState(() => reason = code),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (reporting) ...[
+                  Text(
+                    context.tr(
+                      'هنبعت سبب البلاغ بس. ممكن تختار مشاركة نسخة من الرسالة دي وحدها.',
+                    ),
+                  ),
+                  if (widget.excerpt case final copy?) ...[
+                    const SizedBox(height: 12),
+                    Paper(
+                      padding: const EdgeInsets.all(12),
+                      child: words(copy),
+                    ),
+                    CheckboxListTile(
+                      key: const ValueKey('help75-consent'),
+                      value: disclose,
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        context.tr(
+                          'أوافق إن المشرف يشوف نسخة مقروءة من الرسالة دي',
+                        ),
+                      ),
+                      onChanged: busy
+                          ? null
+                          : (v) => setState(() => disclose = v == true),
+                    ),
+                  ],
+                  Text(
+                    context.tr(
+                      'البلاغ هيخفي الرسالة عندك. تقدر تتابعه من الدعم والبلاغات.',
+                    ),
+                  ),
+                ],
+                if (item != null)
+                  Paper(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        title(_helpTopic75(context, item['scope'])),
+                        Text(_helpReason75(context, item['reason'])),
+                        if (item['note'] case final String note) words(note),
+                        if (item['copy'] case final String copy) ...[
+                          Text(
+                            context.tr(
+                              'نسخة اختار صاحب البلاغ يشاركها. ما نقدرش نتحقق من نصها.',
+                            ),
+                            style: TextStyle(color: c.error),
+                          ),
+                          words(copy),
+                          if (!queue)
+                            TextButton(
+                              onPressed: !enabled
+                                  ? null
+                                  : () async {
+                                      if (await call('revoke', {'id': id}) !=
+                                              null &&
+                                          current()) {
+                                        setState(reset);
+                                        await load();
+                                      }
+                                    },
+                              child: Text(context.tr('امسح النسخة')),
+                            ),
+                        ],
+                        if (item['answer'] case final String answer) ...[
+                          title(context.tr('ردّ الدعم')),
+                          words(answer),
+                        ],
+                      ],
+                    ),
+                  ),
+                if (composing || responding) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    key: const ValueKey('help75-text'),
+                    controller: text,
+                    enabled: !busy,
+                    maxLength: 500,
+                    minLines: 3,
+                    maxLines: 6,
+                    enableSuggestions: false,
+                    autocorrect: false,
+                    decoration: InputDecoration(
+                      hintText: context.tr('من غير أسماء أو أرقام أو كلمات سر'),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ],
+                if (composing || responding || reporting) ...[
+                  const SizedBox(height: 14),
+                  FilledButton(
+                    key: const ValueKey('help75-send'),
+                    onPressed:
+                        !enabled ||
+                            (!reporting && text.text.trim().isEmpty) ||
+                            listing == null
+                        ? null
+                        : submit,
+                    child: Text(
+                      reporting
+                          ? context.tr('إبلاغ عن الرسالة')
+                          : responding
+                          ? context.tr('ردّ واقفل الطلب')
+                          : context.tr('إرسال'),
+                    ),
+                  ),
+                  if (reporting)
+                    TextButton(
+                      onPressed: !enabled
+                          ? null
+                          : () async {
+                              await _blockLive(context, ref, widget.peer!);
+                              if (mounted &&
+                                  current() &&
+                                  ref
+                                          .read(liveProvider)
+                                          .board
+                                          ?.members[widget.peer] ==
+                                      null) {
+                                closePage(this.context, false);
+                              }
+                            },
+                      child: Text(context.tr('حظر الشخصية')),
+                    ),
+                ],
+                if (!reporting && !composing && item == null) ...[
+                  if (admin)
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final value in [false, true])
+                          ChoiceChip(
+                            key: ValueKey('help75-queue-$value'),
+                            selected: queue == value,
+                            label: Text(
+                              value
+                                  ? context.tr('صندوق المراجعة')
+                                  : context.tr('طلباتي'),
+                            ),
+                            onSelected: busy
+                                ? null
+                                : (_) {
+                                    setState(() {
+                                      reset();
+                                      queue = value;
+                                      listing = null;
+                                    });
+                                    unawaited(load(target: 0));
+                                  },
+                          ),
+                      ],
+                    ),
+                  if (!queue)
+                    FilledButton.tonalIcon(
+                      key: const ValueKey('help75-new'),
+                      onPressed: !enabled || listing == null
+                          ? null
+                          : () => setState(() => composing = true),
+                      icon: const Icon(Icons.add),
+                      label: Text(context.tr('طلب مساعدة')),
+                    ),
+                  const SizedBox(height: 12),
+                  if (rows.isEmpty && !busy && listing != null)
+                    Text(context.tr('مفيش طلبات هنا دلوقتي.')),
+                  for (final row in rows)
+                    ListTile(
+                      key: ValueKey("help75-item-${row['id']}"),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        '${_helpTopic75(context, row['scope'])} · ${_helpReason75(context, row['reason'])}',
+                      ),
+                      subtitle: Text(
+                        '${row['closed'] == true ? context.tr('الطلب اتقفل') : context.tr('قيد المراجعة')} · ${_age(context, DateTime.parse(row['at'] as String))}',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: !enabled
+                          ? null
+                          : () async {
+                              final value = await call('read', {
+                                'id': row['id'],
+                              });
+                              if (value != null && current()) {
+                                setState(() {
+                                  detail = value;
+                                  id = row['id'] as String;
+                                });
+                              }
+                            },
+                    ),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    children: [
+                      if (page > 0)
+                        TextButton(
+                          onPressed: enabled
+                              ? () => load(target: page - 1)
+                              : null,
+                          child: Text(context.tr('السابق')),
+                        ),
+                      if (listing?['more'] == true)
+                        TextButton(
+                          onPressed: enabled
+                              ? () => load(target: page + 1)
+                              : null,
+                          child: Text(context.tr('التالي')),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

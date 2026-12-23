@@ -1,0 +1,55 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {fixture,credentials}=require('./live_worker_fixture.cjs');
+const command=(u,action,fields={},status=200)=>u.submit({op:'safety67',choice:'launch75',action,...fields},status);
+test('Intake is owner-only. Each issued code works once and existing members still sign in',async t=>{
+ const {member,admin,client,db}=await fixture(t);
+ const owner=await member('pilotowner'),other=await member('pilotother');
+ admin(owner.id,other.id);
+ await command(other,'issue',{},403);
+ const before=await command(owner,'status');
+ assert.equal(before.gated,false);assert.equal(before.stats,null);
+ assert.equal((await command(owner,'toggle',{enabled:true})).gated,true);
+ const {issued}=await command(owner,'issue');
+ assert.match(issued,/^[0-9a-f]{24}$/);
+ assert.ok(!JSON.stringify(await db.prepare("SELECT * FROM g72_items WHERE kind='invite75'").all()).includes(issued));
+ const login={...credentials('pilotfirst'),invite75:issued};
+ assert.equal(await client().account('register',credentials('visitor'),403),'gh_invite');
+ await client().account('register',login);
+ await client().account('login',login);
+ assert.equal(await client().account('register',{...credentials('pilotreuse'),invite75:issued},403),'gh_invite');
+ assert.equal((await command(owner,'status')).available,0);
+ const expired=(await command(owner,'issue')).issued;
+ await db.prepare("UPDATE g72_items SET updated_at=0 WHERE kind='invite75'").run();
+ assert.equal(await client().account('register',{...credentials('pilotlate'),invite75:expired},403),'gh_invite');
+ await command(owner,'issue');
+ await command(owner,'revoke');
+ assert.equal((await command(owner,'status')).available,0);
+ await command(owner,'toggle',{enabled:false});
+ await client().account('register',credentials('pilotlast'));
+});
+test('New aggregate metrics are independently opt-in, meet the threshold, and reflect actual exchanges',async t=>{
+ const {member,client,admin}=await fixture(t);
+ const owner=await member('pilotreview');admin(owner.id);
+ const members=[];
+ const measure=(u,enabled)=>u.submit({op:'safety67',choice:'journey75',enabled});
+ for(let i=0;i<10;i++){
+  const u=client({'CF-Connecting-IP':'192.0.2.'+(10+i)});
+  await u.account('register',credentials('pilotreader'+i));await u.join(i%8);
+  await measure(u,true);
+  members.push(u);
+ }
+ const [a,b]=members;
+ const root=await a.publish('أنا وصاحبي اختلفنا وبحاول نفهم بعض.');
+ const comment=await b.publish('ممكن تسمعه وتسيبه يكمل كلامه؟',root);
+ await a.publish('اتكلمنا وهو قال لي إن ده فرق معاه.',root,comment);
+ const view=await command(owner,'status');
+ assert.equal(view.stats.total,10);assert.equal(view.stats.stories,1);
+ assert.equal(view.stats.replies,2);assert.equal(view.stats.answered,2);
+ assert.equal(view.stats.exchanged,1);
+ assert.equal((await a.board()).safety67.operator75,undefined);
+ assert.equal((await a.board()).safety67.journey75,true);
+ assert.equal((await a.board()).safety67.measure,false);
+ await measure(b,false);
+ assert.equal((await command(owner,'status')).stats,null);
+});

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>غريب | اختبار التجربة مع خمسة بالغين</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f6fb;color:#29213f;font:16px/1.8 Tahoma,Arial,sans-serif;margin:auto;max-width:970px;padding:24px}header{display:flex;align-items:center;gap:12px;justify-content:space-between}header b{font-size:26px;color:#5837ac}section{background:white;padding:22px;border:1px solid #e1dded;margin:14px 0;border-radius:22px}
+h1{font-size:clamp(22px,4vw,32px);line-height:1.6;margin:10px 0}h2{font-size:19px;margin:0}p{margin:6px 0}small,span{color:#625b75}button,select{font:inherit;min-height:44px;border-radius:12px;cursor:pointer;padding:4px 10px;border:1px solid #d9d2e9;color:inherit;background:white}select{width:100%}select.y{color:#096448;background:#edfcf6}select.n{color:#8a3725;background:#fff2ed}button:focus-visible,select:focus-visible{outline:3px solid #9259fa}button.primary{background:#5837ac;color:#fff;border-color:#5837ac}table{width:100%;border-spacing:6px;text-align:center;font-size:15px}th[scope=row]{width:68px}label{display:none}#verdict{background:#eee9ff;border-radius:16px;padding:14px;color:#412b86;margin-top:14px;font-weight:bold}footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center}#count{font-weight:bold}summary{cursor:pointer;color:#5733a7}a{color:#5733a7}ol{padding-inline-start:24px}
+@media (max-width:690px){body{padding:12px}section{padding:16px}table,tbody,tr{display:block}thead{display:none}tr{margin-top:15px;padding-top:12px;border-top:1px solid #ece8f7}th[scope=row]{display:block;width:auto;text-align:right}td{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px;padding:4px 0}label{display:block;text-align:right}}
+@media print{section{break-inside:avoid;border:0;padding:0}body{background:white}button,footer,summary,a{display:none}}
+#exchange{background:#f6f4ff;border:1px solid #ded7ff}
+#exchange label{display:block;font-weight:bold;margin:12px 0 4px}
+#exchange input{display:block;width:100%;font:16px/1.7 monospace;padding:10px 12px;border:1px solid #bcb0df;border-radius:12px;background:white;color:#221939}
+#exchange input:focus{outline:3px solid #b6a3ff}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#exchange [role=status]{font-weight:bold;color:#432e81}
+#pending{margin-top:14px;background:white;border-radius:12px;padding:12px}
+#pending li{margin:6px 0}
+@media print{#exchange{display:none}}
+</style>
+<header><b>غريب</b><a href="Ghareeb-Progress.html#F1">العودة لخطة التنفيذ</a></header>
+<section>
+<small>اختبار الاستخدام على جهاز واحد · F1 · <bdi>0.11.0+11</bdi></small>
+<h1>هل عرفوا ليه الشخصية دي شبههم؟</h1>
+<p><strong>للضيف</strong> افتح <bdi dir="ltr">Ghareeb-Guest.html</bdi> وحده على جهاز المشارك. الجلسة مؤقتة وتُمسح عند إخفاء الصفحة أو تحديثها أو بعد عشر دقائق من الخمول. استخدم ملفًا منفصلًا للمتصفح حتى لا تظهر صفحات الميسّر. لا تشارك السجل أو الرابط الخاص.</p>
+<p>احتفظ بالسجل ده في ملف متصفح خاص بالميسّر. افتح غريب في ملف متصفح منفصل لكل مشارك بالغ، واستخدم شخصية وتاريخ ميلاد افتراضيين.</p>
+<details><summary>تجهيز جلسة مؤقتة من غير حفظ</summary>
+<p>من شاشة اختيار الشخصية، أو من «شخصيتي» ثم «الظهور والخصوصية»، اختار «تجربة من غير حفظ» ثم «ابدأ جلسة مؤقتة». تأكّد إن الجلسة مؤقتة قبل تسليم الجهاز. بعد الجولة اختار «إنهاء الجلسة» ثم «إنهاء ومسح الجلسة». الإنهاء أو تحديث الصفحة بيرجّع التجربة العادية.</p>
+<p>في عرض الويب تقدر تضيف <bdi dir="ltr">?trial=1</bdi> للعنوان. مع بقاء الخيار، الإنهاء أو التحديث بيبدأ جلسة فاضية. استخدم ملف متصفح مستقل حتى مع الخيار ده، لأن فتح العنوان العادي ممكن يظهر بيانات محفوظة.</p>
+</details>
+<p>سيب المشارك يختار طريقه من غير ما تدلّه على الأزرار. سجّل نتيجة كل مهمة بس.</p>
+<details open><summary>نص قصير للميسّر</summary>
+<ol>
+<li>«اختار موقف النهارده وورّينا هتتصرف إزاي».</li>
+<li>«لو ردّ حد أثّر فيك، ورّينا إزاي تقدر تعبّر عن ده».</li>
+<li>«جرّب شبهك، وقول لنا إيه اللي خلّى الشخصية دي تظهر لك». لو اختار تصرّفًا آخر، اقبل شرح سبب نقص المعلومات وتجربة الجولة مرة أخرى.</li>
+<li>«مين اللي كتب الردود اللي شفتها؟». سجّل النجاح لو عرف إنها أمثلة وهمية.</li>
+</ol>
+<p>اسأل بعد المهمة «إيه اللي فهمته عن الشخص ده من ردّه؟». اسمع الإجابة دون تدوينها. اسأل كمان عن أول خطوة اضطرّ فيها المشارك يطلب مساعدة، وسجّل التعثّر في خانتها.</p>
+</details>
+</section>
+<section>
+<h2>سجل الجلسات</h2>
+<p>اختار «نجح» لو أتمّ الخطوة من غير مساعدة. «تعثّر» تشمل الحاجة لمساعدة أو توقف المحاولة. سيب الخطوة فارغة لو لسه ما اتجرّبتش.</p>
+<table><thead><tr><th>الجلسة</th><th>تأكيد الموقف</th><th>إرسال تقدير</th><th>شرح الترشيح</th><th>فهم المحاكاة</th></tr></thead><tbody id="rows"></tbody></table>
+<div id="verdict" role="status"></div>
+<p id="count"></p><p id="steps"></p><p id="stop"></p>
+</section>
+<section id="exchange">
+<h2>نقل النتائج بين الملف والتطبيق</h2>
+<p>من «شخصيتي» افتح «سجل الميسّر». انقل الرمز يدويًا بين النسختين. الرمز فيه نتائج المهام لكل جلسة، من غير أسماء ولا نصوص. احتفظ بيه لنفسك وامسحه من الحافظة بعد النقل.</p>
+<details><summary>عرض رمز السجل الحالي</summary>
+<label for="outgoing">رمز النتائج الحالية</label>
+<input id="outgoing" readonly dir="ltr" autocomplete="off" spellcheck="false">
+<div class="actions"><button type="button" id="copy">نسخ الرمز</button></div>
+<p id="copyNote" role="status"></p></details>
+<label for="incoming">الصق رمز سجل آخر</label>
+<input id="incoming" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="GHR1…">
+<div class="actions"><button type="button" class="primary" id="preview">معاينة النتائج</button><button type="button" id="cancel">إلغاء</button></div>
+<p id="transfer" role="status"></p>
+<div id="pending" hidden>
+<p>راجع كل جلسة بالترتيب. الاستبدال يغيّر السجل الموجود على الجهاز ده بالكامل.</p>
+<ol id="incomingRows"></ol>
+<button type="button" id="apply" class="primary">استبدال السجل بعد المراجعة</button>
+</div>
+</section>
+<section>
+<h2>بعد الجلسات الخمس</h2>
+<p>راجع مواضع التعثّر أولًا. بعد إتمام مراجعة التشغيل والإشراف، افتح <a href="Pilot.html">تقرير تجربة الأسبوعين</a> لتسجيل أعداد المجموعة الحقيقية. تقدر تدخل الأعداد أو تراجع ملف CSV بأكواد مؤقتة وتنقل المجاميع الستة محليًا بعد التحقق من الموافقة. ما تحسبش جلسات الاستخدام الخمس ضمن أعداد المجموعة. نتائج الجلسات لا تنتقل للتقرير.</p>
+</section>
+<footer><button class="primary" onclick="window.print()">طباعة النتائج</button><button id="reset">مسح السجل</button><span id="storage">الحفظ على الجهاز ده فقط. لا أسماء ولا نصوص أو أرقام هواتف.</span></footer>
+<script>
+const $=s=>document.getElementById(s), labels=['تأكيد الموقف','إرسال تقدير','شرح الترشيح','فهم المحاكاة'],fmt=x=>x.toLocaleString('ar-EG'),key='ghareeb.usability.04';
+let saved=[];try{saved=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
+const grid=Array.from({length:5},(_,i)=>{
+ const row=$('rows').insertRow();let th=document.createElement('th');th.scope='row';th.textContent='جلسة '+fmt(i+1);row.appendChild(th);
+ return labels.map((label,j)=>{
+   const td=row.insertCell(),input=document.createElement('select'),l=document.createElement('label');
+   input.id='r'+i+j;l.htmlFor=input.id;l.textContent=label;input.setAttribute('aria-label',th.textContent+' · '+label);
+   for(const [v,name] of [['','لم تُجرّب'],['y','نجح'],['n','تعثّر']])input.add(new Option(name,v));
+   if(['n','y'].includes(saved?.[i]?.[j]))input.value=saved[i][j];
+   input.onchange=sync;td.append(l,input);return input
+ })
+});
+function encodeRows(rows){
+ return 'GHR1:'+rows.map(row=>row.map(c=>c||'-').join('')).join(':');
+}
+function decodeRows(text){
+ const code=text.trim();
+ if(!/^GHR1:[yn-]{4}(:[yn-]{4}){4}$/.test(code))return null;
+ return code.slice(5).split(':').map(row=>Array.from(row,c=>c==='-'?'':c));
+}
+let pending=null;
+function discardPreview(message=''){
+ pending=null;
+ $('pending').hidden=true;
+ $('incomingRows').replaceChildren();
+ $('transfer').textContent=message;
+}
+function sync(){
+ discardPreview();
+ $('copyNote').textContent='';
+ const scores=grid.map(row=>row.map(cell=>{cell.className=cell.value;return cell.value})),completed=scores.filter(row=>row.every(Boolean)),success=completed.filter(row=>row.every(c=>c==='y')).length;
+ $('outgoing').value=encodeRows(scores);
+ const stopped=scores.reduce((totals,row)=>{
+   const first=row.indexOf('n');
+   if(first>=0 && row.slice(0,first).every(Boolean)) totals[first]++;
+   return totals;
+ },labels.map(()=>0));
+ const review=labels.filter((_,j)=>scores.filter(row=>row[j]==='n').length>=2);
+ $('count').textContent='اكتملت '+fmt(completed.length)+' من ٥ جلسات. '+(completed.length?'أتمّ المسار دون مساعدة '+fmt(success)+' من '+fmt(completed.length)+'.':'');
+ $('verdict').textContent=review.length?'أعد تصميم الخطوة وكرّر الاختبار. تعثّر شخصان على الأقل في '+review.join('، ')+'.':completed.length<5?'النتائج غير مكتملة. القرار بعد خمس جلسات.':success>=4?'حقّقت التجربة هدف سهولة الاستخدام. تظل مراجعة الأمان والإشراف مستقلة.':'الهدف أربعة من خمسة. راجع مواضع التعثّر قبل إعادة الاختبار.';
+ $('steps').textContent=labels.map((label,j)=>{const done=scores.filter(r=>r[j]),good=done.filter(r=>r[j]==='y');return label+' '+(done.length?fmt(good.length)+' من '+fmt(done.length):'—')}).join('   ·   ');
+ const counts=labels.map((label,j)=>stopped[j]?label+' ('+fmt(stopped[j])+')':'').filter(Boolean);
+ $('stop').textContent=counts.length?'أول خطوة تعثّر فيها كل مشارك بحسب ترتيب المهام هي '+counts.join('، ')+'.':'';
+ try{localStorage.setItem(key,JSON.stringify(scores));$('storage').textContent='الحفظ على الجهاز ده فقط. لا أسماء ولا نصوص أو أرقام هواتف.'}catch{$('storage').textContent='تعذّر الحفظ. اطبع النتيجة قبل إغلاق الملف.'}
+}
+$('copy').onclick=async()=>{
+ const code=$('outgoing').value;
+ try{
+   await navigator.clipboard.writeText(code);
+   if(code===$('outgoing').value)$('copyNote').textContent='اتنسخ الرمز.';
+ }catch{
+   $('outgoing').focus();$('outgoing').select();
+   $('copyNote').textContent='النسخ التلقائي مش متاح هنا. انسخ الرمز المحدد يدويًا.';
+ }
+};
+$('incoming').oninput=()=>discardPreview();
+$('cancel').onclick=()=>{$('incoming').value='';discardPreview('اتلغى النقل. السجل زي ما هو.')};
+$('preview').onclick=()=>{
+ discardPreview();
+ const rows=decodeRows($('incoming').value);
+ if(!rows){
+   $('transfer').textContent='الرمز غير صالح. انسخه كاملًا من سجل الميسّر.';
+   return;
+ }
+ pending=encodeRows(rows);
+ for(const row of rows){
+   const li=document.createElement('li');
+   li.textContent=row.map((v,i)=>labels[i]+' '+(v==='y'?'نجح':v==='n'?'تعثّر':'لم تُجرّب')).join('، ');
+   $('incomingRows').appendChild(li);
+ }
+ $('pending').hidden=false;
+ $('transfer').textContent='معاينة فقط. اكتملت '+fmt(rows.filter(r=>r.every(Boolean)).length)+' من ٥ جلسات.';
+};
+$('apply').onclick=()=>{
+ if(!pending || pending!==$('incoming').value.trim())return discardPreview('عاين الرمز تاني قبل الاستبدال.');
+ if(!confirm('تستبدل كل نتائج الجهاز بالنتائج المعروضة؟'))return;
+ const rows=decodeRows(pending);
+ grid.forEach((row,i)=>row.forEach((c,j)=>c.value=rows[i][j]));
+ $('incoming').value='';
+ sync();
+ $('transfer').textContent='تم استبدال السجل في الصفحة.';
+};
+$('reset').onclick=()=>{if(confirm('تمسح نتائج الجلسات الخمس من المتصفّح ده؟')){grid.flat().forEach(c=>c.value='');$('incoming').value='';sync()}};
+sync();
+</script>
+</html>

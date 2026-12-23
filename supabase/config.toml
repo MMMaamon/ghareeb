@@ -1,0 +1,75 @@
+#:schema https://supabase.com/schemas/config/v1.json
+# Local development only. Never push this configuration to a hosted service.
+project_id = "ghareeb-community"
+
+[api]
+enabled = true
+port = 56321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+auto_expose_new_tables = false
+
+[db]
+port = 56322
+shadow_port = 56320
+major_version = 17
+
+[db.pooler]
+enabled = false
+port = 56329
+
+[db.migrations]
+enabled = true
+
+[db.seed]
+enabled = false
+
+[studio]
+enabled = false
+port = 56323
+
+[local_smtp]
+enabled = false
+port = 56324
+
+[storage]
+enabled = false
+
+[storage.s3_protocol]
+enabled = false
+
+[storage.vector]
+enabled = false
+
+[realtime]
+enabled = false
+
+[analytics]
+enabled = false
+port = 56327
+
+[edge_runtime]
+enabled = false
+inspector_port = 56328
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:56330"
+additional_redirect_urls = []
+enable_signup = true
+enable_anonymous_sign_ins = false
+enable_manual_linking = false
+enable_refresh_token_rotation = true
+jwt_expiry = 3600
+
+[auth.email]
+enabled = false
+
+[auth.sms]
+enabled = true
+enable_confirmations = true
+max_frequency = "60s"
+template = "رمز غريب {{ .Code }}"
+
+# No delivery service or test credential is active in the base config.
+# The optional offline-number fixture in LOCAL.md uses a disposable copy.

@@ -1,0 +1,482 @@
+part of 'network.dart';
+
+// These controls share one protocol. Real accounts require explicit server
+// support, and keep using the authenticated transport for every action.
+bool _scopeCommunity72(ProviderContainer scope) =>
+    scope.read(_playground) != null || scope.read(liveProvider).extended72;
+
+/// Compose and profile routes preserve the feed's scroll offset.
+class _Shell67 extends ConsumerWidget {
+  const _Shell67({
+    required this.page,
+    required this.go,
+    required this.child,
+    required this.search,
+    required this.toggleSearch,
+    required this.toggleAliases,
+    required this.query,
+    required this.topic,
+    required this.hidden,
+  });
+  final int page;
+  final ValueChanged<int> go;
+  final Widget child;
+  final bool search, hidden;
+  final VoidCallback toggleSearch, toggleAliases;
+  final ValueChanged<String> query;
+  final String? topic;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(liveProvider);
+    final c = Theme.of(context).colorScheme;
+    final me = s.me!;
+    final width = MediaQuery.sizeOf(context).width;
+    final large = MediaQuery.textScalerOf(context).scale(16) > 20;
+    final wide = width >= 950 && !large;
+    final names = [
+      context.tr('الرئيسية'),
+      context.tr('المحفوظات'),
+      context.tr('النشاط'),
+      context.tr('الرسائل'),
+      context.tr('إعدادات الحساب'),
+      context.tr('اكتشف'),
+      context.tr('انشر'),
+      context.tr('شخصيتي'),
+    ];
+    final icons = [
+      Icons.home_rounded,
+      Icons.bookmark_rounded,
+      Icons.notifications_rounded,
+      Icons.chat_bubble_rounded,
+      Icons.settings_rounded,
+      Icons.explore_rounded,
+      Icons.add_rounded,
+      Icons.person_rounded,
+    ];
+    final outlines = [
+      Icons.home_outlined,
+      Icons.bookmark_outline_rounded,
+      Icons.notifications_none_rounded,
+      Icons.chat_bubble_outline_rounded,
+      Icons.settings_outlined,
+      Icons.explore_outlined,
+      Icons.add_rounded,
+      Icons.person_outline_rounded,
+    ];
+    const destinations = [0, 5, 6, 3, 7];
+    final review = (s.safety67['queue'] as List? ?? const []).isNotEmpty;
+    final pending = (s.ties67['pending'] as int? ?? 0) > 0;
+    Key k(int i) => ValueKey(switch (i) {
+      5 => 'nav-discover67',
+      6 => 'nav-publish67',
+      7 => 'nav-portrait67',
+      _ => 'live-tab-$i',
+    });
+    void open(int i) {
+      if (i == 6) {
+        _createPost67(context, topic: page == 0 ? topic : null);
+        return;
+      }
+      if (i == 7) {
+        _profile(context, me.id, revealed: true);
+        return;
+      }
+      go(i);
+    }
+
+    Widget glyph(int i) => Badge(
+      key: ValueKey('live-badge-$i'),
+      isLabelVisible:
+          (i == 2 && (pending || s.activity.any(s.unread))) ||
+          (i == 3 && s.hasUnreadDirect) ||
+          (i == 4 && (pending || review)),
+      child: i == 7
+          ? PersonaAvatar(index: me.avatar, size: 27)
+          : Icon(page == i ? icons[i] : outlines[i], size: 24),
+    );
+    Widget side(int i) => Padding(
+      padding: const EdgeInsets.only(bottom: 5),
+      child: ListTile(
+        key: k(i),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        selected: i == page,
+        selectedTileColor: c.primaryContainer,
+        leading: glyph(i),
+        title: Text(
+          names[i],
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: i == page ? FontWeight.w800 : FontWeight.w500,
+          ),
+        ),
+        onTap: () => open(i),
+      ),
+    );
+    Widget friends() => ListTile(
+      key: const ValueKey('friends67'),
+      leading: Badge(
+        isLabelVisible: pending,
+        child: const Icon(Icons.people_outline_rounded),
+      ),
+      title: Text(context.tr('أصحابي')),
+      onTap: () => _openTies67(context),
+    );
+    Widget safety() => ListTile(
+      key: const ValueKey('safety67-hub'),
+      leading: Badge(
+        isLabelVisible: review,
+        child: const Icon(Icons.shield_outlined),
+      ),
+      title: Text(context.tr('مركز الأمان')),
+      onTap: () => _openSafety67(context),
+    );
+    Widget barButton(int i) => IconButton(
+      key: k(i),
+      tooltip: names[i],
+      onPressed: () => open(i),
+      icon: glyph(i),
+    );
+    Widget rail() => SizedBox(
+      width: 220,
+      child: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
+        children: [
+          side(0),
+          side(5),
+          side(3),
+          side(7),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            child: FilledButton.icon(
+              key: k(6),
+              onPressed: () => open(6),
+              icon: const Icon(Icons.edit_outlined),
+              label: Text(context.tr('انشر')),
+            ),
+          ),
+          const Divider(height: 26),
+          side(1),
+          friends(),
+          ListTile(
+            key: const ValueKey('groups67'),
+            leading: const Icon(Icons.forum_outlined),
+            title: Text(context.tr('مجموعاتي')),
+            onTap: () => _openTies67(context, rooms: true),
+          ),
+          safety(),
+          const Divider(height: 22),
+          const LanguageButton(),
+        ],
+      ),
+    );
+    final content = Column(
+      children: [
+        if (search)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: TextField(
+              key: const ValueKey('live-search'),
+              autofocus: true,
+              onChanged: query,
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: context.tr('ابحث في المواقف والردود'),
+              ),
+            ),
+          ),
+        Expanded(child: child),
+      ],
+    );
+    return PopScope(
+      canPop: page == 0 && !search,
+      onPopInvokedWithResult: (pop, _) {
+        if (!pop) go(search ? page : 0);
+      },
+      child: Scaffold(
+        key: const ValueKey('live-home'),
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          titleSpacing: 12,
+          title: page == 0
+              ? (width < 416 || large
+                    ? const GhareebMark(width: 35)
+                    : const Wordmark())
+              : Text(names[page], maxLines: 1, overflow: TextOverflow.ellipsis),
+          actions: [
+            if (page == 0 || page == 2 || page == 5)
+              IconButton(
+                key: ValueKey(page == 0 ? 'live-mask' : 'social-mask68'),
+                tooltip: hidden
+                    ? context.tr('إظهار الألقاب')
+                    : context.tr('إخفاء الألقاب'),
+                icon: Icon(
+                  hidden
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+                onPressed: toggleAliases,
+              ),
+            if (page == 0 || page == 1)
+              IconButton(
+                key: const ValueKey('live-search-button'),
+                tooltip: context.tr('بحث'),
+                onPressed: toggleSearch,
+                icon: Icon(search ? Icons.close_rounded : Icons.search_rounded),
+              ),
+            if (wide)
+              IconButton(
+                key: const ValueKey('live-refresh'),
+                tooltip: context.tr('تحديث'),
+                onPressed: s.busy
+                    ? null
+                    : () => ref.read(liveProvider.notifier).refresh(),
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+            if (!wide && (page == 0 || width >= 390)) barButton(1),
+            barButton(2),
+            barButton(4),
+            const SizedBox(width: 6),
+          ],
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              if (s.offline)
+                Material(
+                  color: c.errorContainer,
+                  child: ListTile(
+                    title: Text(_liveError(s.error)),
+                    subtitle: Text(context.tr('إعادة المحاولة')),
+                    onTap: () => ref.read(liveProvider.notifier).refresh(),
+                  ),
+                )
+              else if (s.busy)
+                const LinearProgressIndicator(minHeight: 2),
+              Expanded(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (wide) rail(),
+                    Flexible(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 746),
+                        child: content,
+                      ),
+                    ),
+                    if (wide && width >= 1200)
+                      SizedBox(
+                        width: 270,
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(12, 17, 12, 18),
+                          children: [
+                            Paper(
+                              padding: const EdgeInsets.all(13),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Text(
+                                    context.tr('اكتشف'),
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleMedium,
+                                  ),
+                                  const SizedBox(height: 7),
+                                  _CircleHome(hidden: hidden),
+                                  if (page != 5)
+                                    _RoleLink68(hidden: hidden, rail: true),
+                                  Align(
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: _OpinionHome(hidden: hidden),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            _ImpactPanel(board: s.board!),
+                            if (page == 0 || page == 2)
+                              _Continue68(hidden: hidden),
+                            if (page != 5) _DailyQuestion(),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: wide
+            ? null
+            : Material(
+                color: c.surface,
+                child: SafeArea(
+                  top: false,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      border: Border(top: BorderSide(color: c.outlineVariant)),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(3, 6, 3, 5),
+                    child: Row(
+                      children: [
+                        for (final i in destinations)
+                          Expanded(
+                            child: Semantics(
+                              selected: i == page,
+                              button: true,
+                              label: names[i],
+                              excludeSemantics: true,
+                              child: InkWell(
+                                key: k(i),
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: () => open(i),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    minHeight: 54,
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      if (i == 6)
+                                        Container(
+                                          width: 48,
+                                          height: 43,
+                                          decoration: BoxDecoration(
+                                            color: c.primary,
+                                            borderRadius: BorderRadius.circular(
+                                              16,
+                                            ),
+                                          ),
+                                          child: Icon(
+                                            Icons.add_rounded,
+                                            size: 30,
+                                            color: c.onPrimary,
+                                          ),
+                                        )
+                                      else ...[
+                                        IconTheme(
+                                          data: IconThemeData(
+                                            color: i == page
+                                                ? c.primary
+                                                : c.onSurfaceVariant,
+                                          ),
+                                          child: glyph(i),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 2,
+                                          ),
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              names[i],
+                                              maxLines: 1,
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: i == page
+                                                    ? FontWeight.w800
+                                                    : FontWeight.w500,
+                                                color: i == page
+                                                    ? c.primary
+                                                    : c.onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class _StartPost67 extends StatelessWidget {
+  const _StartPost67({required this.me, required this.topic});
+  final Member me;
+  final String? topic;
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    final compact =
+        MediaQuery.sizeOf(context).width < 370 ||
+        MediaQuery.textScalerOf(context).scale(16) > 18;
+    return Paper(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      child: Row(
+        children: [
+          if (!compact) ...[
+            PersonaAvatar(index: me.avatar, size: 39),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: InkWell(
+              key: const ValueKey('live-create'),
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => _composeLive(context, topic: topic),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  compact
+                      ? context.tr('احكي موقف عشته')
+                      : context.tr('إيه الموقف اللي شاغلك؟'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: c.onSurfaceVariant,
+                    fontSize: compact ? 15 : 16,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (topic == null) const _WelcomeLink69(),
+          IconButton.filledTonal(
+            key: const ValueKey('ideas67'),
+            onPressed: () => _createPost67(context, topic: topic),
+            tooltip: context.tr('أفكار للكتابة'),
+            icon: const Icon(Icons.edit_outlined, size: 21),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _JoinTopic67 extends ConsumerWidget {
+  const _JoinTopic67({required this.topic});
+  final String topic;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(liveProvider);
+    final interested = (s.daily67['topics'] as List? ?? const []).contains(
+      topic,
+    );
+    return TextButton.icon(
+      key: const ValueKey('topic-follow67'),
+      onPressed: s.busy
+          ? null
+          : () => _act(context, ref, 'daily67', {
+              'task': 'topic',
+              'topic': topic,
+              'enabled': !interested,
+            }),
+      icon: Icon(interested ? Icons.check_rounded : Icons.add_rounded),
+      label: Text(
+        interested ? context.tr('بتابع الموضوع') : context.tr('تابع الموضوع'),
+      ),
+    );
+  }
+}

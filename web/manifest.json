@@ -1,0 +1,28 @@
+{
+  "name": "غريب",
+  "short_name": "غريب",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F4FB",
+  "theme_color": "#210751",
+  "icons": [
+    {
+      "src": "icons/Icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/Icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "id": "/",
+  "scope": "/",
+  "description": "مواقف وردود تحكي عنك، بلقب ثابت يحفظ خصوصيتك.",
+  "categories": [
+    "social"
+  ]
+}
