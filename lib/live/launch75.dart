@@ -85,8 +85,9 @@ Future<void> _openRules75(BuildContext context) async {
 }
 
 class _Launch75 extends ConsumerStatefulWidget {
-  const _Launch75(this.owner);
+  const _Launch75(this.owner, {this.retention});
   final String owner;
+  final Json? retention;
   @override
   ConsumerState<_Launch75> createState() => _LaunchState75();
 }
@@ -234,10 +235,20 @@ class _LaunchState75 extends ConsumerState<_Launch75> {
               ],
             ),
           ),
-          const SizedBox(height: 15),
+          const SizedBox(height: 14),
           Paper(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: ExpansionTile(
+              key: const ValueKey('launch75-measures'),
+              shape: const Border(),
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: const EdgeInsets.only(bottom: 10),
+              expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+              title: Text(
+                context.tr('قياسات بموافقة الأعضاء'),
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               children: [
                 Text(
                   context.tr('التفاعل بعد الموافقة'),
@@ -280,6 +291,10 @@ class _LaunchState75 extends ConsumerState<_Launch75> {
                   ),
                   style: theme.textTheme.bodySmall,
                 ),
+                if (widget.retention case final totals?) ...[
+                  const SizedBox(height: 14),
+                  _Retention74(totals),
+                ],
               ],
             ),
           ),

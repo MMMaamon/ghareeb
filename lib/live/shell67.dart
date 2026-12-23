@@ -127,7 +127,8 @@ class _Shell67 extends ConsumerWidget {
     Widget safety() => ListTile(
       key: const ValueKey('safety67-hub'),
       leading: Badge(
-        isLabelVisible: review,
+        // The owner's reviews are marked on the owner page instead.
+        isLabelVisible: _owner83(s) ? _held81(s.safety67) : review,
         child: const Icon(Icons.shield_outlined),
       ),
       title: Text(context.tr('مركز الأمان')),

@@ -176,13 +176,14 @@ class _ManageState72 extends ConsumerState<_Manage72> {
       Row(
         children: [
           Expanded(child: heading(context.tr('مراجعة البلاغات'))),
-          IconButton(
-            tooltip: context.tr('تحديث البلاغات'),
-            onPressed: busy
-                ? null
-                : () => ref.read(liveProvider.notifier).refresh(),
-            icon: const Icon(Icons.refresh_rounded),
-          ),
+          if (!widget.panel)
+            IconButton(
+              tooltip: context.tr('تحديث البلاغات'),
+              onPressed: busy
+                  ? null
+                  : () => ref.read(liveProvider.notifier).refresh(),
+              icon: const Icon(Icons.refresh_rounded),
+            ),
         ],
       ),
       Text(
@@ -190,22 +191,28 @@ class _ManageState72 extends ConsumerState<_Manage72> {
           'الأقدم الأول. بنجمع بلاغات المشاركة الواحدة، ومشرف مختلف بيراجع الاعتراض.',
         ),
       ),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 6,
-        runSpacing: 4,
-        children: [
-          for (final item in labels.entries)
-            ChoiceChip(
-              key: ValueKey('manage73-filter-${item.key}'),
-              label: Text('${item.value} · ${number(counts[item.key] as int)}'),
-              selected: item.key == filter,
-              onSelected: busy || item.key == filter
-                  ? null
-                  : (_) => changeFilter(item.key, 0),
-            ),
-        ],
-      ),
+      // A handful of cases reads faster than a row of filters.
+      if (!widget.panel || filter != 'all' || (counts['all'] as int) > 5) ...[
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 4,
+          children: [
+            for (final item in labels.entries)
+              if (!widget.panel || item.key == filter || counts[item.key] != 0)
+                ChoiceChip(
+                  key: ValueKey('manage73-filter-${item.key}'),
+                  label: Text(
+                    '${item.value} · ${number(counts[item.key] as int)}',
+                  ),
+                  selected: item.key == filter,
+                  onSelected: busy || item.key == filter
+                      ? null
+                      : (_) => changeFilter(item.key, 0),
+                ),
+          ],
+        ),
+      ],
       if (pages > 1)
         Wrap(
           spacing: 8,

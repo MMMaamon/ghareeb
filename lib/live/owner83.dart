@@ -272,10 +272,14 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
   List<Widget> overview(Json view, bool wide, bool enabled) {
     final figures = view['figures'] as Json;
     final start = steps(view, enabled);
+    final totals = figures['totals'] as Json;
+    // An empty chart and an empty list tell a new owner nothing.
+    final spoken = totals['posts'] != 0 || totals['replies'] != 0;
+    final open = waiting(view['waiting'] as Json);
     final left = [
       _Card83(title: context.tr('محتاج منك'), child: attention(view)),
       if (start != null) start,
-      waiting(view['waiting'] as Json),
+      if (spoken) open,
     ];
     final right = [
       _Card83(
@@ -291,7 +295,7 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
             for (final n in [7, 30])
               ButtonSegment(
                 value: n,
-                label: Text(context.tr('{0} يوم', [number(n)])),
+                label: Text(_length83(context, n * 1440)),
               ),
           ],
           selected: {days},
@@ -304,13 +308,14 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
         ),
         child: _Figures83(figures),
       ),
-      _Card83(
-        title: context.tr('مشاركات وردود كل يوم'),
-        child: _Days83(
-          (figures['daily'] as List).cast<Json>(),
-          key: ValueKey(('owner83-chart', figures['days'])),
+      if (spoken)
+        _Card83(
+          title: context.tr('مشاركات وردود كل يوم'),
+          child: _Days83(
+            (figures['daily'] as List).cast<Json>(),
+            key: ValueKey(('owner83-chart', figures['days'])),
+          ),
         ),
-      ),
     ];
     Widget column(List<Widget> items) =>
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: items);
@@ -327,7 +332,7 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
       else ...[
         ...left.take(start == null ? 1 : 2),
         ...right,
-        left.last,
+        if (spoken) open,
       ],
       Text(
         context.tr(
@@ -344,13 +349,22 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
     final overdue = a['overdue'] as int;
     final since = DateTime.tryParse('${a['supportSince']}');
     final rows = [
+      // Easy to forget, and it stops everybody.
+      if ((view['site'] as Json)['paused'] == true)
+        (
+          'paused',
+          context.tr('النشر العام متوقف'),
+          context.tr('ترجّعه من الإعدادات.'),
+          0,
+          () => open(_OwnerTab83.settings),
+        ),
       if (a['reports'] != 0)
         (
           'reports',
           context.tr('بلاغات مستنية قرارك'),
           overdue == 0
               ? null
-              : context.tr('{0} مرّ عليها ٢٤ ساعة', [number(overdue)]),
+              : context.tr('{0} مرّ عليها 24 ساعة', [number(overdue)]),
           a['reports'] as int,
           () => open(_OwnerTab83.review),
         ),
@@ -376,7 +390,7 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
           context.tr('طلبات دعم مفتوحة'),
           since == null
               ? null
-              : context.tr('أقدم طلب {0}', [_age(context, since)]),
+              : context.tr('أقدم طلب {0}', [_date83(context, since)]),
           a['support'] as int,
           support,
         ),
@@ -413,7 +427,7 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _Count83(count),
+                if (count > 0) _Count83(count),
                 const Icon(Icons.chevron_right_rounded),
               ],
             ),
@@ -437,14 +451,14 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
     final items = [
       (
         'write',
-        context.tr('اكتب ٣ مواقف حقيقية بنفسك'),
+        context.tr('اكتب 3 مواقف حقيقية بنفسك'),
         posts,
         3,
         () => _createPost67(context),
       ),
       (
         'invite',
-        context.tr('ادعي أول ٥ أشخاص تعرفهم'),
+        context.tr('ادعي أول 5 أشخاص تعرفهم'),
         members,
         5,
         () => _send82(context, today),
@@ -482,7 +496,10 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
                     : null,
               ),
               trailing: Text(
-                '${number(math.min(done, goal))} / ${number(goal)}',
+                context.tr('{0} من {1}', [
+                  number(math.min(done, goal)),
+                  number(goal),
+                ]),
                 style: TextStyle(color: c.onSurfaceVariant),
               ),
               onTap: done >= goal || !enabled ? null : tap,
@@ -500,7 +517,7 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
       title: context.tr('مواقف مستنية أول ردّ'),
       trailing: count == 0 ? null : _Count83(count),
       child: items.isEmpty
-          ? Text(context.tr('كل المواقف جالها ردّ.'))
+          ? Text(context.tr('مفيش مواقف من الأعضاء مستنية ردّ.'))
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -530,7 +547,7 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
                       [
                         if (topics[row['topic']] case final topic?)
                           context.tr(topic.label),
-                        _age(context, DateTime.parse(row['at'] as String)),
+                        _date83(context, DateTime.parse(row['at'] as String)),
                       ].join(' · '),
                     ),
                     trailing: const Icon(Icons.chevron_right_rounded),
@@ -638,7 +655,7 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
                 title: Text(person['name'] as String),
                 subtitle: Text(
                   context.tr('مشرف من {0}', [
-                    _age(context, DateTime.parse(person['since'] as String)),
+                    _date83(context, DateTime.parse(person['since'] as String)),
                   ]),
                 ),
                 trailing: TextButton(
@@ -679,13 +696,9 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
           ],
         ),
       ),
-      _Launch75(widget.owner),
-      if (retention != null) ...[
-        _Retention74(retention),
-        const SizedBox(height: 12),
-      ],
+      _Launch75(widget.owner, retention: retention),
       Text(
-        context.tr('الإجمالي: {0} عضو، {1} موقف، {2} ردّ', [
+        context.tr('الإجمالي: أعضاء {0}، مواقف {1}، ردود {2}', [
           number(totals['members'] as int),
           number(totals['posts'] as int),
           number(totals['replies'] as int),
@@ -717,8 +730,10 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
               ),
               Text(
                 context.tr('ظاهر لحد {0}', [
-                  MaterialLocalizations.of(context).formatMediumDate(
-                    DateTime.parse(live['until'] as String).toLocal(),
+                  _latin83(
+                    MaterialLocalizations.of(context).formatMediumDate(
+                      DateTime.parse(live['until'] as String).toLocal(),
+                    ),
                   ),
                 ]),
                 style: quiet,
@@ -744,7 +759,8 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
                 minLines: 2,
                 maxLines: 5,
                 decoration: InputDecoration(
-                  hintText: context.tr('اكتب الإعلان هنا'),
+                  labelText: context.tr('اكتب الإعلان هنا'),
+                  alignLabelWithHint: true,
                 ),
                 onChanged: (_) => setState(() {}),
               ),
@@ -754,7 +770,8 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
                   for (final n in [1, 3, 7, 30])
                     ChoiceChip(
                       key: ValueKey('owner83-notice-$n'),
-                      label: Text(context.tr('{0} يوم', [number(n)])),
+                      label: Text(_length83(context, n * 1440)),
+                      showCheckmark: false,
                       selected: noticeDays == n,
                       onSelected: (_) => setState(() => noticeDays = n),
                     ),
@@ -830,8 +847,11 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
                     key: ValueKey('owner83-hold-$n'),
                     label: Text(number(n)),
                     selected: site['hold'] == n,
-                    onSelected: enabled && site['hold'] != n
-                        ? (_) => run('hold', {'count': n})
+                    showCheckmark: false,
+                    onSelected: enabled
+                        ? (_) {
+                            if (site['hold'] != n) run('hold', {'count': n});
+                          }
                         : null,
                   ),
               ],
@@ -890,7 +910,7 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
                     row.containsKey('by')
                         ? row['by'] ?? context.tr('مشرف سابق')
                         : context.tr('إنت'),
-                    _age(context, DateTime.parse(row['at'] as String)),
+                    _date83(context, DateTime.parse(row['at'] as String)),
                   ].join(' · '),
                   style: quiet,
                 ),
@@ -903,7 +923,45 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
   }
 }
 
-/// Four equal places. The words shrink to an icon only when they can't fit.
+/// Dates come with Arabic digits and counts with Latin ones. Side by side on
+/// one page they read as a mistake, so this page keeps to the second.
+String _latin83(String text) => text.replaceAllMapped(
+  RegExp('[٠-٩]'),
+  (m) => String.fromCharCode(m[0]!.codeUnitAt(0) - 0x0660 + 0x30),
+);
+
+String _date83(BuildContext context, DateTime date) =>
+    _latin83(_age(context, date));
+
+/// A length of time in words, with the Arabic forms for one, two and a few.
+String _length83(BuildContext context, num minutes) {
+  final (n, one, two, few, many) = switch (minutes) {
+    < 59.5 => (
+      math.max(1, minutes.round()),
+      'دقيقة واحدة',
+      'دقيقتين',
+      '{0} دقايق',
+      '{0} دقيقة',
+    ),
+    < 1410 => (
+      (minutes / 60).round(),
+      'ساعة واحدة',
+      'ساعتين',
+      '{0} ساعات',
+      '{0} ساعة',
+    ),
+    _ => ((minutes / 1440).round(), 'يوم واحد', 'يومين', '{0} أيام', '{0} يوم'),
+  };
+  return switch (n) {
+    1 => context.tr(one),
+    2 => context.tr(two),
+    _ => context.tr(n <= 10 ? few : many, [
+      MaterialLocalizations.of(context).formatDecimal(n),
+    ]),
+  };
+}
+
+/// Four equal places that scroll sideways when large words don't fit.
 class _OwnerTabs83 extends StatelessWidget {
   const _OwnerTabs83({
     required this.selected,
@@ -1059,19 +1117,6 @@ class _Figures83 extends StatelessWidget {
   const _Figures83(this.figures);
   final Json figures;
 
-  String wait(BuildContext context, num minutes) {
-    final m = MaterialLocalizations.of(context);
-    if (minutes < 60) {
-      return context.tr('{0} دقيقة', [
-        m.formatDecimal(math.max(1, minutes.round())),
-      ]);
-    }
-    if (minutes < 2880) {
-      return context.tr('{0} ساعة', [m.formatDecimal((minutes / 60).round())]);
-    }
-    return context.tr('{0} يوم', [m.formatDecimal((minutes / 1440).round())]);
-  }
-
   @override
   Widget build(BuildContext context) {
     final now = figures['current'] as Json;
@@ -1115,11 +1160,11 @@ class _Figures83 extends StatelessWidget {
       ),
       (
         'prompt',
-        context.tr('ردّ خلال ٢٤ ساعة'),
+        context.tr('ردّ خلال 24 ساعة'),
         prompt == null ? '—' : '${m.formatDecimal(prompt)}٪',
         median == null
             ? change(prompt, rate(before), points: true)
-            : context.tr('أول ردّ بييجي بعد {0}', [wait(context, median)]),
+            : context.tr('أول ردّ بييجي بعد {0}', [_length83(context, median)]),
       ),
     ];
     final c = Theme.of(context).colorScheme;
@@ -1198,9 +1243,9 @@ class _DaysState83 extends State<_Days83> {
       }
     }
     String date(Json day) =>
-        m.formatShortMonthDay(DateTime.parse(day['day'] as String));
+        _latin83(m.formatShortMonthDay(DateTime.parse(day['day'] as String)));
     String words(Json day) =>
-        context.tr('{0}: {1} مشاركة، {2} ردّ، {3} عضو جديد', [
+        context.tr('{0}: مشاركات {1}، ردود {2}، أعضاء جداد {3}', [
           date(day),
           m.formatDecimal(day['posts'] as int),
           m.formatDecimal(day['replies'] as int),

@@ -116,13 +116,14 @@ async function figures83(db, now, days, offset) {
     previous: since != null && since <= before + ghDay ? period(false) : null };
 }
 
-/** Public posts nobody else has answered, longest wait first. */
-async function waiting83(c) {
+/** Public posts nobody else has answered, longest wait first. A post with an
+ *  open report is a decision to make, not a post to answer. */
+async function waiting83(c, flagged) {
   const { results } = await c.db.prepare(`SELECT p.id, p.author_id, p.topic, p.body, p.created_at FROM g47_entries p
     WHERE p.parent_id IS NULL AND p.author_id<>?1 AND p.created_at>=?2 AND ${seen83('p')}
       AND NOT EXISTS (SELECT 1 FROM g47_entries r WHERE r.parent_id=p.id AND r.author_id<>p.author_id AND ${seen83('r')})
     ORDER BY p.created_at LIMIT 40`).bind(c.me, c.now - 14 * ghDay).all();
-  const open = results.filter(r => c.visible(r.author_id) && !isHidden72(c, r.id));
+  const open = results.filter(r => c.visible(r.author_id) && !isHidden72(c, r.id) && !flagged.has(r.id));
   return { count: open.length, items: open.slice(0, 5).map(r => {
     const text = [...r.body.replace(/\s+/g, ' ')];
     return { id: r.id, topic: r.topic, at: ghDate(r.created_at),
@@ -149,8 +150,10 @@ async function ownerView83(env, me, now, input) {
   if (![7, 30].includes(days) || !Number.isSafeInteger(offset) || Math.abs(offset) > 840) ghFail('gh_invalid');
   const c = await context72(env, me, now);
   const db = env.DB, site = site83(c.rows, c.me);
+  const items = await safetyReports72(c);
+  const flagged = new Set(items.filter(r => ['referred', 'held', 'appealed'].includes(r.phase)).map(r => r.key));
   const [figures, waiting, help, launch, own] = await Promise.all([
-    figures83(db, now, days, offset), waiting83(c),
+    figures83(db, now, days, offset), waiting83(c, flagged),
     db.prepare(`SELECT COUNT(*) AS open, MIN(created_at) AS oldest FROM g72_items s WHERE kind='support75'
       AND json_extract(data,'$.closed')=0 AND actor<>?1 AND (target IS NULL OR target<>?1)
       AND NOT EXISTS (SELECT 1 FROM g47_blocks b WHERE (b.actor=?1 AND b.target IN (s.actor,s.target))
@@ -161,7 +164,6 @@ async function ownerView83(env, me, now, input) {
     db.prepare(`SELECT COUNT(*) AS n FROM g47_entries e WHERE author_id=? AND parent_id IS NULL AND ${seen83('e')}`)
       .bind(c.me).first(),
   ]);
-  const items = await safetyReports72(c);
   const stats = await reviewMetrics73(c, items);
   const mine = items.filter(item => safetyQueue72(c, item));
   const staff = c.rows.filter(r => staffRow83(r, c.me) && c.members.has(r.actor));
@@ -187,9 +189,11 @@ async function ownerAPI83(env, me, input, now) {
     // A suspended account can still look, not govern.
     if (paused72(c)) ghFail('gh_paused', 403);
     const site = { ...site83(c.rows, c.me) };
-    let everyone = true, entry;
+    // Pressing the same thing twice changes nothing and is logged once.
+    let everyone = true, entry, same = false;
     if (action === 'notice') {
       if (input.text === null) {
+        same = !site.notice;
         delete site.notice;
         entry = { what: 'noticeOff' };
       } else {
@@ -199,10 +203,12 @@ async function ownerAPI83(env, me, input, now) {
       }
     } else if (action === 'pause') {
       if (typeof input.enabled !== 'boolean') ghFail('gh_invalid');
+      same = (site.paused === true) === input.enabled;
       site.paused = input.enabled;
       entry = { what: input.enabled ? 'closed' : 'opened' };
     } else if (action === 'hold') {
       if (!holdRange83.includes(input.count)) ghFail('gh_invalid');
+      same = (site.hold ?? holdReports81) === input.count;
       site.hold = input.count;
       entry = { what: 'hold', count: input.count };
       everyone = false;
@@ -213,7 +219,8 @@ async function ownerAPI83(env, me, input, now) {
       if (input.enabled) {
         if (member === c.me) ghFail('gh_invalid');
         if (!c.visible(member)) ghFail('gh_missing', 404);
-        if (staff83(c, c.me).length >= staffMax83) ghFail('gh_limit', 429);
+        same = present?.data.by === c.me;
+        if (!same && staff83(c, c.me).length >= staffMax83) ghFail('gh_limit', 429);
         if (present) c.remove('staff83', member);
         c.save({ kind: 'staff83', id: member, actor: member, data: { by: c.me } });
       } else {
@@ -224,6 +231,7 @@ async function ownerAPI83(env, me, input, now) {
       c.notify.add(member);
       everyone = false;
     } else ghFail('gh_invalid');
+    if (same) return ownerView83(env, me, now, { days: input.days83, offset: input.offset });
     site.log = [{ ...entry, at: now }, ...(site.log || [])].slice(0, logMax83);
     c.save({ kind: 'site83', id: 'site', actor: c.me, data: site });
     try { await c.commit(); }

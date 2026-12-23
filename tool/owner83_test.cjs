@@ -84,8 +84,12 @@ test('An appointed reviewer decides reports, closes appeals and cannot open the 
   await report(reader, post);
   assert.equal((await helper.board()).safety67.admin, false);
   let data = await ask(owner, { action:'staff', member:helper.id, enabled:true });
+  data = await ask(owner, { action:'staff', member:helper.id, enabled:true });
+  assert.equal(data.staff.length, 1);
+  assert.equal(data.log.length, 1, 'Appointing the same person twice is one decision');
   assert.deepEqual(data.staff.map(r => r.id), [helper.id]);
   assert.equal(data.attention.reports, 1);
+  assert.equal(data.waiting.count, 0, 'A reported post is a decision, not a post to answer');
   const safety = (await helper.board()).safety67;
   assert.equal(safety.admin, true);
   assert.equal(safety.staff83, true);

@@ -2139,8 +2139,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             key: const ValueKey('account-safety67'),
             leading: Badge(
               isLabelVisible:
-                  (s.safety67['queue'] as List? ?? const []).isNotEmpty ||
-                  _held81(s.safety67),
+                  (!_owner83(s) && _ownerQueue83(s) > 0) || _held81(s.safety67),
               child: const Icon(Icons.shield_outlined),
             ),
             title: Text(context.tr('مركز الأمان')),
