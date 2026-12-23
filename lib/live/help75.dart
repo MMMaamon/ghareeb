@@ -369,7 +369,8 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
                         for (final count in {
                           if (handover.lines.length > 1)
                             math.min(6, handover.lines.length),
-                          if (handover.lines.length > 6)
+                          // Two nearly equal amounts are no choice.
+                          if (handover.lines.length > 8)
                             math.min(
                               _Handover84.most + 1,
                               handover.lines.length,
@@ -484,6 +485,12 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
                     enableSuggestions: false,
                     autocorrect: false,
                     decoration: InputDecoration(
+                      labelText: !responding
+                          ? null
+                          : item['scope'] == 'support'
+                          ? context.tr('ردّك على صاحب الطلب')
+                          : context.tr('ردّك على صاحب البلاغ'),
+                      alignLabelWithHint: true,
                       hintText: context.tr('من غير أسماء أو أرقام أو كلمات سر'),
                     ),
                     onChanged: (_) => setState(() {}),
@@ -505,7 +512,9 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
                                 ? context.tr('ابعت البلاغ والكلام ده')
                                 : context.tr('ابعت البلاغ')
                           : responding
-                          ? context.tr('ردّ واقفل الطلب')
+                          ? item['scope'] == 'support'
+                                ? context.tr('ردّ واقفل الطلب')
+                                : context.tr('ردّ واقفل البلاغ')
                           : context.tr('إرسال'),
                     ),
                   ),

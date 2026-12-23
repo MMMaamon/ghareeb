@@ -84,6 +84,7 @@ class _Site {
         'overdue': busy ? 1 : 0,
         'others': busy ? 1 : 0,
         'support': busy ? 1 : 0,
+        'private': busy ? 1 : 0,
         if (busy) 'supportSince': now,
       },
       'site': {
@@ -299,6 +300,7 @@ void main() {
     expect(key('owner83-need-reports'), findsOneWidget);
     expect(find.text('1 مرّ عليها 24 ساعة'), findsOneWidget);
     expect(key('owner83-need-support'), findsOneWidget);
+    expect(key('owner83-need-private'), findsOneWidget);
     // An established community no longer needs the first steps.
     expect(key('owner83-start'), findsNothing);
     await _show(t, key('owner83-figure-prompt'));

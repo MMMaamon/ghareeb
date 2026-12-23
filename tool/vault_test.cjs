@@ -142,3 +142,27 @@ test('No Web Crypto, unknown operations, or malformed account inputs produce onl
   await reject(run('create', {...login(), username: ' bad name '}));
   await reject(run('recoverProof', {username: 'غريب', code: 'zzzzz'.repeat(8)}));
 });
+
+test('A revealed key opens one message, is the same for both people and never exposes the identity', async () => {
+  const run = tab();
+  const [a, b] = await Promise.all(['alice', 'bravo'].map(username => run('create', {...login(), username})));
+  const meta = thread(), next = {...meta, id: randomUUID()};
+  const mine = {local: a.local, peer: b.vault.pub}, theirs = {local: b.local, peer: a.vault.pub};
+  const {box} = await run('seal', {...mine, ...meta, body: example});
+  const {key} = await run('reveal', {...theirs, ...meta});
+  assert.match(key, /^[0-9a-f]{64}$/);
+  assert.deepEqual(await run('reveal', {...mine, ...meta}), {key});
+  assert.notEqual((await run('reveal', {...theirs, ...next})).key, key);
+  const aad = new TextEncoder().encode(JSON.stringify(['ghareeb-vault-v1', 'message',
+    [a.vault.pub, b.vault.pub].sort(), meta.channel, meta.sender, meta.recipient, meta.id]));
+  const open = async (sealed, extra) => {
+    const raw = Buffer.from(sealed, 'hex');
+    const secret = await webcrypto.subtle.importKey('raw', Buffer.from(key, 'hex'), 'AES-GCM', false, ['decrypt']);
+    return Buffer.from(await webcrypto.subtle.decrypt({name: 'AES-GCM', iv: raw.subarray(0, 12), additionalData: extra},
+      secret, raw.subarray(12))).toString();
+  };
+  assert.equal(await open(box, aad), example);
+  const other = await run('seal', {...mine, ...next, body: example});
+  await assert.rejects(open(other.box, aad));
+  await reject(run('reveal', {...theirs, ...meta, id: 'x'}));
+});
