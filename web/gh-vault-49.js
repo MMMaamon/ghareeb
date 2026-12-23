@@ -130,7 +130,7 @@
     const {op, local, peer, channel, sender, recipient, id} = input;
     check(typeof local === 'string' && local.length < 1024);
     const {pub, handle, sealed} = JSON.parse(local);
-    const group = op === 'sealGroup' || op === 'openGroup';
+    const group = op === 'sealGroup' || op === 'openGroup' || op === 'revealGroup';
     // Only the sender's own group envelope may target their own key.
     if (group) check((sender === recipient) === (pub === peer));
     else check(pub !== peer);
@@ -164,7 +164,13 @@
       aad = context('message', pair, channel, sender, recipient, id);
     }
     const shared = await crypto.subtle.deriveBits({name: 'ECDH', public: other}, key, 256);
-    const messageKey = await secretKey(await root(new Uint8Array(shared)), salt, aad);
+    const base = await root(new Uint8Array(shared));
+    // A report can hand over the key of one message. The identity, both parties,
+    // the conversation and the message ID are part of it, so it opens nothing else.
+    if (op === 'reveal' || op === 'revealGroup') {
+      return {key: hex(await crypto.subtle.deriveBits(kdf(salt, aad), base, 256))};
+    }
+    const messageKey = await secretKey(base, salt, aad);
     const limit = group ? 600 : 1200;
     if (op === 'seal' || op === 'sealGroup') {
       return {box: await encrypt(messageKey, aad, encoder.encode(text(input.body, 1, limit)))};
@@ -184,7 +190,7 @@
       switch (input.op) {
         case 'create': case 'credential': case 'unlock': case 'recoverProof': case 'recover': case 'rotate':
           return JSON.stringify(await account(input));
-        case 'fingerprint': case 'seal': case 'open': case 'sealGroup': case 'openGroup':
+        case 'fingerprint': case 'seal': case 'open': case 'sealGroup': case 'openGroup': case 'reveal': case 'revealGroup':
           return JSON.stringify(await conversation(input));
         default: throw new Error();
       }

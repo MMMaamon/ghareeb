@@ -44,7 +44,9 @@ async function helpAPI75(env,me,input,now) {
   const access=queue ? `actor<>?1 AND (target IS NULL OR target<>?1) AND NOT EXISTS
     (SELECT 1 FROM g47_blocks b WHERE (b.actor=?1 AND b.target IN (g72_items.actor,g72_items.target))
       OR (b.target=?1 AND b.actor IN (g72_items.actor,g72_items.target)))` : 'actor=?1';
-  const where="kind='support75' AND "+access;
+  const part=input.part;
+  if(part!==undefined&&(!queue||!['private','support'].includes(part)))ghFail('gh_invalid');
+  const where="kind='support75' AND "+access+(part===undefined?'':part==='support'?" AND scope='support'":" AND scope<>'support'");
   if(task==='list'){
     const page=input.page??0;
     if(!Number.isSafeInteger(page)||page<0||page>10000)ghFail('gh_invalid');
@@ -61,30 +63,30 @@ async function helpAPI75(env,me,input,now) {
     if(!row)ghFail('gh_missing',404);
     const data=JSON.parse(row.data);
     return ghReply({ok:true,scope:row.scope,reason:data.reason,closed:!!data.closed,
-      ...(data.note?{note:data.note}:{}),...(data.copy?{copy:data.copy}:{}),
+      ...(data.note?{note:data.note}:{}),...(data.copy?{copy:data.copy}:{}),...(data.thread?{thread:data.thread}:{}),
       ...(data.answer?{answer:data.answer}:{})});
   }
   if(task==='resolve'&&queue){
     const answer=ghText(input.answer,500);
     const result=await db.prepare(`UPDATE g72_items SET updated_at=?2,
-      data=json_set(json_remove(data,'$.copy'),'$.closed',1,'$.answer',?3,'$.reviewer',?1)
+      data=json_set(json_remove(data,'$.copy','$.thread'),'$.closed',1,'$.answer',?3,'$.reviewer',?1)
       WHERE ${where} AND id=?4 AND json_extract(data,'$.closed')=0 RETURNING id`)
       .bind(user,now,answer,id).first();
     if(!result)ghFail('gh_missing',404);
     return ghReply({ok:true});
   }
   if(task==='revoke'&&!queue){
-    const row=await db.prepare(`UPDATE g72_items SET updated_at=?2,data=json_remove(data,'$.copy')
-      WHERE ${where} AND id=?3 AND json_type(data,'$.copy')='text' RETURNING id`).bind(user,now,id).first();
+    const row=await db.prepare(`UPDATE g72_items SET updated_at=?2,data=json_remove(data,'$.copy','$.thread')
+      WHERE ${where} AND id=?3 AND COALESCE(json_type(data,'$.copy'),json_type(data,'$.thread')) IS NOT NULL RETURNING id`).bind(user,now,id).first();
     if(!row)ghFail('gh_missing',404);
     return ghReply({ok:true});
   }
   if(task!=='create'||queue||!['support','group','direct'].includes(scope))ghFail('gh_invalid');
   await gaThrottle(db,await gaSecret(env),'support75',user,3600000,16,now);
   const data={reason:input.reason,closed:0};
-  let target=null,parent=null;
+  let target=null,parent=null,keys=null;
   if(scope==='support'){
-    if(!['technical','idea','privacy','minor'].includes(input.reason)||input.copy!==undefined)ghFail('gh_invalid');
+    if(!['technical','idea','privacy','minor'].includes(input.reason)||input.copy!==undefined||input.thread!==undefined)ghFail('gh_invalid');
     data.note=ghText(input.note,500);
   } else {
     if(!['abuse','privacy','spam','minor'].includes(input.reason))ghFail('gh_invalid');
@@ -93,12 +95,17 @@ async function helpAPI75(env,me,input,now) {
       if(input.disclose!==true)ghFail('gh_invalid');
       data.copy=helpCopy75(input.copy);
     }
+    if(input.thread!==undefined){
+      if(input.disclose!==true||input.copy!==undefined)ghFail('gh_invalid');
+      keys=threadKeys84(input.thread);
+    }
     if(scope==='direct'){
       const row=await db.prepare(`WITH pair AS (${dmMutual}) SELECT m.sender FROM g47_direct m
         JOIN pair p ON m.channel=p.channel AND m.recipient=p.viewer AND m.sender=p.member
         WHERE m.id=? AND m.body IS NOT NULL`).bind(user,parent).first();
       if(!row)ghFail('gh_missing',404);
       target=row.sender;
+      if(keys&&input.peer===target)data.thread=await thread84(await directRows84(db,user,target,parent),keys,user,target,parent);
     }else{
       const c=await context72(env,me,now), index=tiesRows72(c);
       const room=index.rooms.get(ghId(input.room));
@@ -106,11 +113,12 @@ async function helpAPI75(env,me,input,now) {
       const guests=index.access(room);
       if(room.actor!==user&&!guests.get(user)?.joined)ghFail('gh_missing',404);
       if(tiesRoster73(room,guests).some(person=>!c.visible(person)))ghFail('gh_missing',404);
-      const line=index.lines(room,guests).get(parent);
+      const lines=index.lines(room,guests), line=lines.get(parent);
       if(!line||line.actor===user||(!line.legacy&&!await db.prepare(`SELECT 1 FROM g72_items
         WHERE kind='tiesParcel' AND parent=? AND target=? AND actor=? AND scope=?`)
         .bind(parent,user,line.actor,room.id).first()))ghFail('gh_missing',404);
       target=line.actor;
+      if(keys&&input.peer===target)data.thread=await thread84(await groupRows84(db,user,room,lines,parent),keys,user,target,parent);
     }
   }
   if(target!==null && input.peer!==target)ghFail('gh_missing',404);
@@ -122,6 +130,7 @@ async function helpAPI75(env,me,input,now) {
     SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM g72_items WHERE kind='support75' AND actor=? AND id=? AND parent=?)`)
     .bind(user,parent,input.reason,now,user,id,parent));
   const [result]=await db.batch(statements);
+  if(result.results.length)await reviewersPulse84(env,user);
   if(!result.results.length){
     const old=await db.prepare("SELECT data FROM g72_items WHERE kind='support75' AND id=? AND actor=? AND parent IS ? AND scope=?")
       .bind(id,user,parent,scope).first();

@@ -833,7 +833,52 @@ class _LiveChatState extends _DirectState<_LiveChat> {
     final mine = message['mine'] == true;
     final id = message['id'] as String;
     if (!mine && _extended && ref.read(_playground) == null) {
-      final ok = await _reportPrivate75(context, ref, message, peer);
+      final channel = data!['channel'], key = data!['pub'];
+      final at = DateTime.parse(message['createdAt'] as String);
+      final history =
+          (data!['messages'] as List)
+              .cast<Json>()
+              .where(
+                (m) =>
+                    m['id'] == id ||
+                    DateTime.parse(m['createdAt'] as String).isBefore(at),
+              )
+              .toList()
+            ..sort(
+              (a, b) => (a['createdAt'] as String).compareTo(
+                b['createdAt'] as String,
+              ),
+            );
+      final mineIds = {
+        for (final m in history)
+          if (m['mine'] == true) m['id'],
+      };
+      final controller = ref.read(liveProvider.notifier);
+      final ok = await _reportPrivate75(
+        context,
+        ref,
+        message,
+        peer,
+        before: [
+          for (final m in history)
+            {
+              'id': m['id'],
+              'who': m['mine'] == true ? 'reporter' : 'reported',
+              'text': m['body'],
+              'at': m['createdAt'],
+              if (m['locked'] == true) 'locked': true,
+              if (m['id'] == id) 'hit': true,
+            },
+        ],
+        reveal: (item) => controller.crypt({
+          'op': 'reveal',
+          'peer': key,
+          'channel': channel,
+          'id': item,
+          'sender': mineIds.contains(item) ? viewer : peer,
+          'recipient': mineIds.contains(item) ? peer : viewer,
+        }),
+      );
       if (ok && current) await load(page: before);
       return;
     }
@@ -1342,7 +1387,9 @@ class _LiveChatState extends _DirectState<_LiveChat> {
                     const SizedBox(height: 80, child: CharacterScene.listen()),
                   Text(
                     ref.read(_playground) == null
-                        ? context.tr('الرسائل مشفّرة من طرف لطرف.')
+                        ? context.tr(
+                            'الرسائل مشفّرة من طرف لطرف. لو حد فيكم بلّغ، يقدر يشارك الكلام المُبلّغ عنه مع الإدارة.',
+                          )
                         : context.tr(
                             'الرسائل هنا للتجربة بس. اللي بيبدّل للشخصية التانية يقدر يقرأها.',
                           ),

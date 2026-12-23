@@ -29,6 +29,8 @@ Future<bool> _reportPrivate75(
   Json message,
   String peer, {
   String? room,
+  required Iterable<Json> before,
+  required Future<Json> Function(String id) reveal,
 }) async {
   final me = ref.read(liveProvider).me?.id;
   if (me == null ||
@@ -44,7 +46,7 @@ Future<bool> _reportPrivate75(
       peer: peer,
       room: room,
       message: message['id'] as String,
-      excerpt: message['locked'] == true ? null : message['body'] as String?,
+      handover: message['locked'] == true ? null : _Handover84(before, reveal),
     ),
     private: true,
   );
@@ -63,14 +65,21 @@ class _Help75 extends ConsumerStatefulWidget {
     this.peer,
     this.room,
     this.message,
-    this.excerpt,
+    this.handover,
     this.queue = false,
+    this.part,
   });
   final String owner;
 
   /// Opens on the requests waiting for a reviewer.
   final bool queue;
-  final String? peer, room, message, excerpt;
+  final String? peer, room, message;
+
+  /// Readable messages the reporter may choose to include.
+  final _Handover84? handover;
+
+  /// Only `private` reports or `support` requests in the queue.
+  final String? part;
   @override
   ConsumerState<_Help75> createState() => _HelpState75();
 }
@@ -79,11 +88,14 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
   final text = TextEditingController();
   String draftId = _newId();
   late bool queue = widget.queue;
-  bool busy = false, disclose = false, hidden = false, composing = false;
+  bool busy = false, hidden = false, composing = false;
   Json? detail, listing;
   String? id, error;
   int page = 0, epoch = 0;
   bool get reporting => widget.peer != null;
+
+  /// How many messages go with the report, counting the reported one.
+  late int shared = math.min(6, widget.handover?.lines.length ?? 0);
   late String reason = reporting ? 'abuse' : 'technical';
   bool current() =>
       mounted &&
@@ -115,7 +127,6 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
       if (hidden) {
         epoch++;
         busy = false;
-        disclose = false;
         detail = null;
         id = null;
         if (queue) text.clear();
@@ -124,7 +135,7 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
     if (!hidden && current()) unawaited(load());
   }
 
-  Future<Json?> call(String task, Json fields) async {
+  Future<Json?> call(String task, FutureOr<Json> fields) async {
     if (!current() || busy || hidden) return null;
     final run = ++epoch;
     setState(() {
@@ -138,7 +149,7 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
         'task': task,
         'viewer': widget.owner,
         'queue': queue,
-        ...fields,
+        ...await fields,
       });
       return current() && run == epoch && data['ok'] == true ? data : null;
     } catch (e) {
@@ -153,7 +164,10 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
 
   Future<void> load({int? target}) async {
     final n = target ?? page;
-    final next = await call('list', {'page': n});
+    final next = await call('list', {
+      'page': n,
+      if (queue && widget.part != null) 'part': widget.part,
+    });
     if (next != null && current()) {
       setState(() {
         page = n;
@@ -170,9 +184,24 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
     error = null;
     text.clear();
     composing = false;
-    disclose = false;
     draftId = _newId();
   }
+
+  Future<Json> draft(String scope, String note) async => {
+    'id': draftId,
+    'reason': reason,
+    'scope': scope,
+    if (!reporting) 'note': note,
+    if (reporting) ...{
+      'peer': widget.peer,
+      'message': widget.message,
+      if (widget.room != null) 'room': widget.room,
+      if (shared > 0) ...{
+        'thread': await widget.handover!.keys(shared),
+        'disclose': true,
+      },
+    },
+  };
 
   Future<void> submit() async {
     final key = id;
@@ -183,23 +212,7 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
         : 'support';
     final next = await call(
       key != null ? 'resolve' : 'create',
-      key != null
-          ? {'id': key, 'answer': note}
-          : {
-              'id': draftId,
-              'reason': reason,
-              'scope': scope,
-              if (!reporting) 'note': note,
-              if (reporting) ...{
-                'peer': widget.peer,
-                'message': widget.message,
-                if (widget.room != null) 'room': widget.room,
-                if (disclose && widget.excerpt != null) ...{
-                  'copy': widget.excerpt,
-                  'disclose': true,
-                },
-              },
-            },
+      key != null ? {'id': key, 'answer': note} : draft(scope, note),
     );
     if (!mounted || next == null || !current()) return;
     if (reporting) {
@@ -211,6 +224,13 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
     }
     setState(reset);
     await load(target: 0);
+  }
+
+  Future<void> revoke() async {
+    if (await call('revoke', {'id': id}) != null && current()) {
+      setState(reset);
+      await load();
+    }
   }
 
   @override
@@ -264,7 +284,11 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
           child: Text(
             reporting
                 ? context.tr('إبلاغ عن الرسالة')
-                : context.tr('الدعم والبلاغات'),
+                : switch (widget.part) {
+                    'private' => context.tr('بلاغات الرسايل الخاصة'),
+                    'support' => context.tr('طلبات الدعم'),
+                    _ => context.tr('الدعم والبلاغات'),
+                  },
           ),
         ),
         actions: [
@@ -329,30 +353,59 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
                   const SizedBox(height: 12),
                 ],
                 if (reporting) ...[
-                  Text(
-                    context.tr(
-                      'هنبعت سبب البلاغ بس. ممكن تختار مشاركة نسخة من الرسالة دي وحدها.',
-                    ),
-                  ),
-                  if (widget.excerpt case final copy?) ...[
-                    const SizedBox(height: 12),
-                    Paper(
-                      padding: const EdgeInsets.all(12),
-                      child: words(copy),
-                    ),
-                    CheckboxListTile(
-                      key: const ValueKey('help75-consent'),
-                      value: disclose,
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        context.tr(
-                          'أوافق إن المشرف يشوف نسخة مقروءة من الرسالة دي',
-                        ),
+                  if (widget.handover case final handover?) ...[
+                    title(context.tr('تشارك إيه مع الإدارة؟')),
+                    const SizedBox(height: 4),
+                    Text(
+                      context.tr(
+                        'رسايلك مقفولة ومحدش من الإدارة يقدر يقراها. الكلام اللي تختاره هنا بس هيتفتح لمراجعة البلاغ، وهيتمسح بعد القرار.',
                       ),
-                      onChanged: busy
-                          ? null
-                          : (v) => setState(() => disclose = v == true),
+                      style: TextStyle(color: c.onSurfaceVariant, height: 1.6),
                     ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 7,
+                      children: [
+                        for (final count in {
+                          if (handover.lines.length > 1)
+                            math.min(6, handover.lines.length),
+                          if (handover.lines.length > 6)
+                            math.min(
+                              _Handover84.most + 1,
+                              handover.lines.length,
+                            ),
+                          1,
+                          0,
+                        })
+                          ChoiceChip(
+                            key: ValueKey('help84-share-$count'),
+                            showCheckmark: false,
+                            selected: shared == count,
+                            label: Text(switch (count) {
+                              0 => context.tr('من غير الكلام'),
+                              1 => context.tr('الرسالة دي بس'),
+                              _ => context.tr('الرسالة و{0} قبلها', [
+                                MaterialLocalizations.of(
+                                  context,
+                                ).formatDecimal(count - 1),
+                              ]),
+                            }),
+                            onSelected: busy
+                                ? null
+                                : (_) => setState(() => shared = count),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    if (shared == 0)
+                      Text(
+                        context.tr(
+                          'هيوصل السبب بس. من غير الكلام صعب المراجعة توصل لقرار.',
+                        ),
+                      )
+                    else
+                      _Transcript84(handover.last(shared), own: true),
+                    const SizedBox(height: 6),
                   ],
                   Text(
                     context.tr(
@@ -378,19 +431,40 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
                           words(copy),
                           if (!queue)
                             TextButton(
-                              onPressed: !enabled
-                                  ? null
-                                  : () async {
-                                      if (await call('revoke', {'id': id}) !=
-                                              null &&
-                                          current()) {
-                                        setState(reset);
-                                        await load();
-                                      }
-                                    },
+                              onPressed: enabled ? revoke : null,
                               child: Text(context.tr('امسح النسخة')),
                             ),
                         ],
+                        if (item['thread'] case final List<dynamic> thread) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            queue
+                                ? context.tr(
+                                    'الكلام ده مقروء من الرسايل الأصلية نفسها. هيتمسح أول ما تقفل البلاغ.',
+                                  )
+                                : context.tr(
+                                    'ده اللي شاركته مع الإدارة. هيتمسح بعد القرار.',
+                                  ),
+                            style: TextStyle(
+                              color: c.onSurfaceVariant,
+                              height: 1.6,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          _Transcript84(thread.cast<Json>(), own: !queue),
+                          if (!queue)
+                            TextButton(
+                              key: const ValueKey('help84-revoke'),
+                              onPressed: enabled ? revoke : null,
+                              child: Text(context.tr('امسح النسخة')),
+                            ),
+                        ] else if (queue &&
+                            item['scope'] != 'support' &&
+                            item['copy'] == null &&
+                            item['closed'] != true)
+                          words(
+                            context.tr('صاحب البلاغ اختار ما يشاركش الكلام.'),
+                          ),
                         if (item['answer'] case final String answer) ...[
                           title(context.tr('ردّ الدعم')),
                           words(answer),
@@ -427,7 +501,9 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
                         : submit,
                     child: Text(
                       reporting
-                          ? context.tr('إبلاغ عن الرسالة')
+                          ? shared > 0
+                                ? context.tr('ابعت البلاغ والكلام ده')
+                                : context.tr('ابعت البلاغ')
                           : responding
                           ? context.tr('ردّ واقفل الطلب')
                           : context.tr('إرسال'),
@@ -453,7 +529,7 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
                     ),
                 ],
                 if (!reporting && !composing && item == null) ...[
-                  if (admin)
+                  if (admin && widget.part == null)
                     Wrap(
                       spacing: 8,
                       children: [

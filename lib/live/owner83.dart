@@ -21,7 +21,8 @@ bool _owner83(LiveState state) =>
 
 /// Cases this owner can decide now. Used for the marks on the way here.
 int _ownerQueue83(LiveState state) =>
-    (state.safety67['queue'] as List? ?? const []).length;
+    (state.safety67['queue'] as List? ?? const []).length +
+    (state.safety67['help84'] as int? ?? 0);
 
 enum _OwnerTab83 { overview, review, people, settings }
 
@@ -124,7 +125,8 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
     if (value != _OwnerTab83.review || a == null) return 0;
     return (a['reports'] as int) +
         (a['appeals'] as int) +
-        (a['support'] as int);
+        (a['support'] as int) +
+        (a['private'] as int? ?? 0);
   }
 
   @override
@@ -336,7 +338,7 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
       ],
       Text(
         context.tr(
-          'الأرقام من المحتوى العام بس. الرسائل الخاصة وأسماء الدخول ومين فتح إيه مش بيظهروا لحد، ولا للمالك.',
+          'الأرقام من المحتوى العام بس. أسماء الدخول ومين فتح إيه مش بيظهروا لحد. والرسايل الخاصة بتفضل مقفولة، إلا الكلام اللي عضو يشاركه في بلاغ.',
         ),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(height: 1.6),
       ),
@@ -348,6 +350,7 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
     final c = Theme.of(context).colorScheme;
     final overdue = a['overdue'] as int;
     final since = DateTime.tryParse('${a['supportSince']}');
+    final privateSince = DateTime.tryParse('${a['privateSince']}');
     final rows = [
       // Easy to forget, and it stops everybody.
       if ((view['site'] as Json)['paused'] == true)
@@ -376,6 +379,16 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
           a['appeals'] as int,
           () => open(_OwnerTab83.review),
         ),
+      if ((a['private'] as int? ?? 0) != 0)
+        (
+          'private',
+          context.tr('بلاغات رسايل خاصة'),
+          privateSince == null
+              ? null
+              : context.tr('أقدم بلاغ {0}', [_date83(context, privateSince)]),
+          a['private'] as int,
+          () => support('private'),
+        ),
       if (a['others'] != 0)
         (
           'others',
@@ -392,7 +405,7 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
               ? null
               : context.tr('أقدم طلب {0}', [_date83(context, since)]),
           a['support'] as int,
-          support,
+          () => support('support'),
         ),
     ];
     if (rows.isEmpty) {
@@ -564,11 +577,11 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
 
   // Review
 
-  Future<void> support() async {
+  Future<void> support(String part) async {
     if (!allowed) return;
     await pushPage<void>(
       context,
-      (_) => _Help75(owner: widget.owner, queue: true),
+      (_) => _Help75(owner: widget.owner, queue: true, part: part),
       private: true,
     );
     if (mounted) await run('view');
@@ -576,21 +589,45 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
 
   List<Widget> review(Json view, bool enabled) {
     final a = view['attention'] as Json;
-    final open = a['support'] as int;
+    Widget inbox(String part, IconData icon, String name, String none) {
+      final open = a[part] as int? ?? 0;
+      return ListTile(
+        key: ValueKey('owner83-$part'),
+        contentPadding: EdgeInsets.zero,
+        leading: Icon(icon),
+        title: Text(name),
+        subtitle: Text(
+          open == 0 ? none : context.tr('{0} مفتوح', [number(open)]),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (open > 0) _Count83(open),
+            const Icon(Icons.chevron_right_rounded),
+          ],
+        ),
+        onTap: enabled ? () => support(part) : null,
+      );
+    }
+
     return [
       _Card83(
-        child: ListTile(
-          key: const ValueKey('owner83-support'),
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.support_agent_rounded),
-          title: Text(context.tr('طلبات الدعم')),
-          subtitle: Text(
-            open == 0
-                ? context.tr('مفيش طلبات مفتوحة')
-                : context.tr('{0} مفتوح', [number(open)]),
-          ),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: enabled ? support : null,
+        child: Column(
+          children: [
+            inbox(
+              'private',
+              Icons.forum_outlined,
+              context.tr('بلاغات الرسايل الخاصة'),
+              context.tr('مفيش بلاغات مفتوحة'),
+            ),
+            const Divider(height: 1),
+            inbox(
+              'support',
+              Icons.support_agent_rounded,
+              context.tr('طلبات الدعم'),
+              context.tr('مفيش طلبات مفتوحة'),
+            ),
+          ],
         ),
       ),
       _Manage72(widget.owner, panel: true),
@@ -612,7 +649,7 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
       enabled ? context.tr('تعيين مشرف') : context.tr('إزالة مشرف'),
       enabled
           ? context.tr(
-              'هيقدر يراجع البلاغات والاعتراضات وطلبات الدعم. مش هيشوف لوحة المالك أو يغيّر الإعدادات.',
+              'هيقدر يراجع البلاغات والاعتراضات وطلبات الدعم، ومعاها الكلام اللي الأعضاء يشاركوه من رسايلهم الخاصة. مش هيشوف لوحة المالك أو يغيّر الإعدادات.',
             )
           : context.tr('هيرجع عضو عادي على طول. قراراته القديمة بتفضل.'),
       context.tr('تأكيد'),

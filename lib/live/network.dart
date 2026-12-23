@@ -74,6 +74,7 @@ part 'social_state.dart';
 part 'pulse72.dart';
 part 'manage72.dart';
 part 'help75.dart';
+part 'reported84.dart';
 part 'exit75.dart';
 part 'intro75.dart';
 part 'share75.dart';

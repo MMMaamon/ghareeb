@@ -154,10 +154,7 @@ async function ownerView83(env, me, now, input) {
   const flagged = new Set(items.filter(r => ['referred', 'held', 'appealed'].includes(r.phase)).map(r => r.key));
   const [figures, waiting, help, launch, own] = await Promise.all([
     figures83(db, now, days, offset), waiting83(c, flagged),
-    db.prepare(`SELECT COUNT(*) AS open, MIN(created_at) AS oldest FROM g72_items s WHERE kind='support75'
-      AND json_extract(data,'$.closed')=0 AND actor<>?1 AND (target IS NULL OR target<>?1)
-      AND NOT EXISTS (SELECT 1 FROM g47_blocks b WHERE (b.actor=?1 AND b.target IN (s.actor,s.target))
-        OR (b.target=?1 AND b.actor IN (s.actor,s.target)))`).bind(c.me).first(),
+    helpWaiting84(db, c.me),
     db.prepare(`SELECT EXISTS(SELECT 1 FROM g72_items WHERE kind='gate75' AND actor=?1) AS gated,
       (SELECT COUNT(*) FROM g72_items WHERE kind='invite75' AND actor=?1 AND updated_at>?2) AS available`)
       .bind(c.me, now).first(),
@@ -172,7 +169,8 @@ async function ownerView83(env, me, now, input) {
       appeals: mine.filter(r => r.phase === 'appealed').length, overdue: stats.overdue,
       // Cases this owner may not judge: their own post, report or first decision.
       others: stats.open - mine.length,
-      support: help.open, ...(help.oldest ? { supportSince: ghDate(help.oldest) } : {}) },
+      support: help.support, ...(help.supportSince ? { supportSince: ghDate(help.supportSince) } : {}),
+      private: help.private, ...(help.privateSince ? { privateSince: ghDate(help.privateSince) } : {}) },
     site: { gated: !!launch.gated, codes: launch.available, paused: site.paused === true, hold: site.hold ?? holdReports81,
       ...(site.notice?.until > now ? { notice: { text: site.notice.text, at: site.notice.at, until: ghDate(site.notice.until) } } : {}) },
     staff: staff.map(r => ({ ...c.members.get(r.actor), since: ghDate(r.created_at) })),

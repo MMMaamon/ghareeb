@@ -543,7 +543,14 @@ class _ManageState72 extends ConsumerState<_Manage72> {
                     key: const ValueKey('manage75-help'),
                     leading: const Icon(Icons.support_agent_rounded),
                     title: Text(context.tr('الدعم والبلاغات')),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (data['help84'] case final int n when n > 0)
+                          _Count83(n),
+                        const Icon(Icons.chevron_right_rounded),
+                      ],
+                    ),
                     onTap: busy ? null : () => _openHelp75(context),
                   ),
                   for (final row in cases) ticket(row, false, busy),
