@@ -536,6 +536,9 @@ async function gesture79(actor, label, target, expected) {
   await actor.tap(actor.page.getByRole('button', { name: label }).last());
   await actor.until(() => actor.writes.length > count &&
     (actor.board.my_impacts[key] ?? null) === expected, 'gesture receipt ' + (expected || 'clear'));
+  // The closing sheet carries the same words as the button that opens it.
+  await actor.until(async () => !(await actor.page.locator('body').ariaSnapshot()).includes('لقبك للكاتب فقط'),
+    'gesture sheet closed');
   assert.deepEqual(actor.writes.slice(count), ['impact']);
   assert.equal(actor.board.posts.length, total);
 }
