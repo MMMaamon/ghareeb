@@ -1530,42 +1530,65 @@ class _EntryActions extends ConsumerWidget {
           feed != null &&
           feed.item.id == e.id &&
           feed.query.isEmpty;
-      return Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        alignment: WrapAlignment.spaceBetween,
-        children: [
-          if (!inThread) openButton(compact: false),
-          if (!boxed) replyButton(compact: false),
-          if (!self)
-            _ReactTrigger81(
-              id: entryId,
-              selected: effect,
-              open: strip ? slots.reacting : null,
-              onPressed: s.busy
-                  ? null
-                  : strip
-                  ? slots.react
-                  : () => impact(),
-              onLongPress: fast ? openQuick : null,
-            ),
-          // An open question is addressed to this reader, so it stays here.
-          if (strip && follow != null && !follow.asking)
-            _AskButton71(
-              turn: follow,
-              target: e,
-              viewer: viewer,
-              hidden: hidden,
-              open: fast ? slots.ask : null,
-            ),
-          save,
-          overflow(
-            simpleMenu,
-            openPart: strip && fast ? slots.part : null,
-            openAsk: strip && fast && follow != null && follow.asking
-                ? slots.ask
-                : null,
-          ),
-        ],
+      final opening = inThread ? null : discussion;
+      final replying = boxed ? null : context.tr('ردّ');
+      final feeling = self
+          ? null
+          : effect == null
+          ? context.tr('تفاعل')
+          : _shortImpact81(context, effect);
+      // Saving and the menu holding «إبلاغ» stay on this line. On a small
+      // screen the words give way first: the reaction's, then the thread's.
+      return LayoutBuilder(
+        builder: (context, box) {
+          double labels(List<String?> words) => words.nonNulls.fold(
+            0,
+            (sum, w) => sum + _labelWidth81(context, w),
+          );
+          final fixed = 96.0 + (feeling == null ? 0 : 48);
+          final bareReact =
+              box.maxWidth < labels([opening, replying, feeling]) + 96;
+          final bareOpen =
+              bareReact && box.maxWidth < labels([opening, replying]) + fixed;
+          return Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              if (!inThread) openButton(compact: bareOpen),
+              if (!boxed) replyButton(compact: false),
+              if (!self)
+                _ReactTrigger81(
+                  id: entryId,
+                  selected: effect,
+                  bare: bareReact,
+                  open: strip ? slots.reacting : null,
+                  onPressed: s.busy
+                      ? null
+                      : strip
+                      ? slots.react
+                      : () => impact(),
+                  onLongPress: fast ? openQuick : null,
+                ),
+              // An open question is addressed to this reader, so it stays here.
+              if (strip && follow != null && !follow.asking)
+                _AskButton71(
+                  turn: follow,
+                  target: e,
+                  viewer: viewer,
+                  hidden: hidden,
+                  open: fast ? slots.ask : null,
+                ),
+              save,
+              overflow(
+                simpleMenu,
+                openPart: strip && fast ? slots.part : null,
+                openAsk: strip && fast && follow != null && follow.asking
+                    ? slots.ask
+                    : null,
+              ),
+            ],
+          );
+        },
       );
     }
 

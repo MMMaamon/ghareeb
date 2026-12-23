@@ -67,9 +67,13 @@ class _ReactTrigger81 extends StatelessWidget {
     required this.open,
     required this.onPressed,
     required this.onLongPress,
+    this.bare = false,
   });
   final String id;
   final ImpactKind? selected;
+
+  /// Only the picture: its words don't fit beside the other actions.
+  final bool bare;
   final bool? open;
   final VoidCallback? onPressed, onLongPress;
 
@@ -77,6 +81,9 @@ class _ReactTrigger81 extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
     final chosen = selected;
+    final icon = chosen == null
+        ? const Icon(Icons.add_reaction_outlined, size: 20)
+        : SizedBox(width: 26, height: 26, child: _ImpactPose(chosen, size: 26));
     return CallbackShortcuts(
       bindings: {
         if (onLongPress != null)
@@ -89,37 +96,56 @@ class _ReactTrigger81 extends StatelessWidget {
         onLongPressHint: onLongPress == null
             ? null
             : context.tr('فتح التفاعلات الخاصة'),
-        child: TextButton.icon(
-          key: ValueKey('live-impact-$id'),
-          onPressed: onPressed,
-          onLongPress: onLongPress,
-          style: TextButton.styleFrom(
-            minimumSize: const Size(48, 44),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            foregroundColor: selected == null
-                ? c.onSurfaceVariant
-                : c.onPrimaryContainer,
-            backgroundColor: selected == null ? null : c.primaryContainer,
-          ),
-          icon: selected == null
-              ? const Icon(Icons.add_reaction_outlined, size: 20)
-              : SizedBox(
-                  width: 26,
-                  height: 26,
-                  child: _ImpactPose(selected!, size: 26),
+        child: bare
+            ? IconButton(
+                key: ValueKey('live-impact-$id'),
+                onPressed: onPressed,
+                onLongPress: onLongPress,
+                tooltip: chosen?.label ?? context.tr('تفاعل'),
+                style: IconButton.styleFrom(
+                  backgroundColor: chosen == null ? null : c.primaryContainer,
                 ),
-          // The short form keeps one row on a phone. Screen readers and the
-          // open list always use the full wording.
-          label: chosen == null
-              ? Text(context.tr('تفاعل'))
-              : Text(
-                  _shortImpact81(context, chosen),
-                  semanticsLabel: chosen.label,
+                icon: icon,
+              )
+            : TextButton.icon(
+                key: ValueKey('live-impact-$id'),
+                onPressed: onPressed,
+                onLongPress: onLongPress,
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(48, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  foregroundColor: selected == null
+                      ? c.onSurfaceVariant
+                      : c.onPrimaryContainer,
+                  backgroundColor: selected == null ? null : c.primaryContainer,
                 ),
-        ),
+                icon: icon,
+                // The short form keeps one row on a phone. Screen readers and the
+                // open list always use the full wording.
+                label: chosen == null
+                    ? Text(context.tr('تفاعل'))
+                    : Text(
+                        _shortImpact81(context, chosen),
+                        semanticsLabel: chosen.label,
+                      ),
+              ),
       ),
     );
   }
+}
+
+/// The room an action takes with [label] beside its picture.
+double _labelWidth81(BuildContext context, String label) {
+  final painter = TextPainter(
+    text: TextSpan(text: label, style: Theme.of(context).textTheme.labelLarge),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final width = painter.width;
+  painter.dispose();
+  // The picture, the space beside it, both edges and a little to breathe.
+  return width + 26 + 8 + 16 + 4;
 }
 
 String _shortImpact81(BuildContext context, ImpactKind kind) => switch (kind) {

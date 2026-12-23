@@ -21,7 +21,12 @@ class _EntryWords extends ConsumerWidget {
     final original = entry.body;
     if (original.trim().isEmpty) return child;
     if (_community72(ref) && _ownScript81(context, original)) {
-      return onOpen == null ? child : InkWell(onTap: onOpen, child: child);
+      // Without the translation button between them, a screen reader would
+      // join these words to the name above, and lose its own action.
+      return Semantics(
+        container: true,
+        child: onOpen == null ? child : InkWell(onTap: onOpen, child: child),
+      );
     }
     return InlineReader(
       key: ValueKey((entry.id, entry.authorId, locale, local)),
