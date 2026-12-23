@@ -24,6 +24,37 @@ function answerQueries(db, me, scenario) {
   ];
 }
 
+// Ordinary posts, replies, reactions, bookmarks and new follows are checked
+// again by their own INSERT. Before it they need only the author's history
+// and limits, and the other person's preferences, follow and block edges.
+// 'partial' tells the notification step to read the community itself.
+function directQueries(db, me, input) {
+  const text = value => typeof value === 'string' ? value.slice(0, 64).toLowerCase() : '';
+  const args = [me.id, text(input.op === 'follow' ? input.member : ''),
+    text(input.op === 'publish' ? input.replyTo ?? input.parent : ''), text(input.id)];
+  const parties = `(SELECT ?1 UNION SELECT id FROM g47_members WHERE id=?2
+    UNION SELECT author_id FROM g47_entries WHERE id=?3)`;
+  const sql = query => {
+    const used = Math.max(...query.match(/\?\d/g).map(p => Number(p[1])));
+    return db.prepare(query).bind(...args.slice(0, used));
+  };
+  return [
+    db.prepare("SELECT version FROM g72_versions WHERE id='write'"),
+    sql(`SELECT * FROM g72_items WHERE actor=?1 AND kind IN
+        ('roundQuestion','roundAnswer','roundComment','dailyNote','extraPick')
+      UNION SELECT * FROM g72_items WHERE kind='safetyPrefs' AND id IN ${parties}
+      UNION SELECT * FROM g72_items WHERE kind='safetyCase' AND target=?1
+      UNION SELECT * FROM g72_items WHERE kind='extraPassage' AND id=?4`),
+    sql(`SELECT id,avatar,tag,created_at FROM g47_members WHERE id IN ${parties}`),
+    sql(`SELECT id,actor,target,created_at FROM g47_follows WHERE actor IN ${parties} AND target IN ${parties}`),
+    sql(`SELECT actor,target FROM g47_blocks WHERE actor IN ${parties} AND target IN ${parties}`),
+    sql(`SELECT actor,post,reason,created_at FROM g47_reports WHERE actor=?1 AND post=?3`),
+  ];
+}
+const isDirect = input => ['save','impact','thank','watch'].includes(input.op) ||
+  (input.op === 'follow' && input.enabled === true) ||
+  (input.op === 'publish' && !extraPublish72(input));
+
 // Independent answers must not compete for the community-wide version. The
 // insert itself checks for an earlier answer, a deleted question and blocks.
 // An answer to a member's question still advances the version, so a concurrent
@@ -238,7 +269,10 @@ async function mutateOnce72(env,me,input,now,repeated) {
     return ghReply({ok:true});
   }
   const answering=op==='place69'&&input.task==='answer';
-  const c=await context72(env,me,now,null,answering?answerQueries(db,me,input.scenario):null);
+  const direct=isDirect(input);
+  const c=await context72(env,me,now,null,answering?answerQueries(db,me,input.scenario):
+    direct?directQueries(db,me,input):null);
+  c.partial=direct;
   async function extra(){
     const params=new URLSearchParams();
     const target=input.post??input.reply??input.replyTo??input.parent;

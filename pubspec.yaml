@@ -1,6 +1,6 @@
 name: ghareeb
 description: Ghareeb — multilingual pseudonymous communities for adults
-version: 0.79.1+82
+version: 0.80.0+83
 publish_to: none
 environment:
   sdk: ">=3.9.0 <4.0.0"
@@ -25,6 +25,8 @@ flutter:
   assets:
     - assets/l10n/
     - assets/translation/
+    - assets/fonts/Han.otf
+    - assets/fonts/Hangul.otf
     - assets/fonts/LICENSE-Noto.txt
     - assets/fonts/LICENSE-GlobalFonts.txt
     - branding/characters/
@@ -51,9 +53,10 @@ flutter:
     - family: GlobalLatin
       fonts:
         - asset: assets/fonts/GlobalLatin.ttf
-    - family: Han
+    # Only the letters of the language menu. The full fonts are loaded on use.
+    - family: LanguageHan
       fonts:
-        - asset: assets/fonts/Han.otf
-    - family: Hangul
+        - asset: assets/fonts/LanguageHan.otf
+    - family: LanguageHangul
       fonts:
-        - asset: assets/fonts/Hangul.otf
+        - asset: assets/fonts/LanguageHangul.otf

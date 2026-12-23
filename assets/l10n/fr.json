@@ -3072,5 +3072,13 @@
   "كلامك وصل، وانت مهم": "On t’entend, et tu comptes",
   "لو بتفكر تأذي نفسك، كلّم حد بتثق فيه دلوقتي وما تفضلش لوحدك. في مصر، خط الدعم النفسي ١٦٣٢٨ شغّال ٢٤ ساعة. لو فيه خطر قريب، اطلب الإسعاف ١٢٣. لو برّه مصر، اتصل بالطوارئ في بلدك.": "Si tu penses à te faire du mal, contacte tout de suite une personne de confiance et essaie de ne pas rester seul(e). En Égypte, la ligne de soutien psychologique 16328 répond 24 h/24. En cas de danger immédiat, appelle une ambulance au 123. Hors d’Égypte, appelle le numéro d’urgence de ton pays.",
   "محدش غيرك شايف الرسالة دي.": "Tu es la seule personne à voir ce message.",
-  "اعرض إجابات أكتر": "Afficher plus de réponses"
+  "اعرض إجابات أكتر": "Afficher plus de réponses",
+  "خلّيني داخل على الجهاز ده": "Rester connecté sur cet appareil",
+  "هتفضل داخل ٣٠ يوم حتى لو قفلت الصفحة. ما تختارهاش لو حد تاني بيستخدم الجهاز.": "Ta session reste ouverte 30 jours, même après la fermeture de la page. Ne coche pas cette case si l’appareil est partagé.",
+  "إنت أول واحد يختار كده": "Tu es la première personne à choisir cela",
+  "معاك في نفس الاختيار: {0}": "Autres personnes ayant fait ce choix : {0}",
+  "{0}% اختاروا زيك": "{0} % ont fait le même choix que toi",
+  "رأيك مختلف عن أغلب الناس، وده بيوضّح ناحية تانية.": "Tu ne vois pas les choses comme la plupart des gens, et cela montre un autre point de vue.",
+  "عدد المشاركين: {0}": "Participants : {0}",
+  "{0}%": "{0} %"
 }

@@ -56,7 +56,7 @@ function selectLanguage(options, preferences) {
 const assetPath = /^\/ghareeb-[0-9]{3,8}(\/assets\/[a-zA-Z0-9_.\/-]+)$/;
 const entryPoints = new Set([
   '/', '/index.html', '/flutter_bootstrap.js', '/main.dart.js',
-  '/version.json', '/flutter.js', '/gh-vault-49.js', '/gh-push-73.js', '/gh-worker-73.js', '/manifest.json',
+  '/version.json', '/flutter.js', '/gh-vault-49.js', '/gh-keep-80.js', '/gh-push-73.js', '/gh-worker-73.js', '/manifest.json',
 ]);
 
 async function serveApp(request, assets, url) {

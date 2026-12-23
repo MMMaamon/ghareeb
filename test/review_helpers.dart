@@ -30,6 +30,12 @@ Future<void> loadReviewFonts() async {
     }
     await loader.load();
   }
+  // Fetched on use in the app. Widget tests need them before layout.
+  for (final family in ['Han', 'Hangul']) {
+    final loader = FontLoader(family)
+      ..addFont(rootBundle.load('assets/fonts/$family.otf'));
+    await loader.load();
+  }
 }
 
 Future<void> mountReview(

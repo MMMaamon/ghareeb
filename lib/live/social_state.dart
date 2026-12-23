@@ -236,7 +236,10 @@ class LiveController extends Notifier<LiveState> {
     final game = ref.read(_playground);
     if (game != null && game.client == client) game.unlocked = keys;
     if (client is _AccountClient) {
-      if (client._token != null && client._token != token) _releasePush73();
+      if (client._token case final old? when old != token) {
+        _releasePush73();
+        unawaited(forgetDevice(old));
+      }
       client.remember(token);
       setTabVault(keys?.encode());
     }
@@ -259,6 +262,7 @@ class LiveController extends Notifier<LiveState> {
     bool keepLegacy = false,
     String invite75 = '',
     String? recoveryCode,
+    bool stay = false,
   }) async {
     if (state.busy ||
         state.signedIn ||
@@ -317,6 +321,7 @@ class LiveController extends Notifier<LiveState> {
         if (register && invite75.isNotEmpty) 'invite75': invite75,
         if (register && keepLegacy && state.previousName != null)
           'keepLegacy': true,
+        if (stay) 'remember': true,
       }, true);
       final token = response['token'];
       if (!ref.mounted) return;
@@ -336,7 +341,12 @@ class LiveController extends Notifier<LiveState> {
               envelope['wrapped'] != (prepared['vault'] as Json)['wrapped'])) {
         throw const CommunityError('gh_vault');
       }
-      _session(token, _SessionKeys(unlocked['local'] as String, envelope));
+      final keys = _SessionKeys(unlocked['local'] as String, envelope);
+      _session(token, keys);
+      if (stay && ref.read(liveHttpProvider) is _AccountClient) {
+        await keepDevice(token, keys.encode());
+        if (!ref.mounted) return;
+      }
       if (register) {
         state = LiveState(
           loaded: true,

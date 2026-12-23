@@ -34,6 +34,7 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
   bool get _newPassword => _mode != _LoginMode.login;
   bool _showInvite75 = false;
   bool _keep = false;
+  bool _stay = false;
   bool _sending = false;
   bool _showPassword = false;
   bool _showRepeat = false;
@@ -132,6 +133,7 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
           password,
           keepLegacy: _keep,
           invite75: _register ? _invite75.text.trim() : '',
+          stay: _stay,
         );
       }
       if (!mounted) return;
@@ -380,6 +382,23 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
               style: secondary,
             ),
           ],
+          if (!_recover && ref.watch(_playground) == null)
+            CheckboxListTile(
+              key: const ValueKey('live-stay'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _stay,
+              onChanged: busy
+                  ? null
+                  : (on) => setState(() => _stay = on == true),
+              title: Text(context.tr('خلّيني داخل على الجهاز ده')),
+              subtitle: Text(
+                context.tr(
+                  'هتفضل داخل ٣٠ يوم حتى لو قفلت الصفحة. ما تختارهاش لو حد تاني بيستخدم الجهاز.',
+                ),
+                style: secondary,
+              ),
+            ),
           if (_message() case final message?) ...[
             const SizedBox(height: 10),
             Semantics(

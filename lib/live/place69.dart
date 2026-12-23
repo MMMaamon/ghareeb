@@ -971,66 +971,75 @@ class _PlaceState69 extends ConsumerState<_Place69> {
     List<dynamic>? counts,
     int total,
   ) {
-    final me = rows.where((r) => r['member'] == widget.viewer).firstOrNull;
+    final mine = rows.where((r) => r['member'] == widget.viewer).firstOrNull;
+    final tally = pollTally(
+      [
+        for (final index in options.indexed.map((e) => e.$1))
+          counts?[index] as int? ??
+              rows.where((r) => r['vote'] == index).length,
+      ],
+      total: total,
+      mine: mine?['vote'] as int?,
+    );
+    final number = MaterialLocalizations.of(context).formatDecimal;
+    final theme = Theme.of(context).textTheme;
+    final headline = switch (tally.standing) {
+      PollStanding.none => null,
+      PollStanding.first => context.tr('إنت أول واحد يختار كده'),
+      PollStanding.few => context.tr('معاك في نفس الاختيار: {0}', [
+        number(tally.others),
+      ]),
+      PollStanding.share => context.tr('{0}% اختاروا زيك', [
+        number(tally.share),
+      ]),
+    };
     return Paper(
       key: const ValueKey('place-poll69'),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            context.tr('اختيارات المشاركين'),
-            style: Theme.of(context).textTheme.titleMedium,
+          if (headline != null) ...[
+            Text(
+              headline,
+              key: const ValueKey('place-share80'),
+              style: theme.headlineSmall?.copyWith(
+                color: c.primary,
+                fontWeight: FontWeight.w800,
+                height: 1.4,
+              ),
+            ),
+            if (tally.minority)
+              Text(
+                context.tr('رأيك مختلف عن أغلب الناس، وده بيوضّح ناحية تانية.'),
+                style: TextStyle(color: c.onSurfaceVariant, height: 1.6),
+              ),
+            const SizedBox(height: 14),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.tr('اختيارات المشاركين'),
+                  style: theme.titleMedium,
+                ),
+              ),
+              if (total > 0)
+                Text(
+                  context.tr('عدد المشاركين: {0}', [number(total)]),
+                  style: TextStyle(color: c.onSurfaceVariant, fontSize: 13),
+                ),
+            ],
           ),
           for (final (index, option) in options.indexed)
-            Builder(
-              builder: (context) {
-                final count =
-                    counts?[index] as int? ??
-                    rows.where((r) => r['vote'] == index).length;
-                final selected = index == me?['vote'];
-                return Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          if (selected)
-                            Icon(
-                              Icons.check_circle_rounded,
-                              size: 16,
-                              color: c.primary,
-                            ),
-                          if (selected) const SizedBox(width: 5),
-                          Expanded(
-                            child: Text(
-                              option,
-                              style: TextStyle(
-                                fontWeight: selected
-                                    ? FontWeight.w700
-                                    : FontWeight.w400,
-                                color: selected ? c.primary : c.onSurface,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            rows.isEmpty ? '—' : '$count / $total',
-                            textDirection: TextDirection.ltr,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 5),
-                      LinearProgressIndicator(
-                        value: rows.isEmpty ? 0 : count / total,
-                        minHeight: 6,
-                        borderRadius: BorderRadius.circular(12),
-                        color: selected ? c.primary : c.secondary,
-                        backgroundColor: c.surfaceContainerHighest,
-                      ),
-                    ],
-                  ),
-                );
-              },
+            _pollRow(
+              option,
+              tally.percent
+                  ? context.tr('{0}%', [number(tally.shares[index])])
+                  : number(tally.counts[index]),
+              total == 0 ? 0 : tally.counts[index] / total,
+              index == mine?['vote'],
+              c,
             ),
           if (rows.any((r) => r['sample'] == true)) ...[
             const SizedBox(height: 12),
@@ -1043,6 +1052,66 @@ class _PlaceState69 extends ConsumerState<_Place69> {
       ),
     );
   }
+
+  Widget _pollRow(
+    String option,
+    String value,
+    double fraction,
+    bool selected,
+    ColorScheme c,
+  ) => MergeSemantics(
+    child: Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (selected) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Icon(
+                    Icons.check_circle_rounded,
+                    size: 17,
+                    color: c.primary,
+                    semanticLabel: context.tr('اختيارك'),
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Expanded(
+                child: Text(
+                  option,
+                  style: TextStyle(
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                    color: selected ? c.primary : c.onSurface,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                value,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: selected ? c.primary : c.onSurface,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ExcludeSemantics(
+            child: LinearProgressIndicator(
+              value: fraction,
+              minHeight: 10,
+              borderRadius: BorderRadius.circular(12),
+              color: selected ? c.primary : c.outline.withValues(alpha: .55),
+              backgroundColor: c.surfaceContainerHighest,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _words(String action, String reason, ColorScheme c) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,

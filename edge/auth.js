@@ -120,7 +120,9 @@ async function gaVerifier(secret,password) {
   return {salt,verifier};
 }
 
-async function gaIssue(db,now,row) {
+// A session ends after a week, or a month when the member asks this browser
+// to stay signed in. Sign-out, recovery and closure still end it at once.
+async function gaIssue(db,now,row,remember) {
   // Password verification happens outside the transaction. If a concurrent
   // reset won, the old verifier cannot mint a session after revocation.
   const token=gaRandom(32);
@@ -134,7 +136,7 @@ async function gaIssue(db,now,row) {
       AND EXISTS(SELECT 1 FROM g48_accounts WHERE id=? AND verifier=?)`).bind(row.id,row.id,row.verifier),
     db.prepare(`INSERT INTO g48_sessions(fingerprint,account_id,expires_at)
       SELECT ?,id,? FROM g48_accounts WHERE id=? AND verifier=? RETURNING account_id`)
-      .bind(digest,now+7*ghDay,row.id,row.verifier),
+      .bind(digest,now+(remember===true?30:7)*ghDay,row.id,row.verifier),
   ]);
   if (!results[3].results.length) ghFail('gh_login',401);
   return ghReply({ok:true,token,vault:{pub:row.pub,wrapped:row.wrapped}});
@@ -301,7 +303,7 @@ async function gaAccount(request,env) {
       VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING RETURNING id`)
       .bind(id,login,salt,verifier,gaRounds,now,vault.pub,vault.wrapped,vault.backup,vault.recovery).first();
     if (!created) ghFail('gh_taken',409);
-    return gaIssue(db,now,{id,verifier,pub:vault.pub,wrapped:vault.wrapped});
+    return gaIssue(db,now,{id,verifier,pub:vault.pub,wrapped:vault.wrapped},data.remember);
   }
   const upgrade=data.op==='upgrade';
   const credential=upgrade?data.previousPassword:data.password;
@@ -328,7 +330,7 @@ async function gaAccount(request,env) {
     return gaIssue(db,now,{id:row.id,verifier,pub:vault.pub,wrapped:vault.wrapped});
   }
   if (!row.pub || !row.wrapped || !row.recovery) ghFail('gh_login',401);
-  if (data.op==='login') return gaIssue(db,now,row);
+  if (data.op==='login') return gaIssue(db,now,row,data.remember);
   if (await gaSession(request,db)!==row.id) ghFail('gh_login',401);
   if (data.op==='closeEmpty') return gaClose(db,row.id,row.verifier);
   if (data.op==='closeAccount') return gaExit75(request,env,row,data);

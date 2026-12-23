@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../styles/script_fonts.dart';
 import 'language.dart';
 
 /// The edge returns only a supported language tag. No IP address, location
@@ -32,6 +33,7 @@ Future<AppLanguage> detectLanguage({
 AppLanguage automaticLanguage = AppLanguage.arabic;
 Future<void> prepareLanguage() async {
   final locales = PlatformDispatcher.instance.locales;
+  prepareScriptFonts(locales);
   automaticLanguage = kIsWeb
       ? await detectLanguage(origin: Uri.base, device: locales, get: http.get)
       : AppLanguage.fromDevice(locales);

@@ -57,10 +57,12 @@ import '../l10n/messages.dart';
 import '../navigation/back_shortcuts.dart';
 import '../navigation/page_actions.dart';
 import '../scenarios/catalog.dart';
+import '../scenarios/poll_tally.dart';
 import '../styles/brand.dart';
 import '../styles/ghareeb_theme.dart';
 import '../topics/topics.dart';
 import '../translation/text_panel.dart' show contentDirection;
+import 'keep_stub.dart' if (dart.library.js_interop) 'keep_web.dart';
 import 'nav_stub.dart' if (dart.library.js_interop) 'nav_web.dart';
 
 import 'vault_stub.dart' if (dart.library.js_interop) 'vault_web.dart';

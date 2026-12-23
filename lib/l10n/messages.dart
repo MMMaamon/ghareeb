@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../styles/script_fonts.dart';
 import 'catalog.dart';
 import 'language.dart';
 
@@ -34,6 +35,7 @@ class MessageDelegate extends LocalizationsDelegate<Messages> {
   }
 
   Future<Messages> loadCatalog(String code) async {
+    prepareScriptFonts([Locale(code)]);
     final text = await rootBundle.loadString(
       'assets/l10n/$code.json',
       cache: false,

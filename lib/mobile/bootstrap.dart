@@ -7,6 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../appeals/repository.dart';
 import '../ghareeb_app.dart';
+import '../live/keep_stub.dart'
+    if (dart.library.js_interop) '../live/keep_web.dart';
 import '../live/network.dart';
 import '../live/site_mode.dart';
 import '../community/state.dart';
@@ -48,6 +50,7 @@ Future<Widget> startMobile() async {
         kIsWeb &&
         isGhareebSite(Uri.base) &&
         Uri.base.queryParametersAll['demo']?.contains('1') != true) {
+      await restoreDevice();
       return ProviderScope(
         overrides: [localStoreProvider.overrideWithValue(store)],
         child: const LiveNetwork(),

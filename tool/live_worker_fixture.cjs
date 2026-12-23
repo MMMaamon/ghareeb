@@ -237,6 +237,7 @@ async function fixture(t) {
             if (login.invite75) payload.invite75=login.invite75;
           } else {
             payload.password = (await vaultOp('credential', login)).password;
+            if ('remember' in login) payload.remember = login.remember;
           }
           secrets.add(payload.password);
         }

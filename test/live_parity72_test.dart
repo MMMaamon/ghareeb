@@ -182,7 +182,8 @@ void main() {
       await t.tap(key('care-close'));
       await t.pumpAndSettle();
       expect(key('care-offer'), findsNothing);
-      expect(find.text('120 / 400'), findsOneWidget);
+      expect(find.textContaining('اختاروا زيك'), findsOneWidget);
+      expect(key('place-share80'), findsOneWidget);
       await _tap(t, 'place-more-answers');
       expect(api.queries.last['take'], '60');
       await _finish(t);

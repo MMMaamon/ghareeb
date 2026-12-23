@@ -136,3 +136,43 @@ test('A post about self-harm is published and only its author is offered help', 
   assert.ok(board.includes(post.id));
   assert.ok(!board.includes('"care"'));
 });
+
+test('An ordinary post reads its own thread, not the whole community', async t => {
+  const { member, db } = await fixture(t);
+  const writer = await member('writer'), peer = await member('peer');
+  const root = await peer.publish('إيه أكتر موقف علّمك تسمع للآخر؟');
+  const start = Date.now();
+  await db.prepare(`WITH RECURSIVE s(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM s WHERE n<400)
+    INSERT INTO g47_members(id,account_key,avatar,tag,created_at)
+    SELECT printf('00000000-0000-4000-8000-%012x',n),'seed/'||n,n%8,n,? FROM s`).bind(start-1e6).run();
+  await db.prepare(`WITH RECURSIVE s(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM s WHERE n<400)
+    INSERT INTO g72_items(kind,id,actor,scope,data,created_at,updated_at)
+    SELECT 'roundAnswer',printf('10000000-0000-4000-8000-%012x',n),printf('00000000-0000-4000-8000-%012x',n),
+      'friend',json_object('action','هسأله الأول','why','يمكن ما يقصدش','vote',n%4),?,? FROM s`).bind(start,start).run();
+  let rows = 0;
+  const { prepare } = db;
+  const counted = p => ({ bind: (...a) => counted(p.bind(...a)), first: c => p.first(c),
+    execute() { const r = p.execute(); rows += r.results.length; return r; },
+    async all() { return this.execute(); }, async run() { return this.execute(); } });
+  db.prepare = (...a) => counted(prepare(...a));
+  try {
+    for (const action of [
+      () => writer.publish('اتعلمت أسأل قبل ما أحكم على حد.', root),
+      () => writer.submit({ op:'save', post:root, enabled:true }),
+      () => writer.submit({ op:'impact', post:root, kind:'perspective' }),
+      () => writer.follow(peer),
+    ]) {
+      rows = 0;
+      await action();
+      assert.ok(rows < 40, String(rows));
+    }
+  } finally { db.prepare = prepare; }
+  // The shorter read still enforces the other person's choices.
+  const reply = { op:'publish', id:randomUUID(), kind:'reply', topic:'life', body:'ممكن توضّح أكتر؟', parent:root };
+  await peer.submit({ op:'safety67', choice:'limitedReplies', enabled:true });
+  assert.equal((await writer.submit(reply, 403)).error, 'gh_limited_reply');
+  await peer.submit({ op:'safety67', choice:'limitedReplies', enabled:false });
+  await peer.block(writer);
+  await writer.submit(reply, 404);
+  await writer.submit({ op:'follow', member:peer.id, enabled:true }, 404);
+});

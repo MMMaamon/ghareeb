@@ -3072,5 +3072,13 @@
   "كلامك وصل، وانت مهم": "We hear you, and you matter",
   "لو بتفكر تأذي نفسك، كلّم حد بتثق فيه دلوقتي وما تفضلش لوحدك. في مصر، خط الدعم النفسي ١٦٣٢٨ شغّال ٢٤ ساعة. لو فيه خطر قريب، اطلب الإسعاف ١٢٣. لو برّه مصر، اتصل بالطوارئ في بلدك.": "If you’re thinking about hurting yourself, contact someone you trust now and try not to stay alone. In Egypt, the 16328 psychological support line is open 24 hours a day. If there is immediate danger, call an ambulance on 123. Outside Egypt, call your local emergency number.",
   "محدش غيرك شايف الرسالة دي.": "Only you can see this message.",
-  "اعرض إجابات أكتر": "Show more answers"
+  "اعرض إجابات أكتر": "Show more answers",
+  "خلّيني داخل على الجهاز ده": "Keep me signed in on this device",
+  "هتفضل داخل ٣٠ يوم حتى لو قفلت الصفحة. ما تختارهاش لو حد تاني بيستخدم الجهاز.": "You’ll stay signed in for 30 days, even after closing the page. Leave this off if someone else uses the device.",
+  "إنت أول واحد يختار كده": "You’re the first to choose this",
+  "معاك في نفس الاختيار: {0}": "Others who chose the same: {0}",
+  "{0}% اختاروا زيك": "{0}% chose the same as you",
+  "رأيك مختلف عن أغلب الناس، وده بيوضّح ناحية تانية.": "You see it differently from most people, and that shows another side.",
+  "عدد المشاركين: {0}": "Participants: {0}",
+  "{0}%": "{0}%"
 }

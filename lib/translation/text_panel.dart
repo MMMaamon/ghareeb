@@ -4,9 +4,13 @@ import 'package:flutter/services.dart';
 import '../l10n/language.dart';
 import '../l10n/messages.dart';
 import '../styles/brand.dart';
+import '../styles/script_fonts.dart';
 
-/// Direction of a post is independent of the language of the app.
+/// Direction of a post is independent of the language of the app. Every
+/// contributed text passes here before it is shown, so also request a font
+/// for its script.
 TextDirection contentDirection(String text, AppLanguage? language) {
+  ensureScriptFonts(text);
   if (language != null) {
     return language == AppLanguage.arabic
         ? TextDirection.rtl

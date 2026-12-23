@@ -209,6 +209,10 @@ function pushSocial73(env,c,p,published){
   if(!relevant)return;
   return background73(env,async()=>{
     const recipients=new Set(c.notify);
+    // Read the whole community at most once, and only when somebody in this
+    // conversation has a subscribed device.
+    let complete;
+    const community=()=>complete??=c.partial?context72(env,{id:me},c.now):Promise.resolve(c);
     let identity='',category='activity',quiet='',eligible=async()=>true;
     if(p.op==='follow'){
       const row=await db.prepare('SELECT id FROM g47_follows WHERE actor=? AND target=? AND created_at=?')
@@ -240,14 +244,15 @@ function pushSocial73(env,c,p,published){
       eligible=async id=>{
         const member=await db.prepare('SELECT id,avatar,tag,created_at,seen_at FROM g47_members WHERE id=?').bind(id).first();
         if(!member)return false;
-        const read={...c,me:id,visible:other=>c.members.has(other)&&!c.blocked(id,other),
+        const all=await community();
+        const read={...all,me:id,visible:other=>all.members.has(other)&&!all.blocked(id,other),
           feed:await ghSnapshot(db,member,new URLSearchParams({post:published}))};
         extraView72(read);
         const hit=read.feed.activity.find(a=>a.post===published&&a.actor===me);
         if(!hit)return false;
         if(hit.kind==='branch71'&&read.feed.watch71[hit.branch]?.muted)return false;
         const watch=hit.kind==='watch'||hit.kind==='branch71';
-        return !privacy72(c,id)[watch?'quietWatch':'quietReplies'];
+        return !privacy72(all,id)[watch?'quietWatch':'quietReplies'];
       };
     }else if(p.op==='inviteOpinion'){
       const invitation=c.rows.find(r=>r.kind==='extraInvite'&&r.actor===me&&r.target===p.member&&r.scope===p.post&&
@@ -288,6 +293,9 @@ function pushSocial73(env,c,p,published){
     }
     if(!identity)return;
     await fanout73(env,me,recipients,category,p.op+'/'+identity,
-      async id=>c.visible(id)&&(!quiet||!privacy72(c,id)[quiet])&&await eligible(id));
+      async id=>{
+        const all=await community();
+        return all.visible(id)&&(!quiet||!privacy72(all,id)[quiet])&&await eligible(id);
+      });
   });
 }

@@ -63,7 +63,7 @@ class _Scenario {
   });
 }
 
-Future<void> _press(WidgetTester t, String id) async {
+Future<void> _reveal(WidgetTester t, String id) async {
   final target = key(id);
   if (target.evaluate().isEmpty) {
     final scrolls = find.byWidgetPredicate(
@@ -78,6 +78,11 @@ Future<void> _press(WidgetTester t, String id) async {
     await t.pumpAndSettle();
   }
   expect(target, findsOneWidget, reason: id);
+}
+
+Future<void> _press(WidgetTester t, String id) async {
+  await _reveal(t, id);
+  final target = key(id);
   if (target.hitTestable().evaluate().isEmpty) {
     await Scrollable.ensureVisible(t.element(target), alignment: .45);
     await t.pumpAndSettle();
@@ -219,7 +224,8 @@ void main() {
         expect(key('pinned69-${x.different}'), findsOneWidget);
         await saveReview(t, 'local-pinned69-$variant');
         await _press(t, 'by-time69');
-        expect(key('live-thread-entry-${x.first}'), findsOneWidget);
+        // Large text on a small phone leaves this row below the pinned one.
+        await _reveal(t, 'live-thread-entry-${x.first}');
         await _press(t, 'pin69-${x.first}');
         await _press(t, 'live-confirm');
         expect(x.w.snapshot()['post69'], {x.root: x.first});
