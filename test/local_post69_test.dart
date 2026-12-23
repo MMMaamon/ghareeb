@@ -226,17 +226,21 @@ void main() {
         await _press(t, 'by-time69');
         // Large text on a small phone leaves this row below the pinned one.
         await _reveal(t, 'live-thread-entry-${x.first}');
-        await _press(t, 'pin69-${x.first}');
+        await _press(t, 'live-menu-${x.first}');
+        await _press(t, 'pin-menu69-${x.first}');
         await _press(t, 'live-confirm');
         expect(x.w.snapshot()['post69'], {x.root: x.first});
         await _press(t, 'pin69-${x.first}');
         expect(x.w.post69, isEmpty);
-        await _press(t, 'pin69-${x.first}');
+        await _press(t, 'live-menu-${x.first}');
+        await _press(t, 'pin-menu69-${x.first}');
         await _press(t, 'live-confirm');
         expect(x.w.snapshot()['post69'], {x.root: x.first});
         await _press(t, 'live-thread-back');
         await _press(t, 'live-open-${x.root}');
-        await _press(t, 'mention69-${x.root}');
+        await _press(t, 'live-menu-${x.root}');
+        await _press(t, 'ways81-${x.root}');
+        await _press(t, 'mention-menu69-${x.root}');
         expect(key('opinion-recipient-${x.peer}'), findsOneWidget);
         expect(find.text('شارك في النقاش ده'), findsNothing);
         expect(key('opinion-recipient-${x.third}'), findsNothing);

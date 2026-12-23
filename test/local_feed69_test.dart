@@ -90,13 +90,11 @@ void main() {
         final board = _scope(t).read(liveProvider).board!;
         expect(find.text(placeRounds69['friend']!.prompt), findsOneWidget);
         expect(key('place-home69'), findsOneWidget);
-        expect(key('welcome-home69'), findsOneWidget);
-        for (final id in [
-          'live-all',
-          'live-following',
-          'feed-discover69',
-          'feed-waiting69',
-        ]) {
+        // Exploring has its own place in the navigation bar, and the box for
+        // writing stays a single action.
+        expect(key('welcome-home69'), findsNothing);
+        expect(key('feed-discover69'), findsNothing);
+        for (final id in ['live-all', 'live-following', 'feed-waiting69']) {
           expect(key(id), findsOneWidget);
         }
         expect(find.textContaining('هوصّله وفي طريق الرجوع'), findsNothing);
@@ -120,7 +118,19 @@ void main() {
         expect(key('circle-filter-all'), findsOneWidget);
         await _open(t, 'live-all');
         expect(key('place-home69'), findsOneWidget);
-        await _open(t, 'feed-discover69');
+        await _open(t, 'nav-discover67');
+        if (key('discover67-daily').evaluate().isEmpty) {
+          await t.scrollUntilVisible(
+            key('discover67-daily'),
+            200,
+            scrollable: find
+                .descendant(
+                  of: find.byKey(const PageStorageKey('discover67')),
+                  matching: find.byType(Scrollable),
+                )
+                .first,
+          );
+        }
         expect(key('discover67-daily'), findsOneWidget);
         await _finish(t);
       },

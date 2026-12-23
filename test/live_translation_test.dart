@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghareeb/community/state.dart' show localStoreProvider;
+import 'package:ghareeb/l10n/detection.dart';
+import 'package:ghareeb/l10n/language.dart';
+import 'package:ghareeb/l10n/messages.dart';
 import 'package:ghareeb/live/network.dart';
 import 'package:ghareeb/local/example_readings.dart';
 import 'package:ghareeb/local/world.dart';
@@ -171,6 +174,14 @@ void main() {
       t.view.physicalSize = const Size(390, 844);
       addTearDown(t.view.resetPhysicalSize);
       addTearDown(t.view.resetDevicePixelRatio);
+      // An Arabic reader needs no translation of Arabic words. This one
+      // uses the app in English.
+      final before = automaticLanguage;
+      automaticLanguage = AppLanguage.english;
+      addTearDown(() => automaticLanguage = before);
+      await t.runAsync(
+        () => const MessageDelegate().load(AppLanguage.english.locale),
+      );
       final w = LocalWorld.seeded();
       SharedPreferences.setMockInitialValues({});
       await t.pumpWidget(
