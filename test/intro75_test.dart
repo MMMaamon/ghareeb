@@ -126,7 +126,14 @@ void main() {
     (t) async {
       final api = _Server();
       await _launch(t, api, const Size(390, 844), 1);
+      // The invitation goes straight to a question. Topics stay in Explore.
       await _tap(t, 'intro75-start');
+      expect(key('place-choice69-0'), findsOneWidget);
+      expect(api.writes, isEmpty);
+      await _back(t);
+      await _tap(t, 'nav-discover67');
+      await _tap(t, 'discover69-welcome');
+      await _tap(t, 'welcome69-next');
       expect(key('welcome69-topic-work'), findsOneWidget);
       await _tap(t, 'welcome69-topic-work');
       await _tap(t, 'welcome69-next');
@@ -136,6 +143,9 @@ void main() {
       }
       await _tap(t, 'welcome69-round-friend');
       await _tap(t, 'place-choice69-0');
+      await _tap(t, 'place-vote81');
+      expect(key('place-poll69'), findsOneWidget);
+      await _tap(t, 'place-write81');
       await t.enterText(
         key('place-action69'),
         'هوصّله وأقعد معاه بعد ما يخلص.',
@@ -146,7 +156,7 @@ void main() {
       );
       await t.pumpAndSettle();
       await _tap(t, 'place-preview69');
-      expect(api.writes.map((w) => w['op']), ['daily67']);
+      expect(api.writes.map((w) => w['task']), ['topic', 'vote']);
       await _tap(t, 'place-send69');
       expect(key('place-poll69'), findsOneWidget);
       await _back(t);
@@ -154,11 +164,11 @@ void main() {
       expect(key('intro75-compare-work'), findsNothing);
       await _tap(t, 'intro75-compare-friend');
       expect(key('perspectives71'), findsOneWidget);
-      expect(api.writes.map((w) => w['op']), ['daily67', 'place69']);
+      expect(api.writes.map((w) => w['task']), ['topic', 'vote', 'answer']);
       await _back(t);
       await _tap(t, 'welcome69-finish');
-      await _tap(t, 'intro75-start');
-      expect(key('intro75-compare-friend'), findsOneWidget);
+      await _tap(t, 'live-tab-0');
+      expect(find.text('جاوبت على ١ من ٣'), findsOneWidget);
       await _finish(t);
     },
   );

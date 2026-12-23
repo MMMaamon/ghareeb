@@ -154,6 +154,11 @@ void main() {
       await _tap(t, 'place-home69');
       expect(key('place-poll69'), findsNothing);
       await _tap(t, 'place-choice69-0');
+      expect(api.writes.any((e) => e['op'] == 'place69'), isFalse);
+      await _tap(t, 'place-vote81');
+      expect(api.writes.last['task'], 'vote');
+      expect(key('place-poll69'), findsOneWidget);
+      await _tap(t, 'place-write81');
       await t.enterText(
         key('place-action69'),
         'هوصّله وأقعد معاه بعد ما يخلص.',
@@ -164,8 +169,7 @@ void main() {
       );
       await t.pumpAndSettle();
       await _tap(t, 'place-preview69');
-      expect(api.writes.any((e) => e['op'] == 'place69'), isFalse);
-      expect(key('place-poll69'), findsNothing);
+      expect(api.writes.last['task'], 'vote');
       api.care = true;
       api.totals = {
         for (final id in placeRounds69.keys)

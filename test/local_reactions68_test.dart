@@ -13,7 +13,7 @@ import 'review_helpers.dart';
 import 'widget_helpers.dart' show key;
 
 LiveState _read(WidgetTester t) => ProviderScope.containerOf(
-  t.element(key('live-home')),
+  t.element(find.byKey(const ValueKey('live-home'), skipOffstage: false)),
   listen: false,
 ).read(liveProvider);
 
@@ -162,6 +162,7 @@ void main() {
       final reply = board.replies[root.id]!.firstWhere(
         (r) => r.authorId != world.viewer,
       );
+      await _press(t, 'live-open-${root.id}');
       final trigger = 'live-impact-${reply.id}';
       await _press(t, trigger, hold: true);
       expect(find.text('تفاعل خاص على الردّ'), findsOneWidget);
@@ -174,6 +175,7 @@ void main() {
         board.myImpacts['post:${root.id}'],
       );
       await _press(t, trigger);
+      await _press(t, 'react-more81-${reply.id}');
       expect(key('reply-cue-empathize-${reply.id}'), findsOneWidget);
       expect(key('quick-impact-source'), findsNothing);
       await _press(t, 'live-effect-close');
@@ -207,10 +209,7 @@ void main() {
       final world = await _mount(t, const Size(1280, 900), 1, false);
       final post = _read(t).board!.threads.first;
       final trigger = key('live-impact-${post.id}');
-      final content = find.descendant(
-        of: trigger,
-        matching: find.byType(AnimatedSwitcher),
-      );
+      final content = find.descendant(of: trigger, matching: find.byType(Icon));
       final button = Focus.of(t.element(content.first));
       button.requestFocus();
       await t.pumpAndSettle();

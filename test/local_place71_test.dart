@@ -289,12 +289,20 @@ void main() {
         expect(_rows(w), isEmpty);
         await _tap(t, 'place-choice69-0');
         expect(key('place-detail71'), findsNothing);
+        // One choice opens the results. Nobody can tell who made it.
+        await _tap(t, 'place-vote81');
+        expect(key('place-poll69'), findsOneWidget);
+        expect(_rows(w).any((r) => r['member'] == w.viewer), isFalse);
+        expect(
+          find.byKey(ValueKey("place-reply69-${_rows(w).first['id']}")),
+          findsNothing,
+        );
+        await _tap(t, 'place-write81');
         await t.enterText(key('place-action69'), _what);
         await t.enterText(key('place-why69'), _why);
         await t.pumpAndSettle();
         await _tap(t, 'place-preview69');
-        expect(_rows(w), isEmpty);
-        expect(key('place-poll69'), findsNothing);
+        expect(_rows(w).any((r) => r['member'] == w.viewer), isFalse);
         await _tap(t, 'place-edit69');
         expect(
           t.widget<TextField>(key('place-action69')).controller!.text,

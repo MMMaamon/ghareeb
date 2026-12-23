@@ -158,6 +158,17 @@ void main() {
       });
       await _mount(t, w, size, scale: scale, dark: dark);
       await _tap(t, 'live-tab-4');
+      await t.scrollUntilVisible(
+        key('account-friends67'),
+        120,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const PageStorageKey('live-account')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await t.pumpAndSettle();
       await _tap(t, 'account-friends67');
       expect(key('ties-close-$b'), findsOneWidget);
       await saveReview(t, 'local-friends67-$variant');

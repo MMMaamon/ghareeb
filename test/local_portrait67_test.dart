@@ -63,10 +63,7 @@ void main() {
         expect(direct['reply_to'], id);
         // With large text the first conversation is outside the lazy
         // viewport. Scroll the feed until its shortcuts have been built.
-        if (key('opinion-home').evaluate().isEmpty) {
-          await t.drag(find.byType(Scaffold).last, const Offset(0, -220));
-          await t.pumpAndSettle();
-        }
+        await _tap(t, 'nav-discover67');
         await _tap(t, 'opinion-home');
         await _tap(t, 'opinion-open-$id');
         await _tap(t, 'opinion-profile-$id');

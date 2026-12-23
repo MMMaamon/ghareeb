@@ -37,6 +37,7 @@ void _heardJourney() {
             board.entries[e.replyTo]!.authorId == w.viewer &&
             !complete.values.any((a) => a.replyTo == e.id),
       );
+      await _press(t, 'nav-discover67');
       await _press(t, 'heard-home');
       await saveReview(t, 'local-heard-hub-$variant');
       final open = find.byWidgetPredicate((widget) {
@@ -125,7 +126,9 @@ void _heardJourney() {
       final before = w.posts.length;
       await _switchTo(t, post.authorId);
       final impacts = Map.of(_session(t).board!.myImpacts);
+      await _press(t, 'live-open-${post.id}');
       await _press(t, 'live-impact-${peer.id}');
+      await _press(t, 'react-more81-${peer.id}');
       await _press(t, 'heard-react-${peer.id}');
       const first = 'وجعتني شوية حتة الإلحاح. كنت خايف أكون كسفته لما قمت.';
       const second = 'كنت محتاج حد يسألني إيه اللي خلّاني أرجع أقعد.';
@@ -137,6 +140,7 @@ void _heardJourney() {
       await t.tap(key('heard-publish'));
       await t.pumpAndSettle();
       expect(w.posts, hasLength(before + 1));
+      await _press(t, 'live-thread-back');
       final state = _session(t).board!;
       final note = state.entries.values.singleWhere(
         (e) => e.body == '$first\n\n$second',
@@ -181,6 +185,7 @@ void _heardJourney() {
         (a) => a['kind'] == 'reply' && a['post'] == again.id,
       );
       expect(notification['actor'], peer.authorId);
+      await _press(t, 'nav-discover67');
       await _press(t, 'heard-home');
       await _press(t, 'heard-tab-mine');
       expect(t.widget<ChoiceChip>(key('heard-tab-mine')).selected, isTrue);
@@ -226,6 +231,7 @@ void _heardJourney() {
       await _press(t, 'live-tab-2');
       await _press(t, 'live-event-${event["id"]}');
       await _press(t, 'live-impact-$peer');
+      await _press(t, 'react-more81-$peer');
       await _press(t, 'heard-react-$peer');
       const first = 'سؤالك خلّاني أفتكر إن المساعدة ممكن تبقى تقيلة.';
       const second = 'يفرق معايا إنّي أسمع منه هو كان محتاج إيه.';
@@ -266,6 +272,7 @@ void _heardJourney() {
             board.entries[e.replyTo]!.authorId == actor,
       );
       final peer = board.entries[note.replyTo]!;
+      await _press(t, 'nav-discover67');
       await _press(t, 'heard-home');
       await _press(t, 'heard-tab-waiting');
       await _press(t, 'heard-open-${peer.id}');

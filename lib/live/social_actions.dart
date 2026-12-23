@@ -174,58 +174,63 @@ class _MemberBar extends ConsumerWidget {
     if (member == null) return const SizedBox.shrink();
     final conceal = hidden && memberId != s.me?.id;
     final c = Theme.of(context).colorScheme;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: ValueKey('live-person-$memberId'),
-        onTap: () => _profile(
-          context,
-          memberId,
-          revealed: !conceal,
-          fromEntry: fromEntry,
-        ),
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            children: [
-              if (conceal)
-                const SizedBox(
-                  width: 55,
-                  height: 45,
-                  child: CharacterScene.invite(),
-                )
-              else
-                PersonaAvatar(index: member.avatar, size: 43),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      conceal
-                          ? maskedLabel ?? context.tr('اعرفه من مواقفه')
-                          : member.name,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: c.primary,
-                        height: 1.5,
-                      ),
-                    ),
-                    if (time case final t?)
+    // Keep the speaker apart from the words below for a screen reader.
+    return Semantics(
+      container: true,
+      button: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: ValueKey('live-person-$memberId'),
+          onTap: () => _profile(
+            context,
+            memberId,
+            revealed: !conceal,
+            fromEntry: fromEntry,
+          ),
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                if (conceal)
+                  const SizedBox(
+                    width: 55,
+                    height: 45,
+                    child: CharacterScene.invite(),
+                  )
+                else
+                  PersonaAvatar(index: member.avatar, size: 43),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        _age(context, t),
+                        conceal
+                            ? maskedLabel ?? context.tr('اعرفه من مواقفه')
+                            : member.name,
                         style: TextStyle(
-                          fontSize: 13,
-                          height: 1.45,
-                          color: c.onSurfaceVariant,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: c.primary,
+                          height: 1.5,
                         ),
                       ),
-                  ],
+                      if (time case final t?)
+                        Text(
+                          _age(context, t),
+                          style: TextStyle(
+                            fontSize: 13,
+                            height: 1.45,
+                            color: c.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1674,6 +1679,10 @@ class _EntryActions extends ConsumerWidget {
               viewer: viewer,
               selected: effect,
               close: slots.react,
+              more: () {
+                slots.react?.call();
+                impact();
+              },
               onWrite:
                   effect != null &&
                       _canWriteEffect(board, e) &&

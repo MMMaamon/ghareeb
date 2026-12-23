@@ -340,6 +340,19 @@ class _PlaceState69 extends ConsumerState<_Place69> {
       children: [
         _prompt(read, promptText, host: host, author: author),
         if (read) ...[
+          const SizedBox(height: 12),
+          _poll(rows, c, options, totals?['counts'] as List?, answers, ballots),
+          if (quiet != null) ...[
+            const SizedBox(height: 12),
+            if (writing)
+              _writer(c, options, custom != null, fixed: quiet)
+            else
+              _sayWhy81(c),
+            if (!writing && next != null) ...[
+              const SizedBox(height: 12),
+              _another81(next),
+            ],
+          ],
           if (detail != null) ...[
             const SizedBox(height: 12),
             _Detail71(
@@ -351,15 +364,6 @@ class _PlaceState69 extends ConsumerState<_Place69> {
                   ? () => _decide71(own)
                   : null,
             ),
-          ],
-          const SizedBox(height: 12),
-          _poll(rows, c, options, totals?['counts'] as List?, answers, ballots),
-          if (quiet != null) ...[
-            const SizedBox(height: 12),
-            if (writing)
-              _writer(c, options, custom != null, fixed: quiet)
-            else
-              _sayWhy81(c),
           ],
           if (custom != null) ...[
             const SizedBox(height: 12),
@@ -411,12 +415,7 @@ class _PlaceState69 extends ConsumerState<_Place69> {
                 ),
                 const SizedBox(height: 12),
               ],
-              if (next != null)
-                FilledButton(
-                  key: const ValueKey('place-next69'),
-                  onPressed: sending ? null : () => _select(next),
-                  child: Text(context.tr('موقف تاني')),
-                ),
+              if (next != null && (quiet == null || writing)) _another81(next),
             ],
           )
         : _ask81(c, options);
@@ -975,6 +974,12 @@ class _PlaceState69 extends ConsumerState<_Place69> {
         ),
       ],
     ),
+  );
+
+  Widget _another81(String next) => FilledButton(
+    key: const ValueKey('place-next69'),
+    onPressed: sending ? null : () => _select(next),
+    child: Text(context.tr('موقف تاني')),
   );
 
   Widget _sayWhy81(ColorScheme c) => Paper(

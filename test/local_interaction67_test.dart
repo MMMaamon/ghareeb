@@ -104,6 +104,7 @@ void main() {
       final count = w.posts.length;
       final id = _read(t).board!.threads.first.id;
       await _press(t, 'live-impact-$id');
+      await _press(t, 'react-more81-$id');
       for (final cue in [
         'empathize',
         'respect',
@@ -143,6 +144,7 @@ void main() {
       final root = _read(t).board!.threads.first;
       final count = w.posts.length;
       await _press(t, 'live-impact-${root.id}');
+      await _press(t, 'react-more81-${root.id}');
       await _press(t, 'reply-cue-apologize-${root.id}');
       expect(key('writing-cue'), findsOneWidget);
       final body = key('live-body');

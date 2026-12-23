@@ -151,7 +151,9 @@ class _Session {
     expect(key('live-backup-value'), findsNothing);
     expect(t.widget<FilledButton>(key('live-code-done')).onPressed, isNull);
     await press('live-reveal-code');
-    expect(t.widget<SelectableText>(key('live-backup-value')).data, expected);
+    // Whole groups on each line; the copied value keeps its own form.
+    final shown = t.widget<SelectableText>(key('live-backup-value')).data!;
+    expect(shown.replaceAll('\n', '-'), expected);
     await press('live-code-saved');
     await press('live-code-done');
     expect(key('live-backup-value'), findsNothing);

@@ -76,7 +76,7 @@ class _ReactTrigger81 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
-    final label = selected?.label ?? context.tr('تفاعل');
+    final chosen = selected;
     return CallbackShortcuts(
       bindings: {
         if (onLongPress != null)
@@ -108,12 +108,26 @@ class _ReactTrigger81 extends StatelessWidget {
                   height: 26,
                   child: _ImpactPose(selected!, size: 26),
                 ),
-          label: Text(label),
+          // The short form keeps one row on a phone. Screen readers and the
+          // open list always use the full wording.
+          label: chosen == null
+              ? Text(context.tr('تفاعل'))
+              : Text(
+                  _shortImpact81(context, chosen),
+                  semanticsLabel: chosen.label,
+                ),
         ),
       ),
     );
   }
 }
+
+String _shortImpact81(BuildContext context, ImpactKind kind) => switch (kind) {
+  ImpactKind.understood => context.tr('فاهمني'),
+  ImpactKind.perspective => context.tr('غيّرت رأيي'),
+  ImpactKind.support => context.tr('سندتني'),
+  _ => kind.label,
+};
 
 /// Offer a translation only when the words could be in another language. A
 /// script used by one interface language settles that without a request.

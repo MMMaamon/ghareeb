@@ -350,6 +350,7 @@ class _Discover67State extends ConsumerState<_Discover67> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     title(context.tr('حوارات')),
+                    _CircleHome(hidden: widget.hidden),
                     _OpinionHome(hidden: widget.hidden),
                   ],
                 ),

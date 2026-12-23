@@ -130,6 +130,7 @@ void _groundJourney() {
       final actor = w.viewer;
       final post = _session(t).board!.threads.first;
       await _press(t, 'live-impact-${post.id}');
+      await _press(t, 'react-more81-${post.id}');
       await _press(t, 'ground-react-${post.id}');
       const common = 'من حقه يختار يقعد ولا لأ، وعجبني إنك سبت له الاختيار.';
       const action =
@@ -181,6 +182,7 @@ void _groundJourney() {
       await _press(t, 'live-select-recent');
       await _visible(t, 'recent-reply-${reply.id}');
       await _press(t, 'live-menu-${reply.id}');
+      await _press(t, 'ways81-${reply.id}');
       await _press(t, 'ground-write-${reply.id}');
       const common = 'مبسوط إنك رجعت فكّرت في فكرة الإلحاح.';
       const action = 'هسأله الأول لو محتاج حاجة تانية تساعده في الطريق.';

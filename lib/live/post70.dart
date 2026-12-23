@@ -6,13 +6,14 @@ class _Reactions70 extends ConsumerWidget {
   const _Reactions70({
     required this.entry,
     required this.close,
+    required this.more,
     required this.onWrite,
     required this.selected,
     required this.viewer,
   });
 
   final Entry entry;
-  final VoidCallback? close;
+  final VoidCallback? close, more;
   final VoidCallback? onWrite;
   final ImpactKind? selected;
   final String viewer;
@@ -46,8 +47,8 @@ class _Reactions70 extends ConsumerWidget {
       {'post': entry.id, 'kind': clear ? null : kind.name},
       success: clear ? context.tr('اتشال تفاعلك.') : context.tr('تفاعلك وصل.'),
     );
-    // A new choice keeps its optional next step in view. Undoing one doesn't.
-    if (done && clear && context.mounted) close?.call();
+    // The button already shows the choice. Open it again for the next step.
+    if (done && context.mounted) close?.call();
   }
 
   @override
@@ -76,9 +77,13 @@ class _Reactions70 extends ConsumerWidget {
                 ),
               ),
             ),
+            TextButton(
+              key: ValueKey('react-more81-${entry.id}'),
+              onPressed: ready ? more : null,
+              child: Text(context.tr('عرض المزيد')),
+            ),
           ],
         ),
-        const SizedBox(height: 6),
         _ExpressionRow79(
           entry: entry.id,
           selected: selected,

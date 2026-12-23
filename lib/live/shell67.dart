@@ -275,29 +275,33 @@ class _Shell67 extends ConsumerWidget {
                         child: ListView(
                           padding: const EdgeInsets.fromLTRB(12, 17, 12, 18),
                           children: [
-                            Paper(
-                              padding: const EdgeInsets.all(13),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Text(
-                                    context.tr('اكتشف'),
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.titleMedium,
-                                  ),
-                                  const SizedBox(height: 7),
-                                  _CircleHome(hidden: hidden),
-                                  if (page != 5)
+                            // Explore itself holds the same links.
+                            if (page != 5) ...[
+                              Paper(
+                                padding: const EdgeInsets.all(13),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      context.tr('اكتشف'),
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleMedium,
+                                    ),
+                                    const SizedBox(height: 7),
+                                    _CircleHome(hidden: hidden),
                                     _RoleLink68(hidden: hidden, rail: true),
-                                  Align(
-                                    alignment: AlignmentDirectional.centerStart,
-                                    child: _OpinionHome(hidden: hidden),
-                                  ),
-                                ],
+                                    Align(
+                                      alignment:
+                                          AlignmentDirectional.centerStart,
+                                      child: _OpinionHome(hidden: hidden),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 14),
+                              const SizedBox(height: 14),
+                            ],
                             _ImpactPanel(board: s.board!),
                             if (page == 0 || page == 2)
                               _Continue68(hidden: hidden),

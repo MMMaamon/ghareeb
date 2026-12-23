@@ -863,7 +863,11 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             ),
           if (beforeFirst) ...[
             const SizedBox(height: 10),
-            if (cold) _DailyRound75(s) else _PlaceFeature70(s),
+            // The introduction already opens the same questions.
+            if (cold)
+              _DailyRound75(s)
+            else if (!introduction)
+              _PlaceFeature70(s),
           ],
           if (daily && !enhanced) ...[
             const SizedBox(height: 12),
@@ -1580,48 +1584,42 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
               (a['post'] == null || board.entries.containsKey(a['post'])),
         )
         .toList();
+    bool fits(_ActivityScope scope, Json a) => switch (scope) {
+      _ActivityScope.all => true,
+      _ActivityScope.place => enhanced && _isPlaceEvent70(a),
+      _ActivityScope.opinion => enhanced && a['kind'] == 'opinion',
+      _ActivityScope.heard =>
+        (a['kind'] == 'reply' || a['kind'] == 'watch') &&
+            board.entries[a['post']]?.heard != null &&
+            _heardIndex(board).byTurn.containsKey(a['post']),
+      _ActivityScope.care =>
+        (a['kind'] == 'reply' || a['kind'] == 'watch') &&
+            _careIndex(board).contains(a['post'] as String?),
+      _ActivityScope.reply =>
+        a['kind'] == 'reply' ||
+            a['kind'] == 'watch' ||
+            a['kind'] == 'branch71' ||
+            (enhanced && _isPlaceEvent70(a) && a['kind'] != 'placeReturn'),
+      _ActivityScope.effects =>
+        (a['kind'] == 'reply' || a['kind'] == 'watch') &&
+            _effectIndex(board).byReply.containsKey(a['post']),
+      _ActivityScope.understanding =>
+        (a['kind'] == 'reply' || a['kind'] == 'watch') &&
+            understanding.contains(a['post'] as String?),
+      _ActivityScope.moves =>
+        (a['kind'] == 'reply' || a['kind'] == 'watch') &&
+            board.entries[a['post']]?.move != null,
+      _ActivityScope.practice =>
+        a['kind'] == 'quote' && board.entries[a['post']]?.practice != null,
+      _ActivityScope.update =>
+        a['kind'] == 'update' || (enhanced && a['kind'] == 'placeReturn'),
+      _ActivityScope.quote =>
+        a['kind'] == 'quote' && board.entries[a['post']]?.practice == null,
+      _ActivityScope.impact => a['kind'] == 'impact' || a['kind'] == 'thanks',
+      _ActivityScope.follow => a['kind'] == 'follow',
+    };
     final events = allEvents
-        .where(
-          (a) => switch (_activityScope) {
-            _ActivityScope.all => true,
-            _ActivityScope.place => enhanced && _isPlaceEvent70(a),
-            _ActivityScope.opinion => enhanced && a['kind'] == 'opinion',
-            _ActivityScope.heard =>
-              (a['kind'] == 'reply' || a['kind'] == 'watch') &&
-                  board.entries[a['post']]?.heard != null &&
-                  _heardIndex(board).byTurn.containsKey(a['post']),
-            _ActivityScope.care =>
-              (a['kind'] == 'reply' || a['kind'] == 'watch') &&
-                  _careIndex(board).contains(a['post'] as String?),
-            _ActivityScope.reply =>
-              a['kind'] == 'reply' ||
-                  a['kind'] == 'watch' ||
-                  a['kind'] == 'branch71' ||
-                  (enhanced &&
-                      _isPlaceEvent70(a) &&
-                      a['kind'] != 'placeReturn'),
-            _ActivityScope.effects =>
-              (a['kind'] == 'reply' || a['kind'] == 'watch') &&
-                  _effectIndex(board).byReply.containsKey(a['post']),
-            _ActivityScope.understanding =>
-              (a['kind'] == 'reply' || a['kind'] == 'watch') &&
-                  understanding.contains(a['post'] as String?),
-            _ActivityScope.moves =>
-              (a['kind'] == 'reply' || a['kind'] == 'watch') &&
-                  board.entries[a['post']]?.move != null,
-            _ActivityScope.practice =>
-              a['kind'] == 'quote' &&
-                  board.entries[a['post']]?.practice != null,
-            _ActivityScope.update =>
-              a['kind'] == 'update' || (enhanced && a['kind'] == 'placeReturn'),
-            _ActivityScope.quote =>
-              a['kind'] == 'quote' &&
-                  board.entries[a['post']]?.practice == null,
-            _ActivityScope.impact =>
-              a['kind'] == 'impact' || a['kind'] == 'thanks',
-            _ActivityScope.follow => a['kind'] == 'follow',
-          },
-        )
+        .where((a) => fits(_activityScope, a))
         .toList(growable: false);
     final c = Theme.of(context).colorScheme;
     return RefreshIndicator(
@@ -1677,9 +1675,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                         for (final (scope, label) in [
                           (_ActivityScope.all, context.tr('الكل')),
                           (_ActivityScope.reply, context.tr('الردود')),
-                          if (enhanced &&
-                              (_activityScope == _ActivityScope.place ||
-                                  allEvents.any(_isPlaceEvent70)))
+                          if (enhanced)
                             (_ActivityScope.place, context.tr('لو كنت مكاني')),
                           if (enhanced)
                             (_ActivityScope.heard, context.tr('من ردّ لردّ')),
@@ -1702,21 +1698,26 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                           (_ActivityScope.impact, context.tr('التقدير')),
                           (_ActivityScope.follow, context.tr('المتابعات')),
                         ])
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(end: 8),
-                            child: ChoiceChip(
-                              key: ValueKey('live-activity-${scope.name}'),
-                              label: scope == _activityScope
-                                  ? _SelectedScopeLabel(label)
-                                  : Text(label),
-                              selected: scope == _activityScope,
-                              onSelected: (v) => setState(
-                                () => _activityScope = v
-                                    ? scope
-                                    : _ActivityScope.all,
+                          // A kind of update appears once there is one to read.
+                          if (!enhanced ||
+                              scope == _activityScope ||
+                              scope == _ActivityScope.all ||
+                              allEvents.any((a) => fits(scope, a)))
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(end: 8),
+                              child: ChoiceChip(
+                                key: ValueKey('live-activity-${scope.name}'),
+                                label: scope == _activityScope
+                                    ? _SelectedScopeLabel(label)
+                                    : Text(label),
+                                selected: scope == _activityScope,
+                                onSelected: (v) => setState(
+                                  () => _activityScope = v
+                                      ? scope
+                                      : _ActivityScope.all,
+                                ),
                               ),
                             ),
-                          ),
                       ],
                     ),
                   ),

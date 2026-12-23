@@ -106,7 +106,11 @@ class _Scenario {
   }
 
   Future<void> write(String id) async {
+    if (id != root && key('live-thread').evaluate().isEmpty) {
+      await press('live-open-$root');
+    }
     await press('live-menu-$id');
+    await press('ways81-$id');
     await press('care-write-$id');
     expect(key('care-body'), findsOneWidget);
     expect(t.widget<TextField>(key('care-body')).controller!.text, isEmpty);
@@ -183,6 +187,7 @@ void main() {
       await s.press('care-publish');
       final question = s.w.posts.values.last;
       expect(question['reply_to'], s.reply);
+      await s.press('live-thread-back');
       await s.press('local-picker');
       await s.press('local-person-${s.author}');
       await s.press('live-open-${s.root}');

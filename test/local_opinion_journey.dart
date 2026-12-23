@@ -62,6 +62,7 @@ void _opinionJourney() {
             e.authorId == source.authorId &&
             direct.any((answer) => answer.id == e.replyTo),
       );
+      await _press(t, 'nav-discover67');
       await _press(t, 'opinion-home');
       expect(key('opinion-hub'), findsOneWidget);
       expect(key('opinion-open-$id'), findsOneWidget);
@@ -109,6 +110,7 @@ void _opinionJourney() {
       final received = _session(t).opinionInvites.single;
       expect(received['id'], sent['id']);
       expect(received['post'], id);
+      await _press(t, 'nav-discover67');
       await _press(t, 'opinion-home');
       await _press(t, 'opinion-tab-inbox');
       final incoming = 'opinion-incoming-${received["id"]}';
@@ -172,6 +174,7 @@ void _opinionJourney() {
       final count = w.posts.length;
       final invitation = await _receiveOpinion(t, id);
       final scope = _scope(t);
+      await _press(t, 'nav-discover67');
       await _press(t, 'opinion-home');
       await _press(t, 'opinion-tab-inbox');
       await _press(t, 'opinion-dismiss-$invitation');
@@ -201,7 +204,9 @@ void _opinionJourney() {
       final root = board.threads.first;
       final reply = board.replies[root.id]!.single;
       for (final entry in [root, reply]) {
+        if (entry.id == reply.id) await _press(t, 'live-open-${root.id}');
         await _press(t, 'live-impact-${entry.id}');
+        await _press(t, 'react-more81-${entry.id}');
         await _press(t, 'opinion-react-${entry.id}');
         expect(key('opinion-round'), findsOneWidget);
         expect(key('opinion-source-${entry.id}'), findsOneWidget);
@@ -234,6 +239,7 @@ void _opinionJourney() {
       final scope = _scope(t);
       final source = state.board!.entries[id]!;
       final alias = state.board!.members[source.authorId]!.name;
+      await _press(t, 'nav-discover67');
       await _press(t, 'opinion-home');
       await _press(t, 'opinion-open-$id');
       expect(find.textContaining(alias), findsNothing);

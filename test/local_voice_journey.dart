@@ -36,6 +36,7 @@ void _voiceJourney() {
             'voice-open-${row.key}',
       };
       expect(eligible, isNotEmpty);
+      await _press(t, 'nav-discover67');
       await _press(t, 'voice-home');
       await saveReview(t, 'local-voice-hub-$variant');
       final open = find.byWidgetPredicate((widget) {
@@ -110,6 +111,7 @@ void _voiceJourney() {
       final post = _session(t).board!.threads.first;
       final count = w.posts.length;
       await _press(t, 'live-impact-${post.id}');
+      await _press(t, 'react-more81-${post.id}');
       await _press(t, 'voice-react-${post.id}');
       const line = 'تمام، لو غيّرت رأيك أنا قاعد هنا.';
       const why = 'عشان يقدر يرجع في كلامه من غير ما أزنّ عليه.';
@@ -142,6 +144,7 @@ void _voiceJourney() {
       await _press(t, 'live-event-${event["id"]}');
       expect(key('live-thread-entry-${turn.id}'), findsOneWidget);
       await _press(t, 'live-impact-${turn.id}');
+      await _press(t, 'react-more81-${turn.id}');
       await _press(t, 'live-effect-support');
       await _press(t, 'live-thread-back');
       await _switchTo(t, actor);
@@ -166,13 +169,16 @@ void _voiceJourney() {
     final root = board.threads.first;
     final source = board.replies[root.id]!.single;
     expect(source.authorId, isNot(root.authorId));
+    await _press(t, 'live-open-${root.id}');
     await _press(t, 'live-menu-${source.id}');
+    await _press(t, 'ways81-${source.id}');
     await _press(t, 'voice-write-${source.id}');
     const line = 'تحب نقعد شوية لحد ما نوصل، ولا كده أريح لك؟';
     const why = 'السؤال مرة واحدة بيسيب له مساحة يقول لأ.';
     await _voiceFields(t, line, why);
     await _press(t, 'voice-review');
     await _press(t, 'voice-publish');
+    await _press(t, 'live-thread-back');
     final turn = _session(
       t,
     ).board!.entries.values.singleWhere((e) => e.spokenLine == line);
@@ -198,6 +204,7 @@ void _voiceJourney() {
       final scope = _scope(t);
       final root = _session(t).board!.threads.first;
       await _press(t, 'live-impact-${root.id}');
+      await _press(t, 'react-more81-${root.id}');
       await _press(t, 'voice-react-${root.id}');
       const line = 'لو محتاج تعرف أقرب محطة ممكن نسأل السواق سوا.';
       await _voiceFields(t, line, line);
@@ -264,6 +271,7 @@ void _voiceJourney() {
                 state.entries[id]!.authorId != world.viewer,
           );
       final others = all.where((e) => (e.replyTo ?? e.parent) == source);
+      await _press(t, 'nav-discover67');
       await _press(t, 'voice-home');
       await _press(t, 'voice-scope-mine');
       expect(key('voice-open-$source'), findsNothing);
@@ -311,6 +319,7 @@ void _voiceJourney() {
       final count = w.posts.length;
       await scope.read(liveProvider.notifier).refresh();
       await t.pumpAndSettle();
+      await _press(t, 'nav-discover67');
       await _press(t, 'voice-home');
       expect(key('voice-start-${bus.id}'), findsOneWidget);
       expect(w.posts, hasLength(count));
