@@ -64,8 +64,12 @@ class _Help75 extends ConsumerStatefulWidget {
     this.room,
     this.message,
     this.excerpt,
+    this.queue = false,
   });
   final String owner;
+
+  /// Opens on the requests waiting for a reviewer.
+  final bool queue;
   final String? peer, room, message, excerpt;
   @override
   ConsumerState<_Help75> createState() => _HelpState75();
@@ -74,11 +78,8 @@ class _Help75 extends ConsumerStatefulWidget {
 class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
   final text = TextEditingController();
   String draftId = _newId();
-  bool busy = false,
-      queue = false,
-      disclose = false,
-      hidden = false,
-      composing = false;
+  late bool queue = widget.queue;
+  bool busy = false, disclose = false, hidden = false, composing = false;
   Json? detail, listing;
   String? id, error;
   int page = 0, epoch = 0;

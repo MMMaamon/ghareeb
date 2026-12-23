@@ -179,136 +179,113 @@ class _LaunchState75 extends ConsumerState<_Launch75> {
     if (state.me?.id != widget.owner ||
         state.safety67['operator75'] != true ||
         state.offline) {
-      return Scaffold(appBar: AppBar());
+      return const SizedBox.shrink();
     }
     final theme = Theme.of(context);
     final stats = result?['stats'] as Json?;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(context.tr('إدارة التجربة')),
-        actions: [
-          IconButton(
-            tooltip: context.tr('تحديث'),
-            onPressed: busy ? null : () => run('status'),
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 620),
-            child: ListView(
-              padding: const EdgeInsets.all(15),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (busy) const LinearProgressIndicator(),
+        if (issue != null) Text(issue!),
+        if (result != null) ...[
+          Paper(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (busy) const LinearProgressIndicator(),
-                if (issue != null) Text(issue!),
-                if (result != null) ...[
-                  Paper(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SwitchListTile(
-                          key: const ValueKey('launch75-gate'),
-                          contentPadding: EdgeInsets.zero,
-                          value: result?['gated'] == true,
-                          title: Text(context.tr('التسجيل بدعوة بس')),
-                          onChanged: busy
-                              ? null
-                              : (v) => run('toggle', enabled: v),
-                        ),
-                        Text(
-                          context.tr(
-                            'كل كود لشخص واحد وصالح لمدة ٤٨ ساعة. الأكواد المتاحة الآن {0}',
-                            ['${result!['available']}'],
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        if (result?['gated'] == true)
-                          FilledButton.tonal(
-                            key: const ValueKey('launch75-issue'),
-                            onPressed: busy ? null : () => run('issue'),
-                            child: Text(context.tr('إنشاء كود دعوة')),
-                          ),
-                        if (invite != null) ...[
-                          SelectableText(
-                            invite!,
-                            textDirection: TextDirection.ltr,
-                            style: theme.textTheme.titleMedium,
-                          ),
-                          TextButton.icon(
-                            onPressed: () =>
-                                Clipboard.setData(ClipboardData(text: invite!)),
-                            icon: const Icon(Icons.copy_rounded),
-                            label: Text(context.tr('نسخ الكود')),
-                          ),
-                        ],
-                        if (result?['available'] != 0)
-                          TextButton(
-                            onPressed: busy ? null : () => run('revoke'),
-                            child: Text(context.tr('إلغاء الأكواد المتاحة')),
-                          ),
-                      ],
-                    ),
+                SwitchListTile(
+                  key: const ValueKey('launch75-gate'),
+                  contentPadding: EdgeInsets.zero,
+                  value: result?['gated'] == true,
+                  title: Text(context.tr('التسجيل بدعوة بس')),
+                  onChanged: busy ? null : (v) => run('toggle', enabled: v),
+                ),
+                Text(
+                  context.tr(
+                    'كل كود لشخص واحد وصالح لمدة ٤٨ ساعة. الأكواد المتاحة الآن {0}',
+                    ['${result!['available']}'],
                   ),
-                  const SizedBox(height: 15),
-                  Paper(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          context.tr('التفاعل بعد الموافقة'),
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 7),
-                        if (stats == null)
-                          Text(context.tr('لسّه مفيش عيّنة كافية'))
-                        else ...[
-                          Text(
-                            context.tr('من أصل {0} مشاركين وافقوا على القياس', [
-                              stats['total'].toString(),
-                            ]),
-                          ),
-                          for (final e in {
-                            'stories': context.tr('نشروا موقف'),
-                            'replies': context.tr('كتبوا ردّ'),
-                            'choices': context.tr('جاوبوا على لو كنت مكاني'),
-                            'follows': context.tr('تابعوا شخص'),
-                            'answered': context.tr('وصلهم ردّ خلال ٢٤ ساعة'),
-                            'exchanged': context.tr(
-                              'رجعوا وردّوا على اللي جاوبهم',
-                            ),
-                          }.entries)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 14),
-                              child: Row(
-                                children: [
-                                  Expanded(child: Text(e.value)),
-                                  Text(
-                                    '${stats[e.key]}  ·  ${(100 * (stats[e.key] as int) / (stats['total'] as int)).round()}%',
-                                    textDirection: TextDirection.ltr,
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                        const SizedBox(height: 12),
-                        Text(
-                          context.tr(
-                            'بنحسب كل شخص مرة في كل بند من النشاط المتاح بعد موافقته. النتائج بتظهر من ١٠ مشاركين.',
-                          ),
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
+                ),
+                const SizedBox(height: 10),
+                if (result?['gated'] == true)
+                  FilledButton.tonal(
+                    key: const ValueKey('launch75-issue'),
+                    onPressed: busy ? null : () => run('issue'),
+                    child: Text(context.tr('إنشاء كود دعوة')),
+                  ),
+                if (invite != null) ...[
+                  SelectableText(
+                    invite!,
+                    textDirection: TextDirection.ltr,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  TextButton.icon(
+                    onPressed: () =>
+                        Clipboard.setData(ClipboardData(text: invite!)),
+                    icon: const Icon(Icons.copy_rounded),
+                    label: Text(context.tr('نسخ الكود')),
                   ),
                 ],
+                if (result?['available'] != 0)
+                  TextButton(
+                    onPressed: busy ? null : () => run('revoke'),
+                    child: Text(context.tr('إلغاء الأكواد المتاحة')),
+                  ),
               ],
             ),
           ),
-        ),
-      ),
+          const SizedBox(height: 15),
+          Paper(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  context.tr('التفاعل بعد الموافقة'),
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: 7),
+                if (stats == null)
+                  Text(context.tr('لسّه مفيش عيّنة كافية'))
+                else ...[
+                  Text(
+                    context.tr('من أصل {0} مشاركين وافقوا على القياس', [
+                      stats['total'].toString(),
+                    ]),
+                  ),
+                  for (final e in {
+                    'stories': context.tr('نشروا موقف'),
+                    'replies': context.tr('كتبوا ردّ'),
+                    'choices': context.tr('جاوبوا على لو كنت مكاني'),
+                    'follows': context.tr('تابعوا شخص'),
+                    'answered': context.tr('وصلهم ردّ خلال ٢٤ ساعة'),
+                    'exchanged': context.tr('رجعوا وردّوا على اللي جاوبهم'),
+                  }.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(e.value)),
+                          Text(
+                            '${stats[e.key]}  ·  ${(100 * (stats[e.key] as int) / (stats['total'] as int)).round()}%',
+                            textDirection: TextDirection.ltr,
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+                const SizedBox(height: 12),
+                Text(
+                  context.tr(
+                    'بنحسب كل شخص مرة في كل بند من النشاط المتاح بعد موافقته. النتائج بتظهر من ١٠ مشاركين.',
+                  ),
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ],
+        const SizedBox(height: 14),
+      ],
     );
   }
 }

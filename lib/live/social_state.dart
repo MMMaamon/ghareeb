@@ -46,6 +46,7 @@ class LiveState {
     this.daily67 = const {},
     this.place69 = const {},
     this.post69 = const {},
+    this.site83 = const {},
     this.seenAt,
   });
   final String? previousName;
@@ -58,7 +59,7 @@ class LiveState {
   final Map<String, Json> watch71;
   final List<Json> activity;
   final List<Json> opinionInvites;
-  final Json ties67, safety67, daily67, place69, post69;
+  final Json ties67, safety67, daily67, place69, post69, site83;
   final List<StoryPick> picks;
   final Set<String> pickSources;
   final DateTime? seenAt;
@@ -114,6 +115,7 @@ class LiveState {
       daily67: data['daily67'] as Json? ?? const {},
       place69: places,
       post69: data['post69'] as Json? ?? const {},
+      site83: data['site83'] as Json? ?? const {},
       board: board,
       picks: List.unmodifiable(
         (data['picks'] as List? ?? [])
@@ -177,6 +179,7 @@ class LiveState {
     daily67: daily67,
     place69: place69,
     post69: post69,
+    site83: site83,
     seenAt: seenAt,
     busy: busy,
     offline: error != null,
@@ -586,6 +589,7 @@ String _liveError(String? code) => switch (code) {
     'دي نفس خطوتك الأخيرة. لو حابب تضيف تفصيلة، ردّ على اختيارك.',
   ),
   'gh_paused' => tr('النشر والتواصل متوقّفين مؤقتًا. راجع مركز الأمان.'),
+  'gh_closed' => tr('النشر العام متوقف مؤقتًا من إدارة غريب. كلامك لسه مكانه.'),
   'gh_slow' => tr('استنّى شوية قبل ما تبعت تاني.'),
   'gh_limit' => tr('وصلت لحدّ المشاركة مؤقتًا. جرّب بعد شوية.'),
   _ => errorText(CommunityError(code ?? 'gh_network')),

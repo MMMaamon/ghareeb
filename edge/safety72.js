@@ -435,6 +435,8 @@ async function safetyView72(c) {
   for (const field of preferenceNames72) view[field] = prefs[field] === true;
   if(c.rows.some(r=>r.kind==='journey75' && r.actor===c.me))view.journey75=true;
   if(view.admin && c.admins?.[0]===c.me)view.operator75=true;
+  // Owners and appointed reviewers read different explanations.
+  if(view.admin && !view.operator75)view.staff83=true;
   await measureReturns72(c,view);
   const items = await safetyReports72(c);
   for (const item of items) {

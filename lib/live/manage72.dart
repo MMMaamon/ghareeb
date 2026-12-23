@@ -3,15 +3,19 @@ part of 'network.dart';
 /// Account safety is separate from the fictional reviewer in the playground.
 /// The server only provides the current viewer's reports and permissions.
 class _Manage72 extends ConsumerStatefulWidget {
-  const _Manage72(this.owner);
+  const _Manage72(this.owner, {this.panel = false});
   final String owner;
+
+  /// Only the review queue, inside the owner's panel.
+  final bool panel;
 
   @override
   ConsumerState<_Manage72> createState() => _ManageState72();
 }
 
 class _ManageState72 extends ConsumerState<_Manage72> {
-  bool review = false, retention = false;
+  late bool review = widget.panel;
+  bool retention = false;
   Timer? _previewTimer;
 
   @override
@@ -393,7 +397,7 @@ class _ManageState72 extends ConsumerState<_Manage72> {
         widget.owner != state.me?.id ||
         board == null ||
         data.isEmpty) {
-      return const Scaffold();
+      return widget.panel ? const SizedBox.shrink() : const Scaffold();
     }
     final canReview = data['admin'] == true;
     final aggregate = canReview ? data['retention74'] as Json? : null;
@@ -430,6 +434,18 @@ class _ManageState72 extends ConsumerState<_Manage72> {
               });
             },
     );
+    final queue = [
+      if (reviewData != null) reviewTools(reviewData, state.busy),
+      for (final row in cases) ticket(row, true, busy),
+      if (reviewData != null) reviewSummary(reviewData['stats'] as Json),
+    ];
+    if (widget.panel) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: queue,
+      );
+    }
+    final owner = _owner83(state);
     return Scaffold(
       key: const ValueKey('manage72'),
       appBar: AppBar(title: Text(context.tr('مركز الأمان'))),
@@ -447,21 +463,26 @@ class _ManageState72 extends ConsumerState<_Manage72> {
               )),
               padding: const EdgeInsets.fromLTRB(15, 12, 15, 42),
               children: [
-                if (data['operator75'] == true)
+                if (owner)
                   ListTile(
-                    key: const ValueKey('manage75-launch'),
-                    title: Text(context.tr('إدارة التجربة')),
-                    leading: const Icon(Icons.insights_outlined),
+                    key: const ValueKey('manage83-owner'),
+                    title: Text(context.tr('لوحة المالك')),
+                    subtitle: Text(
+                      context.tr('البلاغات والمشرفين والإعدادات في مكان واحد.'),
+                    ),
+                    leading: const Icon(Icons.space_dashboard_outlined),
                     trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: busy
-                        ? null
-                        : () => pushPage<void>(
-                            context,
-                            (_) => _Launch75(widget.owner),
-                            private: true,
-                          ),
+                    onTap: () => _openOwner83(context),
                   ),
-                if (canReview)
+                if (data['staff83'] == true)
+                  panel([
+                    Text(
+                      context.tr(
+                        'صاحب غريب عيّنك مشرف. بتراجع البلاغات والاعتراضات وطلبات الدعم.',
+                      ),
+                    ),
+                  ]),
+                if (canReview && !owner)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Wrap(
@@ -508,13 +529,7 @@ class _ManageState72 extends ConsumerState<_Manage72> {
                       ),
                     ),
                   ]),
-                if (watching) ...[
-                  if (reviewData != null) ...[
-                    reviewTools(reviewData, state.busy),
-                    reviewSummary(reviewData['stats'] as Json),
-                  ],
-                  for (final row in cases) ticket(row, true, busy),
-                ],
+                if (watching) ...queue,
                 if (measuring) _Retention74(aggregate),
                 if (!watching && !measuring) ...[
                   ListTile(

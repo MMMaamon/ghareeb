@@ -167,6 +167,16 @@ class _Shell67 extends ConsumerWidget {
             onTap: () => _openTies67(context, rooms: true),
           ),
           safety(),
+          if (_owner83(s))
+            ListTile(
+              key: const ValueKey('rail-owner83'),
+              leading: Badge(
+                isLabelVisible: _ownerQueue83(s) > 0,
+                child: const Icon(Icons.space_dashboard_outlined),
+              ),
+              title: Text(context.tr('لوحة المالك')),
+              onTap: () => _openOwner83(context),
+            ),
           const Divider(height: 22),
           const LanguageButton(),
         ],

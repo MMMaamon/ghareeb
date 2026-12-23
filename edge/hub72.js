@@ -156,7 +156,8 @@ async function context72(env, me, now, snapshot=null, queries=null) {
   const index = new Map(rows.map(r=>[r.kind+':'+r.id,r]));
   const changes = new Map(), ops = [], notify = new Set([me.id]);
   const base = version.results[0]?.version ?? 0;
-  const admins = (env.GHAREEB_ADMIN_MEMBER_ID || '').split(',').map(s=>s.trim()).filter(Boolean);
+  const chosen = (env.GHAREEB_ADMIN_MEMBER_ID || '').split(',').map(s=>s.trim()).filter(Boolean);
+  const admins = [...new Set([...chosen, ...staff83({rows}, chosen[0])])];
   const c = {
     db, now, me:me.id, members, rows, reviewSecret:env.GHAREEB_PEPPER, admin:admins.includes(me.id), admins,
     blocks:blocked.results, blocked:masked, follows:edges.results, reports:flags.results, ballots:ballots81(choices?.results),
@@ -233,7 +234,9 @@ async function feed72(env,me,params) {
   const snapshot=await ghSnapshot(env.DB,me,params);
   // Moderation requires complete reports and population-wide counters.
   const isAdmin=(env.GHAREEB_ADMIN_MEMBER_ID||'').split(',').some(s=>s.trim()===me.id);
-  const c=await context72(env,me,Date.now(),isAdmin?null:snapshot);
+  let c=await context72(env,me,Date.now(),isAdmin?null:snapshot);
+  // An appointed reviewer is only known after the first read.
+  if(c.admin&&!isAdmin)c=await context72(env,me,Date.now());
   c.feed=snapshot;
   c.feed.extended72=true;
   await tiesView72(c);
@@ -241,6 +244,7 @@ async function feed72(env,me,params) {
   roundView72(c);
   extraView72(c);
   await safetyView72(c);
+  siteView83(c);
   c.feed.activity.sort((a,b)=>b.created_at.localeCompare(a.created_at));
   c.feed.activity=c.feed.activity.slice(0,80);
   roundTrim72(c,params);
@@ -263,6 +267,7 @@ async function mutate72(env,me,input) {
 async function mutateOnce72(env,me,input,now,repeated) {
   const db=env.DB, op=input.op, user=me.id;
   if(op==='safety67' && input.choice==='launch75')return launchAPI75(env,me,input,now);
+  if(op==='safety67' && input.choice==='owner83')return ownerAPI83(env,me,input,now);
   if(op==='safety67' && input.choice==='help75')return helpAPI75(env,me,input,now);
   if(op==='safety67' && input.choice==='visit'){
     await acknowledgeVisit74(env,user,input,now);
@@ -272,6 +277,7 @@ async function mutateOnce72(env,me,input,now,repeated) {
     await db.prepare('UPDATE g47_members SET seen_at=MAX(COALESCE(seen_at,0),?) WHERE id=?').bind(now,user).run();
     return ghReply({ok:true});
   }
+  await guardSite83(env,user,input);
   const answering=op==='place69'&&['answer','vote'].includes(input.task);
   const direct=isDirect(input);
   const c=await context72(env,me,now,null,answering?answerQueries(db,me,input.scenario):

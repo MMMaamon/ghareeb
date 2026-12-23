@@ -812,6 +812,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
           ),
           SizedBox(height: showStories ? 6 : 4),
         ],
+        if (home && enhanced && s.site83.isNotEmpty) _SiteNotice83(s.site83),
         if (!bookmarks &&
             !advice &&
             !missed &&
@@ -2103,6 +2104,16 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
         ),
         const SizedBox(height: 14),
         if (_community72(ref)) ...[
+          if (_owner83(s))
+            ListTile(
+              key: const ValueKey('account-owner83'),
+              leading: Badge(
+                isLabelVisible: _ownerQueue83(s) > 0,
+                child: const Icon(Icons.space_dashboard_outlined),
+              ),
+              title: Text(context.tr('لوحة المالك')),
+              onTap: () => _openOwner83(context),
+            ),
           ListTile(
             key: const ValueKey('account-saved81'),
             leading: const Icon(Icons.bookmark_outline_rounded),

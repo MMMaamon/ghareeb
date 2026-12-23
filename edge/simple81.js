@@ -95,7 +95,7 @@ async function hold81(c, key) {
   const item = (await safetyReports72(c, key, true))[0];
   if (!item || !c.members.has(item.author)) return false;
   const reporters = [...item.reporters].filter(id => id !== item.author && trustedReporter81(c, id));
-  if (reporters.length < holdReports81) return false;
+  if (reporters.length < (site83(c.rows, c.admins[0]).hold ?? holdReports81)) return false;
   if (!key.startsWith('round:')) {
     c.write(c.db.prepare('UPDATE g47_entries SET moderated=1 WHERE id=? AND author_id=? AND created_at=?')
       .bind(key, item.author, item.written));

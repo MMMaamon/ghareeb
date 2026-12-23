@@ -33,7 +33,7 @@ async function helpAPI75(env,me,input,now) {
   const queue=input.queue===true;
   const admins=(env.GHAREEB_ADMIN_MEMBER_ID||'').split(',').map(s=>s.trim()).filter(Boolean);
   if(queue){
-    if(!admins.includes(user))ghFail('gh_forbidden',403);
+    if(!await reviewer83(env,user))ghFail('gh_forbidden',403);
     const suspended=await db.prepare(`SELECT 1 FROM g72_items WHERE kind='safetyCase' AND target=?
       AND json_extract(data,'$.status') IN ('hidden','appealed','kept')
       AND json_extract(data,'$.until')>? LIMIT 1`).bind(user,now).first();
