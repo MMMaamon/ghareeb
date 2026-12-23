@@ -213,4 +213,34 @@ void main() {
       await t.pump();
     });
   }
+
+  testWidgets('A mutual friend can be messaged from their page', (t) async {
+    final w = await _mount(t, const Size(390, 844), 1);
+    final friend = w.examples[1];
+    expect(w.mutual(w.viewer, friend), isTrue);
+    final id = (w.feed()['posts'] as List).cast<Json>().firstWhere(
+      (p) => p['parent_id'] == null && p['author_id'] == friend,
+    )['id'];
+    await _show(t, 'live-menu-$id');
+    final card = find.ancestor(
+      of: key('live-menu-$id'),
+      matching: find.byWidgetPredicate(
+        (w) => w.key == ValueKey('live-card-$id'),
+      ),
+    );
+    final person = find.descendant(
+      of: card,
+      matching: key('live-person-$friend'),
+    );
+    await Scrollable.ensureVisible(t.element(person.first), alignment: .4);
+    await t.pumpAndSettle();
+    await t.tap(person.first);
+    await t.pumpAndSettle();
+    await _tap(t, 'live-profile-chat');
+    expect(key('live-profile-chat').hitTestable(), findsNothing);
+    expect(find.byType(TextField).hitTestable(), findsWidgets);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump();
+  });
 }

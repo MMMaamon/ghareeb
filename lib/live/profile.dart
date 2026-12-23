@@ -225,9 +225,11 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
   }
 
   void message() {
+    // Two people who follow each other see one another's alias in the
+    // conversation anyway, so its button works before the reveal too.
     if (!active ||
         self ||
-        !revealed ||
+        (!revealed && !_readCommunity72(ref)) ||
         !ref.read(liveProvider).mutual.contains(person)) {
       return;
     }
