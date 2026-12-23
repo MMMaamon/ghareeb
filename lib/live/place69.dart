@@ -968,7 +968,7 @@ class _PlaceState69 extends ConsumerState<_Place69> {
     List<Json> rows,
     ColorScheme c,
     List<String> options,
-    List? counts,
+    List<dynamic>? counts,
     int total,
   ) {
     final me = rows.where((r) => r['member'] == widget.viewer).firstOrNull;
