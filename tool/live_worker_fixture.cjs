@@ -22,7 +22,7 @@ let workerModule;
 function loadWorker() {
   const code = process.env.GH_WORKER_FILE
     ? readFileSync(process.env.GH_WORKER_FILE, 'utf8')
-    : ['social.js', 'chat.js', 'auth.js', 'rounds72.js', 'ties72.js', 'extra72.js', 'safety72.js', 'hub72.js', 'events72.js', 'defense73.js', 'help75.js', 'launch75.js', 'push73.js', 'index.js'].map(name =>
+    : ['social.js', 'chat.js', 'auth.js', 'rounds72.js', 'ties72.js', 'extra72.js', 'safety72.js', 'simple81.js', 'hub72.js', 'events72.js', 'defense73.js', 'help75.js', 'launch75.js', 'push73.js', 'index.js'].map(name =>
         readFileSync(join(__dirname, '..', 'edge', name), 'utf8')
           .replace(/^export (?=async function (?:social|chat)\()/gm, '')
       ).join('\n');

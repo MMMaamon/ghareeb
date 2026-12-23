@@ -58,6 +58,26 @@ final _reported = RegExp(
   r'^(?!.*(?:لك|لكم|لكو)$)(?:.*(?:قال|قول|قلت|قلي|نده|شتم'
   r'|زعق|هدد|وصف|اتهم|بعتل|كتبل|سمعت|كلمه|جمله).*|لو|كاني|كانك|said|says|told|caled|threat.*)$',
 );
+// Someone giving their own present age as under eighteen. Remembering an
+// earlier age, a child's age or years of experience is not a match.
+final _underage = RegExp(
+  r'(?<![ء-ي])(?<!(?:وانا|لما|كان|كنت|كانت|ايام|زمان|كاني|لو|قال|قالت|بيقول|بتقول) )(?:انا )?'
+  r'(?:(?:عندي|عمري|سني|انا) (?:لسه |دلوقتي )?(?:1[0-7]|[6-9]|حداشر|اتناشر|تلا?تاشر|اربعتاشر|خمستاشر|ستاشر|سبعتاشر) (?:سنه|سنين|عام)'
+  r'(?! (?:خبره|شغل|جواز|زواج|متجوز|بشتغل|عشره|صداقه|غربه|في|من|وانا|مع|علي)(?![ء-ي]))'
+  r'|(?:عمري|سني) (?:لسه |دلوقتي )?(?:1[0-7]|[6-9])(?! ?\d| (?:شهر|شهور|يوم|سنه|سنين|عام)))(?![ء-ي])'
+  r'|(?<![a-z])(?<!when )(?:i ?m|i am) (?:only |just |still )?(?:1[0-7]|[6-9]) ?(?:years? old|yrs? old|yo|y o)(?![a-z])',
+);
+
+final _notAge = RegExp(r'[^\p{L}\p{Nd}]+', unicode: true);
+
+// Contact details spelled out as words, a spaced web address, or an account
+// name on another app.
+final _spelledOut = RegExp(
+  r'(?:(?<![ء-ي])(?:صفر|واحد|اتنين|تلاته|اربعه|خمسه|سته|سبعه|تمانيه|تمنيه|تسعه)(?![ء-ي])[\s،,./_-]*){7}'
+  r'|[a-z\d]\s*\.\s*(?:com|net|org)(?![a-z])'
+  r'|(?:تي?لي?جرام|انستا(?:جرام)?|سناب(?:شات)?|ديسكورد|telegram|insta(?:gram)?|snap(?:chat)?|discord)(?![a-z])[^a-zء-ي]{0,4}(?:[ء-ي]+\s+){0,2}[a-z][a-z0-9]*(?:[._][a-z0-9]+|\d[a-z0-9._]*)',
+);
+
 final _separator = RegExp(r'[^ء-يa-z]+');
 final _inside = RegExp(r'(?<=[ء-يa-z])[^ء-يa-z\s]+(?=[ء-يa-z])');
 final _spelled = RegExp(r'(?<![ء-يa-z])[ء-يa-z](?: [ء-يa-z](?![ء-يa-z]))+');
@@ -110,6 +130,10 @@ String screenDemoText(Object? raw) {
   }
   if (_contact.hasMatch(plain.replaceAll(_numeric, ' # '))) {
     throw const CommunityError('gh_contact');
+  }
+  if (_spelledOut.hasMatch(plain)) throw const CommunityError('gh_contact');
+  if (_underage.hasMatch(plain.replaceAll(_notAge, ' ').trim())) {
+    throw const CommunityError('gh_minor');
   }
   if (_abusive(plain)) throw const CommunityError('gh_abuse');
   return body;

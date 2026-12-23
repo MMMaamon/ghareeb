@@ -6,7 +6,9 @@ const preferenceNames72 = [
   'followers', 'invites', 'limitedReplies',
   'quietReplies', 'quietReactions', 'quietFollowing', 'quietWatch',
 ];
-const suppressed72 = new Set(['hidden','appealed','kept']);
+const decided72 = new Set(['hidden','appealed','kept']);
+// 'held' waits for a first decision. It never restricts the author's account.
+const suppressed72 = new Set([...decided72,'held']);
 
 function privacy72(c, id) {
   c._safetyPrefs ??= new Map(c.rows.filter(r => r.kind === 'safetyPrefs' && r.id === r.actor)
@@ -183,7 +185,7 @@ function safetyCase72(c, key) {
 function safetyQueue72(c, item) {
   if (!canReview73(c) || item.author === c.me || item.first === c.me ||
       !c.visible(item.author) || item.reportedByMe || item.conflict) return false;
-  return item.phase === 'referred' || item.phase === 'appealed';
+  return ['referred','held','appealed'].includes(item.phase);
 }
 
 function inspected72(c, item) {
@@ -196,7 +198,7 @@ function inspected72(c, item) {
 // One case per reported turn. The server re-resolves a report at decision
 // time, excluding the author, reporters, blocked parties and first reviewer.
 // A withdrawn text can't be recovered by a pending or stale inspection.
-async function safetyReports72(c, forKey) {
+async function safetyReports72(c, forKey, everyone=false) {
   const admin = canReview73(c);
   const preview = admin ? c.rows.find(r=>r.kind==='safetyRead' && r.actor===c.me &&
     r.id===c.me && r.data.until>c.now)?.parent ?? null : null;
@@ -223,7 +225,7 @@ async function safetyReports72(c, forKey) {
         (forKey && forKey !== 'round:'+r.parent)) continue;
     const turn = rounds.get(r.parent);
     if (!turn || turn.scope !== r.scope || turn.actor === r.actor || turn.actor !== r.target ||
-        (!admin && r.actor !== c.me && turn.actor !== c.me)) continue;
+        (!admin && !everyone && r.actor !== c.me && turn.actor !== c.me)) continue;
     const data = turn.data;
     const body = preview !== 'round:'+turn.id ? null
       : turn.kind === 'roundQuestion' ? [data.prompt,...data.choices].join('\n')
@@ -310,12 +312,12 @@ async function reviewMetrics73(c,items) {
   const stats = {blocked:blocked.size,open:0,overdue:0,appeals:0,hidden:0,restored:0,closed:0};
   for (const item of items) {
     const appeal = item.phase==='appealed';
-    if (item.phase==='referred' || appeal) {
+    if (item.phase==='referred' || item.phase==='held' || appeal) {
       stats.open++;
       if (c.now-(appeal?item.date:item.oldest)>=ghDay) stats.overdue++;
       if (appeal) stats.appeals++;
     }
-    if (suppressed72.has(item.phase)) {
+    if (decided72.has(item.phase)) {
       stats.hidden++;
       if (item.reasons.has('abuse')) abuse.add(item.author);
     }

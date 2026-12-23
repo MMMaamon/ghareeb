@@ -182,6 +182,23 @@ const ghCareWords = new RegExp(
   String.raw`|(?:kil|hurt|harm) myself|end my life|suicidal|want to die)(?= )`);
 const ghNeedsCare = value => typeof value === 'string' && ghCareWords.test(ghWords(ghFold(value)));
 
+// Someone giving their own present age as under eighteen. Remembering an
+// earlier age, a child's age or years of experience is not a match.
+const ghUnderage = new RegExp(
+  String.raw`(?<![ء-ي])(?<!(?:وانا|لما|كان|كنت|كانت|ايام|زمان|كاني|لو|قال|قالت|بيقول|بتقول) )(?:انا )?` +
+  String.raw`(?:(?:عندي|عمري|سني|انا) (?:لسه |دلوقتي )?(?:1[0-7]|[6-9]|حداشر|اتناشر|تلا?تاشر|اربعتاشر|خمستاشر|ستاشر|سبعتاشر) (?:سنه|سنين|عام)` +
+  String.raw`(?! (?:خبره|شغل|جواز|زواج|متجوز|بشتغل|عشره|صداقه|غربه|في|من|وانا|مع|علي)(?![ء-ي]))` +
+  String.raw`|(?:عمري|سني) (?:لسه |دلوقتي )?(?:1[0-7]|[6-9])(?! ?\d| (?:شهر|شهور|يوم|سنه|سنين|عام)))(?![ء-ي])` +
+  String.raw`|(?<![a-z])(?<!when )(?:i ?m|i am) (?:only |just |still )?(?:1[0-7]|[6-9]) ?(?:years? old|yrs? old|yo|y o)(?![a-z])`);
+const ghAges = plain => plain.replace(/[^\p{L}\p{Nd}]+/gu, ' ').trim();
+
+// Contact details spelled out as words, a spaced web address, or an account
+// name on another app.
+const ghSpelled = new RegExp(
+  String.raw`(?:(?<![ء-ي])(?:صفر|واحد|اتنين|تلاته|اربعه|خمسه|سته|سبعه|تمانيه|تمنيه|تسعه)(?![ء-ي])[\s،,./_-]*){7}` +
+  String.raw`|[a-z\d]\s*\.\s*(?:com|net|org)(?![a-z])` +
+  String.raw`|(?:تي?لي?جرام|انستا(?:جرام)?|سناب(?:شات)?|ديسكورد|telegram|insta(?:gram)?|snap(?:chat)?|discord)(?![a-z])[^a-zء-ي]{0,4}(?:[ء-ي]+\s+){0,2}[a-z][a-z0-9]*(?:[._][a-z0-9]+|\d[a-z0-9._]*)`);
+
 function ghText(value, max = 1200) {
   if (typeof value !== 'string' || [...value].length > max ||
       /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\uD800-\uDFFF]/u.test(value)) ghFail('gh_invalid');
@@ -192,6 +209,8 @@ function ghText(value, max = 1200) {
   if (/@|(?:https?|ftp)\s*:|www\.|\.(?:com|net|org|io|me|ly|co|eg|app|dev|info|link|xyz)(?:[^a-z]|$)|(?:\p{Nd}[\s()_.+\/-]*){7}/u.test(ghNumbers(plain))) {
     ghFail('gh_contact');
   }
+  if (ghSpelled.test(plain)) ghFail('gh_contact');
+  if (ghUnderage.test(ghAges(plain))) ghFail('gh_minor');
   if (ghAbusive(plain)) ghFail('gh_abuse');
   return body;
 }

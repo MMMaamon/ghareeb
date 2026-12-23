@@ -1,6 +1,6 @@
 // One server projection for ordinary accounts. The demo store never crosses this boundary.
 // Other people's answers are readable only after answering, or by the host.
-const openRounds75 = `SELECT scope AS id FROM g72_items WHERE actor=?1 AND kind='roundAnswer'
+const openRounds75 = `SELECT scope AS id FROM g72_items WHERE actor=?1 AND kind IN ('roundAnswer','roundBallot')
   UNION SELECT id FROM g72_items WHERE actor=?1 AND kind='roundQuestion'`;
 
 // An answer needs its own author's history, the question and its host. It
@@ -21,6 +21,7 @@ function answerQueries(db, me, scenario) {
     sql(`SELECT id,actor,target,created_at FROM g47_follows WHERE actor IN ${parties} AND target IN ${parties}`),
     sql(`SELECT actor,target FROM g47_blocks WHERE actor IN ${parties} AND target IN ${parties}`),
     sql(`SELECT actor,post,reason,created_at FROM g47_reports WHERE actor=?1 AND post=?2`),
+    ownBallot81(db, me.id, id),
   ];
 }
 
@@ -72,6 +73,7 @@ async function commitAnswer(c, scenario) {
     RETURNING id`).bind(row.id, c.me, host, scenario, JSON.stringify(row.data), row.created_at, asked)];
   if (host) steps.push(db.prepare(`INSERT INTO g72_versions(id,version) VALUES('write',1)
     ON CONFLICT(id) DO UPDATE SET version=version+1`));
+  steps.push(replaceBallot81(db, c.me, scenario));
   const [saved] = await db.batch(steps);
   if (saved.results.length) return;
   const mine = await db.prepare("SELECT 1 FROM g72_items WHERE kind='roundAnswer' AND actor=? AND scope=?")
@@ -131,18 +133,20 @@ function feedQueries75(db, me, snapshot) {
     db.prepare("SELECT actor,target FROM g47_blocks"),
     db.prepare(`SELECT actor,post,reason,created_at FROM g47_reports
       WHERE actor=?1 OR post IN (SELECT value FROM json_each(?2))`).bind(me.id,posts),
+    ballotTotals81(db,me.id),
   ];
 }
 
 async function context72(env, me, now, snapshot=null, queries=null) {
   const db = env.DB;
-  const [version, items, people, edges, blocked, flags] = await db.batch(queries ?? (snapshot ? feedQueries75(db,me,snapshot) : [
+  const [version, items, people, edges, blocked, flags, choices] = await db.batch(queries ?? (snapshot ? feedQueries75(db,me,snapshot) : [
     "SELECT version FROM g72_versions WHERE id='write'",
-    db.prepare("SELECT * FROM g72_items WHERE kind<>'tiesParcel' AND kind<>'support75' AND kind NOT IN ('gate75','invite75') AND (kind NOT IN ('safetyMeasure','journey75') OR actor=?)").bind(me.id),
+    db.prepare("SELECT * FROM g72_items WHERE kind<>'tiesParcel' AND kind<>'support75' AND kind NOT IN ('gate75','invite75','roundBallot') AND (kind NOT IN ('safetyMeasure','journey75') OR actor=?)").bind(me.id),
     "SELECT id,avatar,tag,created_at FROM g47_members",
     "SELECT id,actor,target,created_at FROM g47_follows",
     "SELECT actor,target FROM g47_blocks",
     "SELECT actor,post,reason,created_at FROM g47_reports",
+    ballotTotals81(db,me.id),
   ].map(sql=>typeof sql==='string'?db.prepare(sql):sql)));
   const members = new Map(people.results.map(m=>[m.id,ghProfile(m)]));
   if(!members.has(me.id)) ghFail('gh_session',403);
@@ -155,7 +159,7 @@ async function context72(env, me, now, snapshot=null, queries=null) {
   const admins = (env.GHAREEB_ADMIN_MEMBER_ID || '').split(',').map(s=>s.trim()).filter(Boolean);
   const c = {
     db, now, me:me.id, members, rows, reviewSecret:env.GHAREEB_PEPPER, admin:admins.includes(me.id), admins,
-    blocks:blocked.results, blocked:masked, follows:edges.results, reports:flags.results,
+    blocks:blocked.results, blocked:masked, follows:edges.results, reports:flags.results, ballots:ballots81(choices?.results),
     visible:id=>members.has(id)&&!masked(me.id,id), notify,
     write:op=>ops.push(op),
     save(row) {
@@ -216,7 +220,7 @@ async function erase72(db,me) {
   tiesErase72(c);
   if(typeof roundErase72==='function')roundErase72(c);
   c.write(db.prepare("DELETE FROM g72_items WHERE target=? AND kind IN ('extraInvite','safetyRead')").bind(me.id));
-  return c.statements();
+  return [...eraseBallots81(db,me.id), ...c.statements()];
 }
 
 async function guardDirect72(env,actor,payload) {
@@ -268,7 +272,7 @@ async function mutateOnce72(env,me,input,now,repeated) {
     await db.prepare('UPDATE g47_members SET seen_at=MAX(COALESCE(seen_at,0),?) WHERE id=?').bind(now,user).run();
     return ghReply({ok:true});
   }
-  const answering=op==='place69'&&input.task==='answer';
+  const answering=op==='place69'&&['answer','vote'].includes(input.task);
   const direct=isDirect(input);
   const c=await context72(env,me,now,null,answering?answerQueries(db,me,input.scenario):
     direct?directQueries(db,me,input):null);
@@ -327,14 +331,21 @@ async function mutateOnce72(env,me,input,now,repeated) {
         }
         extraPrune72(c,input);
       }
-      await ghEntryAction(db,user,input,now,op==='report'?null:c);
+      try {await ghEntryAction(db,user,input,now,op==='report'?null:c);}
+      catch(error) {
+        // The first attempt already stored this report. Only the hold is due.
+        if(!(repeated&&op==='report'&&error instanceof GhRequestError&&error.message==='gh_duplicate'))throw error;
+      }
       committed=op==='withdraw'||op==='unlink';
       broadcast=committed;
       if(op==='impact') {
         const owner=await db.prepare("SELECT author_id FROM g47_entries WHERE id=?").bind(input.post).first();
         if(owner)c.notify.add(owner.author_id);
       }
-      if(op==='report')for(const admin of c.admins)c.notify.add(admin);
+      if(op==='report'){
+        for(const admin of c.admins)c.notify.add(admin);
+        broadcast=await hold81(c,ghId(input.post));
+      }
       break;
     }
     case 'daily67':case 'ties67':case 'avatar69':
@@ -343,8 +354,10 @@ async function mutateOnce72(env,me,input,now,repeated) {
       break;
     case 'place69':case 'return70':
       await roundAction72(c,input);
-      if(answering){await commitAnswer(c,input.scenario);committed=true;}
-      broadcast=!['report','hide'].includes(input.task);
+      if(input.task==='answer'){await commitAnswer(c,input.scenario);committed=true;}
+      if(input.task==='vote'){await castBallot81(c,input);committed=true;}
+      broadcast=input.task==='report'?await hold81(c,'round:'+ghId(input.id??input.scenario))
+        :!['hide','vote','unvote'].includes(input.task);
       if(!broadcast){
         c.notify.clear();c.notify.add(user);
         if(input.task==='report')for(const id of c.admins)c.notify.add(id);

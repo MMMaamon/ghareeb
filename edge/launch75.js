@@ -70,7 +70,7 @@ async function launchStats75(db){
     SELECT g.m,
       EXISTS(SELECT 1 FROM own p WHERE p.m=g.m AND p.parent_id IS NULL) AS stories,
       EXISTS(SELECT 1 FROM own p WHERE p.m=g.m AND p.parent_id IS NOT NULL) AS replies,
-      EXISTS(SELECT 1 FROM g72_items r WHERE r.actor=g.m AND r.kind='roundAnswer' AND r.created_at>=g.since) AS choices,
+      EXISTS(SELECT 1 FROM g72_items r WHERE r.actor=g.m AND r.kind IN ('roundAnswer','roundBallot') AND r.created_at>=g.since) AS choices,
       EXISTS(SELECT 1 FROM g47_follows f WHERE f.actor=g.m AND f.created_at>=g.since) AS follows,
       EXISTS(SELECT 1 FROM own p JOIN g47_entries r ON (r.reply_to=p.id OR (r.reply_to IS NULL AND r.parent_id=p.id))
         WHERE p.m=g.m AND r.body IS NOT NULL AND r.moderated=0 AND r.author_id<>g.m

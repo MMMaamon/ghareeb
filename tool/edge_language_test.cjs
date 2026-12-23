@@ -162,7 +162,11 @@ test('the HTML and program refresh on every release, preserving headers and stat
         });
       }}});
       assert.equal(response.status, 200);
-      assert.equal(response.headers.get('cache-control'), 'no-store');
+      // Always checked with the host, but an unchanged file is not sent again.
+      assert.equal(response.headers.get('cache-control'), 'private, no-cache');
+      const page = /^\/(?:index\.html)?$/.test(path);
+      assert.equal(/frame-ancestors 'self'/.test(response.headers.get('content-security-policy')), page);
+      assert.equal(response.headers.get('x-content-type-options'), page ? 'nosniff' : null);
       assert.equal(response.headers.get('etag'), '"fresh"');
       assert.equal(response.headers.get('content-type'), 'text/plain');
       assert.equal(await response.text(), method === 'HEAD' ? '' : 'app');

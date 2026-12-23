@@ -43,6 +43,7 @@ async function gaThrottle(db,secret,kind,subject,windowMs,limit,now) {
     RETURNING hits`).bind(bucket,now+windowMs,now,now).first();
   if (!row || row.hits>limit) ghFail('gh_limit',429);
 }
+const gaNetwork81=(login,ip)=>ip?login+'/'+ip:login;
 // Undo an empty registration only. Never purge posts, unread messages or
 // moderation evidence. D1 rolls back the batch if any other references exist.
 async function gaClose(db,id,verifier) {
@@ -142,7 +143,7 @@ async function gaIssue(db,now,row,remember) {
   return ghReply({ok:true,token,vault:{pub:row.pub,wrapped:row.wrapped}});
 }
 
-async function gaRecover(db,secret,login,data,now) {
+async function gaRecover(db,secret,login,data,now,ip) {
   if (!gaCredential(data.proof)) ghFail('gh_invalid');
   await gaThrottle(db,secret,'recovery',login,600000,12,now);
   const current=await gaKey(secret,'recover/v1/'+login,data.proof);
@@ -166,8 +167,8 @@ async function gaRecover(db,secret,login,data,now) {
         login,current,vault.pub,vault.recovery),
     db.prepare(`DELETE FROM g48_sessions WHERE account_id=(${accepted})`)
       .bind(login,verifier),
-    db.prepare(`DELETE FROM g48_quota WHERE bucket=? AND EXISTS(${accepted})`)
-      .bind(await gaKey(secret,'quota/login',login),login,verifier),
+    db.prepare(`DELETE FROM g48_quota WHERE bucket IN (?,?) AND EXISTS(${accepted})`)
+      .bind(await gaKey(secret,'quota/login',gaNetwork81(login,ip)),await gaKey(secret,'quota/login-all',login),login,verifier),
   ]);
   if (!result[0].results.length) ghFail('gh_login',401);
   // A new sign-in, using the replacement credential, is always required.
@@ -202,6 +203,7 @@ async function gaExit75(request,env,row,data) {
         WHERE a.id=? AND a.verifier=? AND m.id=? AND s.fingerprint=? AND s.expires_at>?
       ) THEN 1 ELSE NULL END)
       ON CONFLICT(id) DO UPDATE SET version=excluded.version`,row.id,row.verifier,m,fingerprint,Date.now()),
+    ...eraseBallots81(db,m),
     ...c.statements(),
     sql(`INSERT INTO g47_members(id,account_key,avatar,tag,created_at)
       SELECT ?,?,0,MIN(0,COALESCE(MIN(tag),0))-1,0 FROM g47_members`,ref,ref),
@@ -283,7 +285,7 @@ async function gaAccount(request,env) {
   const ip=request.headers.get('CF-Connecting-IP');
   if(ip) await gaThrottle(db,secret,recovering?'recovery-network':'network',ip,600000,recovering?30:80,now);
   const login=await gaKey(secret,'login/v1',name);
-  if (recovering) return gaRecover(db,secret,login,data,now);
+  if (recovering) return gaRecover(db,secret,login,data,now,ip);
   if (!gaCredential(data.password)) ghFail('gh_invalid');
   if(data.op==='register') {
     if(ip) await gaThrottle(db,secret,'create',ip,3600000,10,now);
@@ -309,7 +311,10 @@ async function gaAccount(request,env) {
   const credential=upgrade?data.previousPassword:data.password;
   if (upgrade && (typeof credential!=='string' || [...credential].length<12 ||
       [...credential].length>128 || !credential.trim())) ghFail('gh_invalid');
-  await gaThrottle(db,secret,'login',login,600000,12,now);
+  // A stranger who knows a sign-in name can only use up their own network's
+  // attempts. The wider limit still stops guessing spread over many networks.
+  await gaThrottle(db,secret,'login',gaNetwork81(login,ip),600000,12,now);
+  if(ip) await gaThrottle(db,secret,'login-all',login,600000,60,now);
   const row=await db.prepare(`SELECT id,salt,verifier,rounds,pub,wrapped,recovery
     FROM g48_accounts WHERE login_key=?`).bind(login).first();
   if(!await gaProof(secret,row,credential)) ghFail('gh_login',401);
