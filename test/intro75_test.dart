@@ -113,7 +113,7 @@ void main() {
         expect(key('intro75'), findsNothing);
         expect(api.writes, isEmpty);
         final before = dailyRound75(DateTime.now());
-        await _tap(t, 'daily75-open');
+        await _tap(t, 'round82-$before-0');
         expect(find.text(placeRounds69[before]!.prompt), findsWidgets);
         expect(key('place-poll69'), findsNothing);
         expect(api.writes, isEmpty);
