@@ -151,17 +151,23 @@ class _SaveCodeState extends State<_SaveCode> with WidgetsBindingObserver {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (_revealed) ...[
-                  SelectableText(
-                    widget.code,
-                    key: const ValueKey('live-backup-value'),
-                    textDirection: TextDirection.ltr,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: colors.onSurface,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 18,
-                      height: 1.6,
-                      letterSpacing: 1,
+                  LayoutBuilder(
+                    builder: (context, box) => SelectableText(
+                      _codeLines81(
+                        widget.code,
+                        box.maxWidth /
+                            MediaQuery.textScalerOf(context).scale(1),
+                      ),
+                      key: const ValueKey('live-backup-value'),
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 18,
+                        height: 1.6,
+                        letterSpacing: 1,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),

@@ -597,6 +597,8 @@ Future<bool> _act(
   String op,
   Json params, {
   String? success,
+  // An open editor shows the reason next to its button instead.
+  ValueChanged<String>? failed,
 }) async {
   if (!context.mounted) return false;
   final messenger = ScaffoldMessenger.maybeOf(context);
@@ -616,11 +618,16 @@ Future<bool> _act(
     return true;
   } catch (e) {
     if (context.mounted) {
-      messenger?.showSnackBar(
-        SnackBar(
-          content: Text(_liveError(e is CommunityError ? e.code : null)),
-        ),
-      );
+      final reason = _liveError(e is CommunityError ? e.code : null);
+      if (failed != null) {
+        failed(reason);
+      } else if (ModalRoute.of(context) is PopupRoute) {
+        // The page's own bar would sit dimmed behind the open sheet, where
+        // a screen reader can't reach it either.
+        _notice81(context, reason);
+      } else {
+        messenger?.showSnackBar(SnackBar(content: Text(reason)));
+      }
     }
     return false;
   }

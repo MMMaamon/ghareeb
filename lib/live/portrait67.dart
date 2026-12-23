@@ -627,6 +627,18 @@ class _PortraitOverviewState extends ConsumerState<_PortraitOverview> {
               ),
             ),
           ),
+          // Two people who follow each other can already see one another's
+          // alias, so the conversation doesn't wait for the reveal button.
+          if (enhanced && !self && widget.mutual)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+              child: FilledButton.icon(
+                key: const ValueKey('live-profile-chat'),
+                onPressed: widget.onMessage,
+                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20),
+                label: Text(context.tr('افتح المحادثة')),
+              ),
+            ),
           if (enhanced) _ProfileLinks75(person),
           if (enhanced)
             Padding(
@@ -668,12 +680,6 @@ class _PortraitOverviewState extends ConsumerState<_PortraitOverview> {
                     ),
                   if (widget.revealed && !self && anchor == null)
                     _Follow(memberId: person),
-                  if (widget.revealed && !self && widget.mutual)
-                    FilledButton(
-                      key: const ValueKey('live-profile-chat'),
-                      onPressed: widget.onMessage,
-                      child: Text(context.tr('افتح المحادثة')),
-                    ),
                   if (widget.revealed || self)
                     FilledButton.tonal(
                       key: const ValueKey('portrait-friendship'),

@@ -30,12 +30,11 @@ class _FeedTabs69 extends StatelessWidget {
   const _FeedTabs69({
     required this.active,
     required this.choose,
-    required this.discover,
     required this.more,
   });
   final _FeedMode? active;
   final ValueChanged<_FeedMode> choose;
-  final VoidCallback discover, more;
+  final VoidCallback more;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +44,6 @@ class _FeedTabs69 extends StatelessWidget {
       ('live-following', context.tr('بتابعهم'), _FeedMode.following),
       ('feed-talks71', context.tr('حوارات'), _FeedMode.dialogues),
       ('feed-waiting69', context.tr('محتاج رأيك'), _FeedMode.advice),
-      ('feed-discover69', context.tr('اكتشف'), null),
     ];
     return LayoutBuilder(
       builder: (context, box) {
@@ -56,15 +54,15 @@ class _FeedTabs69 extends StatelessWidget {
             large &&
             box.maxWidth < 360 &&
             Localizations.localeOf(context).languageCode == 'ar';
-        Widget tab(String id, String text, _FeedMode? mode) {
-          final selected = mode != null && active == mode;
+        Widget tab(String id, String text, _FeedMode mode) {
+          final selected = active == mode;
           return Semantics(
             key: ValueKey(id),
             button: true,
             selected: selected,
             child: InkWell(
               borderRadius: BorderRadius.circular(10),
-              onTap: mode == null ? discover : () => choose(mode),
+              onTap: () => choose(mode),
               child: AnimatedContainer(
                 duration: MediaQuery.disableAnimationsOf(context)
                     ? Duration.zero
@@ -142,9 +140,7 @@ class _FeedTabs69 extends StatelessWidget {
                 tooltip: context.tr('اختار اللي حابب تشوفه'),
                 onPressed: more,
                 icon: Badge(
-                  isLabelVisible: !labels.any(
-                    (row) => row.$3 != null && active == row.$3,
-                  ),
+                  isLabelVisible: !labels.any((row) => active == row.$3),
                   child: const Icon(Icons.tune_rounded, size: 22),
                 ),
               ),
@@ -152,36 +148,6 @@ class _FeedTabs69 extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _WelcomeLink69 extends StatelessWidget {
-  const _WelcomeLink69();
-  @override
-  Widget build(BuildContext context) {
-    final compact =
-        MediaQuery.sizeOf(context).width < 385 ||
-        MediaQuery.textScalerOf(context).scale(16) > 18 ||
-        (MediaQuery.sizeOf(context).width < 488 &&
-            Localizations.localeOf(context).languageCode != 'ar');
-    if (compact) {
-      return IconButton(
-        key: const ValueKey('welcome-home69'),
-        tooltip: context.tr('ابدأ هنا'),
-        onPressed: () => _openWelcome69(context),
-        color: Theme.of(context).colorScheme.primary,
-        icon: const Icon(Icons.auto_awesome_outlined, size: 20),
-      );
-    }
-    return TextButton.icon(
-      key: const ValueKey('welcome-home69'),
-      onPressed: () => _openWelcome69(context),
-      icon: const Icon(Icons.auto_awesome_outlined, size: 17),
-      label: Text(context.tr('ابدأ هنا')),
-      style: TextButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 7),
-      ),
     );
   }
 }

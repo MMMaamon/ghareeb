@@ -771,6 +771,10 @@ class _EntryActions extends ConsumerWidget {
               !e.replyTargetUnavailable &&
               root?.authorId == viewer &&
               root?.topic == e.topic;
+    final canLinkUpdate = canUpdate && e.checkIn == null && e.ground == null;
+    // The outcome of the member's own story belongs to its discussion page.
+    final updates =
+        canLinkUpdate && (!enhanced || inThread && e.parent == null);
     final saved = s.saved.contains(entryId);
     final key = e.parent == null
         ? ContentRef.post(e.id)
@@ -907,86 +911,33 @@ class _EntryActions extends ConsumerWidget {
     final fast = canFollow && !s.busy && !s.offline;
     void openQuick() => impact(quick: true);
 
-    Widget react({bool short = false}) {
-      final label = effect?.label ?? context.tr('تفاعل');
-      final reaction = TextButton(
+    // The earlier environment keeps its picker and shortcut row.
+    Widget react() => Tooltip(
+      message: effect == null
+          ? context.tr('كلامك أثّر فيّ')
+          : context.tr('تغيير أو إلغاء التقدير'),
+      child: TextButton(
         key: ValueKey('live-impact-$entryId'),
         style: TextButton.styleFrom(
-          padding: EdgeInsets.symmetric(horizontal: short ? 4 : 6, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
           backgroundColor: effect == null ? null : c.primaryContainer,
           foregroundColor: effect == null ? c.primary : c.onPrimaryContainer,
         ),
         onPressed: s.busy ? null : () => impact(),
-        onLongPress: fast ? openQuick : null,
-        child: strip
-            ? AnimatedSwitcher(
-                duration:
-                    MediaQuery.disableAnimationsOf(context) ||
-                        MediaQuery.accessibleNavigationOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 165),
-                child: _PrivateLabel70(
-                  effect,
-                  key: ValueKey((entryId, effect)),
-                ),
-              )
-            : Wrap(
-                crossAxisAlignment: WrapCrossAlignment.center,
-                alignment: WrapAlignment.center,
-                spacing: 5,
-                children: [
-                  if (enhanced)
-                    AnimatedSwitcher(
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 195),
-                      switchInCurve: Curves.easeOutBack,
-                      transitionBuilder: (child, motion) =>
-                          ScaleTransition(scale: motion, child: child),
-                      child: SizedBox(
-                        key: ValueKey((entryId, effect)),
-                        width: 30,
-                        height: 28,
-                        child: effect == null
-                            ? const ExpressionFace(Expression.wave, size: 28)
-                            : _ImpactPose(effect, size: 28, play: true),
-                      ),
-                    )
-                  else if (effect == null)
-                    const ExpressionFace(Expression.wave, size: 29)
-                  else
-                    _ImpactPose(effect, size: 28),
-                  if (!short) Text(label),
-                ],
-              ),
-      );
-      if (enhanced) {
-        return CallbackShortcuts(
-          bindings: {
-            if (fast)
-              const SingleActivator(LogicalKeyboardKey.enter, shift: true):
-                  openQuick,
-          },
-          child: Tooltip(
-            triggerMode: TooltipTriggerMode.manual,
-            message: fast
-                ? context.tr('{0} · اضغط مطوّلًا للتفاعل السريع', [label])
-                : label,
-            child: Semantics(
-              selected: effect != null,
-              onLongPressHint: fast ? context.tr('فتح التفاعلات الخاصة') : null,
-              child: reaction,
-            ),
-          ),
-        );
-      }
-      return Tooltip(
-        message: effect == null
-            ? context.tr('كلامك أثّر فيّ')
-            : context.tr('تغيير أو إلغاء التقدير'),
-        child: reaction,
-      );
-    }
+        child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          alignment: WrapAlignment.center,
+          spacing: 5,
+          children: [
+            if (effect == null)
+              const ExpressionFace(Expression.wave, size: 29)
+            else
+              _ImpactPose(effect, size: 28),
+            Text(effect?.label ?? context.tr('تفاعل')),
+          ],
+        ),
+      ),
+    );
 
     final discussion = count == 0
         ? context.tr('النقاش')
@@ -1050,72 +1001,596 @@ class _EntryActions extends ConsumerWidget {
               icon: icon,
               label: Text(label),
               style: TextButton.styleFrom(
-                foregroundColor: enhanced ? c.onSurfaceVariant : null,
                 padding: const EdgeInsets.symmetric(horizontal: 6),
               ),
             )
           : IconButton(
               key: buttonKey,
               tooltip: label,
-              color: enhanced ? c.onSurfaceVariant : null,
               onPressed: s.busy ? null : write,
               icon: icon,
             );
     }
 
-    Widget controls70(
+    // Other ways to respond, listed with an explanation instead of a long
+    // menu. Each one still checks the exact turn before opening an editor.
+    final written = enhanced ? _effectIndex(board).mine[entryId] : null;
+    final ways = <_Way81>[
+      if (enhanced && canDiscuss)
+        (
+          value: 'ask',
+          key: ValueKey('live-menu-ask-$entryId'),
+          icon: Icons.help_outline_rounded,
+          title: context.tr('اسأل عن تفصيلة'),
+          about: context.tr('سؤال قصير يوضّح الكلام قبل ما تحكم.'),
+        ),
+      if (enhanced && _canPassage(board, e))
+        (
+          value: 'passage',
+          key: ValueKey('passage-write-$entryId'),
+          icon: Icons.format_quote_rounded,
+          title: context.tr('ردّ على جملة'),
+          about: context.tr('اختار جملة واحدة وردّ عليها بس.'),
+        ),
+      if (enhanced && canDiscuss)
+        (
+          value: 'disagree',
+          key: ValueKey('live-menu-disagree-$entryId'),
+          icon: Icons.forum_outlined,
+          title: context.tr('اختلف باحترام'),
+          about: context.tr('قول رأي مختلف من غير ما تهاجم صاحبه.'),
+        ),
+      if (enhanced && canMove)
+        (
+          value: 'move',
+          key: ValueKey('live-menu-move-$entryId'),
+          icon: Icons.alt_route_rounded,
+          title: _myMove(board, e) == null
+              ? context.tr('لو أنا مكانك')
+              : context.tr('راجع اختيارك'),
+          about: context.tr('قول كنت هتعمل إيه في نفس الموقف.'),
+        ),
+      if (enhanced && canCheck)
+        (
+          value: 'understand',
+          key: ValueKey('live-menu-understand-$entryId'),
+          icon: Icons.check_circle_outline_rounded,
+          title: Understanding.check.label,
+          about: context.tr('اكتب اللي فهمته، وصاحب الكلام يأكّده أو يوضّحه.'),
+        ),
+      if (canVoice)
+        (
+          value: 'voice',
+          key: ValueKey('voice-write-$entryId'),
+          icon: Icons.record_voice_over_outlined,
+          title: context.tr('هتقول إيه؟'),
+          about: context.tr('اكتب الجملة اللي كنت هتقولها للشخص التاني.'),
+        ),
+      if (canGround)
+        (
+          value: 'ground',
+          key: ValueKey('ground-write-$entryId'),
+          icon: Icons.join_inner_rounded,
+          title: groundMode.label,
+          about: context.tr('قول متفق معاه في إيه ومختلف في إيه.'),
+        ),
+      if (heard != null)
+        (
+          value: heard.wire,
+          key: ValueKey('heard-write-$entryId'),
+          icon: Icons.hearing_rounded,
+          title: heard.label,
+          about: heard == Heard.note
+              ? context.tr('قول الكلام وصلك إزاي وإيه اللي كان يفرق معاك.')
+              : context.tr('اكتب نفس الفكرة بكلام أوضح.'),
+        ),
+      if (enhanced && canLink)
+        (
+          value: 'quote',
+          key: ValueKey('live-menu-quote-$entryId'),
+          icon: Icons.post_add_rounded,
+          title: context.tr('احكي موقف شبهه'),
+          about: context.tr('منشور جديد منك مربوط بالكلام ده.'),
+        ),
+      if (enhanced && _canWriteEffect(board, e))
+        (
+          value: 'publicEffect',
+          key: ValueKey('live-menu-effect-$entryId'),
+          icon: Icons.volunteer_activism_outlined,
+          title: context.tr('فرق معايا'),
+          about: context.tr('ردّ ظاهر للكل تحكي فيه الكلام غيّر إيه.'),
+        )
+      else if (written != null)
+        (
+          value: 'openEffect',
+          key: ValueKey('live-menu-open-effect-$entryId'),
+          icon: Icons.volunteer_activism_outlined,
+          title: context.tr('ردّك المنشور'),
+          about: context.tr('ردّ ظاهر للكل تحكي فيه الكلام غيّر إيه.'),
+        ),
+      if (enhanced && canLinkUpdate && e.parent != null)
+        (
+          value: 'update81',
+          key: ValueKey('live-update-$entryId'),
+          icon: Icons.add_link_rounded,
+          title: context.tr('اربط ردّه بتحديثك'),
+          about: context.tr('احكي اللي حصل بعد ما سمعت ردّه.'),
+        ),
+      if (care || answerCare)
+        (
+          value: 'careAsk',
+          key: ValueKey('care-write-$entryId'),
+          icon: Icons.favorite_border_rounded,
+          title: answerCare ? CheckIn.update.label : CheckIn.ask.label,
+          about: answerCare
+              ? CheckIn.update.hint
+              : context.tr('اسأله عن اللي حصل معاه من وقتها.'),
+        ),
+      if (care)
+        (
+          value: 'careLater',
+          key: ValueKey('care-later-$entryId'),
+          icon: Icons.schedule_outlined,
+          title: s.later.contains(entryId)
+              ? context.tr('شيل من «أسأل بعدين»')
+              : context.tr('أسأل بعدين'),
+          about: context.tr('احفظها عندك عشان تفتكر تسأله.'),
+        ),
+      if (opinions)
+        (
+          value: 'opinions',
+          key: ValueKey('opinion-menu-$entryId'),
+          icon: Icons.groups_outlined,
+          title: context.tr('أكتر من رأي'),
+          about: context.tr('اقرأ الآراء المختلفة على نفس الكلام.'),
+        ),
+      if (canMention)
+        (
+          value: 'mention69',
+          key: ValueKey('mention-menu69-$entryId'),
+          icon: Icons.alternate_email_rounded,
+          title: context.tr('إشارة خاصة لشخص'),
+          about: context.tr('ادعُ حد بتتابعوا بعض يقول رأيه.'),
+        ),
+      if (canDiscover)
+        (
+          value: 'circle',
+          key: ValueKey('circle-see-$entryId'),
+          icon: Icons.person_search_outlined,
+          title: context.tr('شوفه في موقف تاني'),
+          about: context.tr('اقرأ مواقف تانية لنفس الشخص.'),
+        ),
+    ];
+    PopupMenuItem<String> item(
+      IconData icon,
+      String value,
+      String label, {
+      Key? key,
+      bool danger = false,
+    }) => PopupMenuItem(
+      key: key,
+      value: value,
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: danger ? c.error : c.onSurfaceVariant),
+          const SizedBox(width: 12),
+          Expanded(child: Text(label)),
+        ],
+      ),
+    );
+    final watch = item(
+      watched
+          ? Icons.notifications_off_outlined
+          : Icons.notifications_none_rounded,
+      watched ? 'unwatch' : 'watch',
+      watched ? context.tr('إلغاء متابعة النقاش') : context.tr('تابع النقاش'),
+      key: ValueKey('live-watch-$entryId'),
+    );
+    final share = item(
+      Icons.link_rounded,
+      'share',
+      e.parent == null
+          ? context.tr('نسخ رابط النقاش')
+          : context.tr('نسخ رابط الردّ'),
+      key: ValueKey('live-share-$entryId'),
+    );
+    final safety = [
+      item(Icons.flag_outlined, 'report', context.tr('إبلاغ'), danger: true),
+      item(
+        Icons.block_rounded,
+        'block',
+        context.tr('حظر الشخصية'),
+        danger: true,
+      ),
+    ];
+    final withdraw = item(
+      Icons.delete_outline_rounded,
+      'withdraw',
+      context.tr('حذف مشاركتي'),
+      danger: true,
+    );
+    // Reporting and blocking open the menu, so they are never below the fold.
+    List<PopupMenuEntry<String>> simpleMenu(BuildContext ctx) => [
+      if (!self) ...[...safety, const PopupMenuDivider()],
+      if (canPin)
+        item(
+          pinned ? Icons.push_pin : Icons.push_pin_outlined,
+          'pin69',
+          pinned ? ctx.tr('إلغاء التثبيت') : ctx.tr('تثبيت ردّ ساعدني'),
+          key: ValueKey('pin-menu69-$entryId'),
+        ),
+      if (canPick)
+        item(
+          Icons.auto_stories_outlined,
+          'pick',
+          picked ? ctx.tr('تعديل في حكايتي') : ctx.tr('ضيف لحكايتي'),
+          key: ValueKey('story-write-$entryId'),
+        ),
+      if (canFollow)
+        item(
+          s.following.contains(e.authorId)
+              ? Icons.person_remove_outlined
+              : Icons.person_add_alt_outlined,
+          'circleFollow',
+          s.following.contains(e.authorId)
+              ? ctx.tr('إلغاء المتابعة')
+              : ctx.tr('تابع من هنا'),
+          key: ValueKey('circle-follow-menu-$entryId'),
+        ),
+      if (e.parent != null) ?_branchWatchMenu71(ctx, s, e),
+      watch,
+      share,
+      if (ways.isNotEmpty) ...[
+        const PopupMenuDivider(),
+        item(
+          Icons.more_horiz_rounded,
+          'ways81',
+          ctx.tr('طرق تانية للردّ'),
+          key: ValueKey('ways81-$entryId'),
+        ),
+      ],
+      if (self) ...[const PopupMenuDivider(), withdraw],
+    ];
+    List<PopupMenuEntry<String>> oldMenu(BuildContext ctx, bool quote) => [
+      if (canDiscuss) ...[
+        PopupMenuItem(
+          key: ValueKey('live-menu-ask-$entryId'),
+          value: 'ask',
+          child: Text(ctx.tr('اسأل عن تفصيلة')),
+        ),
+        PopupMenuItem(
+          key: ValueKey('live-menu-disagree-$entryId'),
+          value: 'disagree',
+          child: Text(ctx.tr('اختلف باحترام')),
+        ),
+      ],
+      if (_canWriteEffect(board, e))
+        PopupMenuItem(
+          key: ValueKey('live-menu-effect-$entryId'),
+          value: 'publicEffect',
+          child: Text(ctx.tr('فرق معايا')),
+        ),
+      if (canCheck)
+        PopupMenuItem(
+          key: ValueKey('live-menu-understand-$entryId'),
+          value: 'understand',
+          child: Text(Understanding.check.label),
+        ),
+      if (canMove)
+        PopupMenuItem(
+          key: ValueKey('live-menu-move-$entryId'),
+          value: 'move',
+          child: Text(
+            _myMove(board, e) == null
+                ? ctx.tr('لو أنا مكانك')
+                : ctx.tr('راجع اختيارك'),
+          ),
+        ),
+      if (quote)
+        PopupMenuItem(
+          key: ValueKey('live-menu-quote-$entryId'),
+          value: 'quote',
+          child: Text(ctx.tr('احكي موقف شبهه')),
+        ),
+      share,
+      watch,
+      if (self) withdraw else ...safety,
+    ];
+    final save = IconButton(
+      key: ValueKey('live-save-$entryId'),
+      tooltip: saved ? context.tr('إزالة من المحفوظات') : context.tr('حفظ'),
+      onPressed: s.busy
+          ? null
+          : () => _act(context, ref, 'save', {'post': e.id, 'enabled': !saved}),
+      icon: Icon(
+        saved ? Icons.bookmark_rounded : Icons.bookmark_outline_rounded,
+        color: saved ? c.primary : c.onSurfaceVariant,
+        size: 22,
+      ),
+    );
+    Widget overflow(
+      List<PopupMenuEntry<String>> Function(BuildContext) items, {
       VoidCallback? openPart,
-      Widget? editor,
       VoidCallback? openAsk,
-    ) => LayoutBuilder(
+    }) {
+      // The menu can outlive a refresh. Every action checks the turn again.
+      Future<void> choose(String value) async {
+        if (value == 'ways81') {
+          final way = await _pickWay81(context, ways);
+          if (way == null || !context.mounted) return;
+          value = way;
+        }
+        if (!context.mounted) return;
+        final latest = ref.read(liveProvider);
+        final target = latest.board?.entries[e.id];
+        if (latest.me?.id != viewer ||
+            target == null ||
+            target.authorId != e.authorId ||
+            target.parent != e.parent ||
+            latest.board?.entries[rootId] == null) {
+          return;
+        }
+        if (value == 'watch71' && enhanced && e.parent != null) {
+          await _branchWatchAction71(context, ref, s, e);
+          return;
+        }
+        if (value == 'pin69' && canPin) {
+          if (_pin69(latest, rootId) == _pin69(s, rootId)) {
+            await _chooseReply69(context, ref, e);
+          }
+          return;
+        }
+        if (value == 'mention69' && canMention) {
+          await _inviteOpinion(context, e, hidden, mention: true);
+          return;
+        }
+        if (value == 'pick' && canPick) {
+          if (latest.busy ||
+              !latest.pickSources.contains(target.id) ||
+              target.authorId != viewer ||
+              _readTurn(e) != _readTurn(target)) {
+            return;
+          }
+          final own = _picksFor(latest, viewer);
+          if (picked != own.any((p) => p.post == target.id)) return;
+          if (!picked && own.length >= 3) {
+            await _managePicks(context);
+          } else {
+            await _editPick(context, target);
+          }
+          return;
+        }
+        if (value == 'passage' && enhanced) {
+          if (openPart != null) return openPart();
+          return _replyToPassage(context, e);
+        }
+        if (value == 'opinions') {
+          openRound();
+          return;
+        }
+        if (value == 'circle') {
+          discover();
+          return;
+        }
+        if (value == 'circleFollow' && canFollow) {
+          await _changeCircleFollow(
+            context,
+            ref,
+            e,
+            hidden: hidden,
+            viewer: viewer,
+            following: s.following.contains(e.authorId),
+          );
+          return;
+        }
+        if (value == 'ground') return writeGround();
+        if (value == 'voice') return writeVoice();
+        if (value == heard?.wire) return writeHeard(value);
+        if (value == 'careLater' || value == 'careAsk') {
+          return careAction(value);
+        }
+        if (value == 'publicEffect') return publicNote();
+        if (value == 'update81') {
+          if (latest.busy) return;
+          return _composeLive(
+            context,
+            parent: rootId,
+            replyTo: e.parent == null ? null : e.id,
+            outcome: true,
+          );
+        }
+        if (value == 'openEffect') {
+          return publicNote(written?.reply.id);
+        }
+        if (value == 'understand') {
+          if (!latest.busy &&
+              target.body == e.body &&
+              target.replyTo == e.replyTo &&
+              target.created == e.created &&
+              _canUnderstand(latest.board!, target, Understanding.check)) {
+            await _writeUnderstanding(
+              context,
+              target,
+              Understanding.check,
+              hidden: hidden,
+            );
+          }
+        } else if (value == 'move') {
+          if (!latest.busy && _canMove(latest.board!, target)) {
+            await _writeMove(context, target);
+          }
+        } else if (value == 'ask' && openAsk != null) {
+          openAsk();
+        } else if (value == 'ask' || value == 'disagree') {
+          await startDialogue(
+            value == 'ask' ? ReplyStyle.ask : ReplyStyle.disagree,
+          );
+        } else if (value == 'quote') {
+          if (!latest.busy && _canWriteFrom(latest.board!, target)) {
+            await _composeLive(context, quoteId: target.id);
+          }
+        } else if (value == 'share') {
+          await _sharePost(context, e.id);
+        } else if (value == 'watch' || value == 'unwatch') {
+          // The menu can outlive a refresh. Apply the displayed
+          // action only if the discussion still needs the change.
+          final enable = value == 'watch';
+          if (latest.busy || latest.watched.contains(rootId) == enable) {
+            return;
+          }
+          await _act(
+            context,
+            ref,
+            'watch',
+            {'post': rootId, 'enabled': enable},
+            success: enable
+                ? context.tr('هتلاقي الردود الجديدة في «النشاط».')
+                : null,
+          );
+        } else if (value == 'withdraw') {
+          final yes = await _confirmAction(
+            context,
+            context.tr('حذف مشاركتي'),
+            context.tr(
+              'هتختفي المشاركة من غريب. لو ده منشور، الردود عليه هتختفي كمان.',
+            ),
+            context.tr('حذف'),
+          );
+          if (context.mounted && yes) {
+            await _act(context, ref, 'withdraw', {'post': e.id});
+          }
+        } else if (value == 'block') {
+          await _blockLive(context, ref, e.authorId);
+        } else if (value == 'report') {
+          await _reportLive(context, ref, e);
+        }
+      }
+
+      return PopupMenuButton<String>(
+        key: ValueKey('live-menu-$entryId'),
+        enabled: !s.busy,
+        icon: Icon(Icons.more_horiz_rounded, color: c.onSurfaceVariant),
+        onSelected: choose,
+        itemBuilder: items,
+      );
+    }
+
+    Widget openButton({required bool compact}) => compact
+        ? IconButton(
+            key: ValueKey('live-open-$entryId'),
+            onPressed: open,
+            tooltip: discussion,
+            icon: Badge.count(
+              count: count,
+              isLabelVisible: count != 0,
+              backgroundColor: c.primaryContainer,
+              textColor: c.onPrimaryContainer,
+              child: const Icon(Icons.forum_outlined, size: 20),
+            ),
+          )
+        : TextButton.icon(
+            key: ValueKey('live-open-$entryId'),
+            onPressed: open,
+            style: enhanced
+                ? TextButton.styleFrom(
+                    foregroundColor: c.onSurfaceVariant,
+                    minimumSize: const Size(48, 44),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  )
+                : null,
+            icon: const Icon(Icons.forum_outlined, size: 20),
+            label: Text(discussion),
+          );
+    Widget replyButton({required bool compact}) => compact
+        ? IconButton(
+            key: ValueKey('live-reply-$entryId'),
+            onPressed: reply,
+            tooltip: context.tr('ردّ'),
+            icon: const Icon(Icons.reply_rounded, size: 22),
+          )
+        : TextButton.icon(
+            key: ValueKey('live-reply-$entryId'),
+            onPressed: reply,
+            label: Text(context.tr('ردّ')),
+            icon: const Icon(Icons.reply_rounded, size: 21),
+          );
+
+    // One row: read, react, keep, more. A home card already ends with its own
+    // reply box, so it doesn't repeat the reply button.
+    Widget simpleRow(_Slots81 slots) {
+      final feed = context.findAncestorWidgetOfExactType<_FeedEntry>();
+      final boxed =
+          !inThread &&
+          e.parent == null &&
+          feed != null &&
+          feed.item.id == e.id &&
+          feed.query.isEmpty;
+      return Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
+        children: [
+          if (!inThread) openButton(compact: false),
+          if (!boxed) replyButton(compact: false),
+          if (!self)
+            _ReactTrigger81(
+              id: entryId,
+              selected: effect,
+              open: strip ? slots.reacting : null,
+              onPressed: s.busy
+                  ? null
+                  : strip
+                  ? slots.react
+                  : () => impact(),
+              onLongPress: fast ? openQuick : null,
+            ),
+          // An open question is addressed to this reader, so it stays here.
+          if (strip && follow != null && !follow.asking)
+            _AskButton71(
+              turn: follow,
+              target: e,
+              viewer: viewer,
+              hidden: hidden,
+              open: fast ? slots.ask : null,
+            ),
+          save,
+          overflow(
+            simpleMenu,
+            openPart: strip && fast ? slots.part : null,
+            openAsk: strip && fast && follow != null && follow.asking
+                ? slots.ask
+                : null,
+          ),
+        ],
+      );
+    }
+
+    Widget oldRow() => LayoutBuilder(
       builder: (context, box) {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
         // Keep the touch targets stable as text grows. A thread already
         // has the discussion open, leaving more room for the reply label.
-        final inlineMention = inThread && canMention && box.maxWidth >= 250;
-        final controls = ((inThread ? 3 : 4) + (inlineMention ? 1 : 0)) * 48.0;
-        // Enhanced cards keep the quote and follow-up question in the menu.
-        final inlineQuote = canLink && !enhanced;
-        final extra = inlineQuote ? 48.0 : 0.0;
-        // Keep the action bar stable after choosing a long reaction label.
-        // On phones the selected character remains visible and labelled for
-        // screen readers. Save, reply and discussion stay in the same row.
-        final room =
-            box.maxWidth -
-            controls -
-            extra -
-            (follow != null && !self
-                ? (box.maxWidth / scale > 490 ? 144 : 82) * scale
-                : 0);
-        final neutralWidth = (enhanced ? 47 : 37) + 36 * scale;
-        final labelWidth = effect == null ? neutralWidth : 45 + 144 * scale;
-        final short = enhanced && room >= 48 && room < labelWidth;
-        final reactionSpace = strip
-            ? (room >= 38 + 77 * scale ? 38 + 77 * scale : 48.0)
-            : short
-            ? math.min(room, neutralWidth)
-            : labelWidth;
+        final controls = (inThread ? 3 : 4) * 48.0;
+        final extra = canLink ? 48.0 : 0.0;
+        final reactionSpace = effect == null
+            ? 37 + 36 * scale
+            : 45 + 144 * scale;
         final separate =
-            !strip && !self && box.maxWidth < controls + reactionSpace + extra;
+            !self && box.maxWidth < controls + reactionSpace + extra;
         final showLabel =
             box.maxWidth >=
             controls + reactionSpace + (inThread ? 220 : 285) * scale;
-        // The follow-up action consumes a whole target, too. Reserve it
-        // before deciding whether the visible discussion labels will fit.
         final compact =
-            (strip && follow != null && box.maxWidth / scale < 410) ||
             box.maxWidth <
-                controls +
-                    (separate ? 0 : extra) +
-                    (inThread ? 34 : 89) * scale +
-                    (separate || self ? 0 : reactionSpace);
+            controls +
+                (separate ? 0 : extra) +
+                (inThread ? 34 : 89) * scale +
+                (separate || self ? 0 : reactionSpace);
         // Keep the shortcut in an existing row only when there's room
         // for a full touch target. Both actions stay in the overflow menu.
         final labels =
             (compact ? 0 : (inThread ? 45 : 125) * scale) +
             (canLink && showLabel ? 158 * scale : 0);
         final inlineAsk =
-            !enhanced &&
             canDiscuss &&
             box.maxWidth >=
                 reactionSpace + extra + 48 + (separate ? 0 : controls + labels);
@@ -1129,7 +1604,7 @@ class _EntryActions extends ConsumerWidget {
                 children: [
                   react(),
                   if (inlineAsk) ask,
-                  if (inlineQuote)
+                  if (canLink)
                     linkAction(
                       box.maxWidth >=
                           reactionSpace + (inlineAsk ? 48 : 0) + 155 * scale,
@@ -1140,585 +1615,188 @@ class _EntryActions extends ConsumerWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               alignment: WrapAlignment.spaceBetween,
               children: [
-                if (!inThread)
-                  if (compact)
-                    IconButton(
-                      key: ValueKey('live-open-$entryId'),
-                      onPressed: open,
-                      tooltip: discussion,
-                      icon: Badge.count(
-                        count: count,
-                        isLabelVisible: count != 0,
-                        backgroundColor: c.primaryContainer,
-                        textColor: c.onPrimaryContainer,
-                        child: const Icon(Icons.forum_outlined, size: 20),
-                      ),
-                    )
-                  else
-                    TextButton.icon(
-                      key: ValueKey('live-open-$entryId'),
-                      onPressed: open,
-                      style: enhanced
-                          ? TextButton.styleFrom(
-                              foregroundColor: c.onSurfaceVariant,
-                            )
-                          : null,
-                      icon: const Icon(Icons.forum_outlined, size: 20),
-                      label: Text(discussion),
-                    ),
-                if (compact)
-                  IconButton(
-                    key: ValueKey('live-reply-$entryId'),
-                    onPressed: reply,
-                    tooltip: context.tr('ردّ'),
-                    icon: const Icon(Icons.reply_rounded, size: 22),
-                  )
-                else
-                  TextButton.icon(
-                    key: ValueKey('live-reply-$entryId'),
-                    onPressed: reply,
-                    label: Text(context.tr('ردّ')),
-                    icon: const Icon(Icons.reply_rounded, size: 21),
-                  ),
+                if (!inThread) openButton(compact: compact),
+                replyButton(compact: compact),
                 if (inlineAsk && !separate) ask,
-                if (strip && follow != null)
-                  _AskButton71(
-                    turn: follow,
-                    target: e,
-                    viewer: viewer,
-                    hidden: hidden,
-                    open: fast ? openAsk : null,
-                    short: box.maxWidth / scale < 490,
-                    iconOnly: box.maxWidth < 273 + 45 * scale,
-                  ),
-                if (strip)
-                  _PartButton70(
-                    id: entryId,
-                    onOpen: fast ? openPart : null,
-                    compact: reactionSpace == 48,
-                  )
-                else if (!self && !separate)
-                  react(short: short),
-                if (inlineQuote && !separate) linkAction(showLabel),
-                if (inlineMention)
-                  IconButton(
-                    key: ValueKey('mention69-$entryId'),
-                    tooltip: context.tr('إشارة خاصة لشخص'),
-                    onPressed: s.busy || s.offline
-                        ? null
-                        : () =>
-                              _inviteOpinion(context, e, hidden, mention: true),
-                    icon: Icon(
-                      Icons.alternate_email_rounded,
-                      size: 21,
-                      color: c.onSurfaceVariant,
-                    ),
-                  ),
-                IconButton(
-                  key: ValueKey('live-save-$entryId'),
-                  tooltip: saved
-                      ? context.tr('إزالة من المحفوظات')
-                      : context.tr('حفظ'),
-                  onPressed: s.busy
-                      ? null
-                      : () => _act(context, ref, 'save', {
-                          'post': e.id,
-                          'enabled': !saved,
-                        }),
-                  icon: Icon(
-                    saved
-                        ? Icons.bookmark_rounded
-                        : Icons.bookmark_outline_rounded,
-                    color: saved ? c.primary : c.onSurfaceVariant,
-                    size: 22,
-                  ),
-                ),
-                PopupMenuButton<String>(
-                  key: ValueKey('live-menu-$entryId'),
-                  enabled: !s.busy,
-                  icon: Icon(
-                    Icons.more_horiz_rounded,
-                    color: c.onSurfaceVariant,
-                  ),
-                  onSelected: (value) async {
-                    if (!context.mounted) return;
-                    final latest = ref.read(liveProvider);
-                    final target = latest.board?.entries[e.id];
-                    if (latest.me?.id != viewer ||
-                        target == null ||
-                        target.authorId != e.authorId ||
-                        target.parent != e.parent ||
-                        latest.board?.entries[rootId] == null) {
-                      return;
-                    }
-                    if (value == 'watch71' && enhanced && e.parent != null) {
-                      await _branchWatchAction71(context, ref, s, e);
-                      return;
-                    }
-                    if (value == 'pin69' && canPin) {
-                      if (_pin69(latest, rootId) == _pin69(s, rootId)) {
-                        await _chooseReply69(context, ref, e);
-                      }
-                      return;
-                    }
-                    if (value == 'mention69' && canMention) {
-                      await _inviteOpinion(context, e, hidden, mention: true);
-                      return;
-                    }
-                    if (value == 'pick' && canPick) {
-                      if (latest.busy ||
-                          !latest.pickSources.contains(target.id) ||
-                          target.authorId != viewer ||
-                          _readTurn(e) != _readTurn(target)) {
-                        return;
-                      }
-                      final own = _picksFor(latest, viewer);
-                      if (picked != own.any((p) => p.post == target.id)) return;
-                      if (!picked && own.length >= 3) {
-                        await _managePicks(context);
-                      } else {
-                        await _editPick(context, target);
-                      }
-                      return;
-                    }
-                    if (value == 'passage' && enhanced) {
-                      return _replyToPassage(context, e);
-                    }
-                    if (value == 'opinions') {
-                      openRound();
-                      return;
-                    }
-                    if (value == 'circle') {
-                      discover();
-                      return;
-                    }
-                    if (value == 'circleFollow' && canFollow) {
-                      await _changeCircleFollow(
-                        context,
-                        ref,
-                        e,
-                        hidden: hidden,
-                        viewer: viewer,
-                        following: s.following.contains(e.authorId),
-                      );
-                      return;
-                    }
-                    if (value == 'ground') return writeGround();
-                    if (value == 'voice') return writeVoice();
-                    if (value == heard?.wire) return writeHeard(value);
-                    if (value == 'careLater' || value == 'careAsk') {
-                      return careAction(value);
-                    }
-                    if (value == 'publicEffect') return publicNote();
-                    if (value == 'understand') {
-                      if (!latest.busy &&
-                          target.body == e.body &&
-                          target.replyTo == e.replyTo &&
-                          target.created == e.created &&
-                          _canUnderstand(
-                            latest.board!,
-                            target,
-                            Understanding.check,
-                          )) {
-                        await _writeUnderstanding(
-                          context,
-                          target,
-                          Understanding.check,
-                          hidden: hidden,
-                        );
-                      }
-                    } else if (value == 'move') {
-                      if (!latest.busy && _canMove(latest.board!, target)) {
-                        await _writeMove(context, target);
-                      }
-                    } else if (value == 'ask' || value == 'disagree') {
-                      await startDialogue(
-                        value == 'ask' ? ReplyStyle.ask : ReplyStyle.disagree,
-                      );
-                    } else if (value == 'quote') {
-                      if (!latest.busy &&
-                          _canWriteFrom(latest.board!, target)) {
-                        await _composeLive(context, quoteId: target.id);
-                      }
-                    } else if (value == 'share') {
-                      await _sharePost(context, e.id);
-                    } else if (value == 'watch' || value == 'unwatch') {
-                      // The menu can outlive a refresh. Apply the displayed
-                      // action only if the discussion still needs the change.
-                      final enable = value == 'watch';
-                      if (latest.busy ||
-                          latest.watched.contains(rootId) == enable) {
-                        return;
-                      }
-                      await _act(
-                        context,
-                        ref,
-                        'watch',
-                        {'post': rootId, 'enabled': enable},
-                        success: enable
-                            ? context.tr('هتلاقي الردود الجديدة في «النشاط».')
-                            : null,
-                      );
-                    } else if (value == 'withdraw') {
-                      final yes = await _confirmAction(
-                        context,
-                        context.tr('حذف مشاركتي'),
-                        context.tr(
-                          'هتختفي المشاركة من غريب. لو ده منشور، الردود عليه هتختفي كمان.',
-                        ),
-                        context.tr('حذف'),
-                      );
-                      if (context.mounted && yes) {
-                        await _act(context, ref, 'withdraw', {'post': e.id});
-                      }
-                    } else if (value == 'block') {
-                      await _blockLive(context, ref, e.authorId);
-                    } else if (value == 'report') {
-                      await _reportLive(context, ref, e);
-                    }
-                  },
-                  itemBuilder: (ctx) => [
-                    if (canPin)
-                      PopupMenuItem(
-                        key: ValueKey('pin-menu69-$entryId'),
-                        value: 'pin69',
-                        child: Text(
-                          pinned
-                              ? ctx.tr('إلغاء التثبيت')
-                              : ctx.tr('تثبيت ردّ ساعدني'),
-                        ),
-                      ),
-                    if (enhanced && e.parent != null)
-                      if (_branchWatchMenu71(ctx, s, e) case final watch?)
-                        watch,
-                    if (enhanced && canLink)
-                      PopupMenuItem(
-                        key: ValueKey('live-menu-quote-$entryId'),
-                        value: 'quote',
-                        child: Text(ctx.tr('احكي موقف شبهه')),
-                      ),
-                    if (canMention)
-                      PopupMenuItem(
-                        key: ValueKey('mention-menu69-$entryId'),
-                        value: 'mention69',
-                        child: Text(ctx.tr('إشارة خاصة لشخص')),
-                      ),
-                    if (opinions)
-                      PopupMenuItem(
-                        key: ValueKey('opinion-menu-$entryId'),
-                        value: 'opinions',
-                        child: Text(context.tr('أكتر من رأي')),
-                      ),
-
-                    if (canFollow)
-                      PopupMenuItem(
-                        key: ValueKey('circle-follow-menu-$entryId'),
-                        value: 'circleFollow',
-                        child: Text(
-                          s.following.contains(e.authorId)
-                              ? context.tr('إلغاء المتابعة')
-                              : context.tr('تابع من هنا'),
-                        ),
-                      ),
-                    if (canDiscover)
-                      PopupMenuItem(
-                        key: ValueKey('circle-see-$entryId'),
-                        value: 'circle',
-                        child: Text(context.tr('شوفه في موقف تاني')),
-                      ),
-                    if (heard != null)
-                      PopupMenuItem(
-                        key: ValueKey('heard-write-$entryId'),
-                        value: heard.wire,
-                        child: Text(heard.label),
-                      ),
-                    if (canVoice)
-                      PopupMenuItem(
-                        key: ValueKey('voice-write-$entryId'),
-                        value: 'voice',
-                        child: Text(context.tr('هتقول إيه؟')),
-                      ),
-                    if (enhanced && _canPassage(board, e))
-                      PopupMenuItem(
-                        key: ValueKey('passage-write-$entryId'),
-                        value: 'passage',
-                        child: Text(context.tr('ردّ على جملة')),
-                      ),
-                    if (canPick)
-                      PopupMenuItem(
-                        key: ValueKey('story-write-$entryId'),
-                        value: 'pick',
-                        child: Text(
-                          picked
-                              ? context.tr('تعديل في حكايتي')
-                              : context.tr('ضيف لحكايتي'),
-                        ),
-                      ),
-                    if (canGround)
-                      PopupMenuItem(
-                        key: ValueKey('ground-write-$entryId'),
-                        value: 'ground',
-                        child: Text(groundMode.label),
-                      ),
-                    if (care || answerCare)
-                      PopupMenuItem(
-                        key: ValueKey('care-write-$entryId'),
-                        value: 'careAsk',
-                        child: Text(
-                          answerCare ? CheckIn.update.label : CheckIn.ask.label,
-                        ),
-                      ),
-                    if (care)
-                      PopupMenuItem(
-                        key: ValueKey('care-later-$entryId'),
-                        value: 'careLater',
-                        child: Text(
-                          s.later.contains(entryId)
-                              ? ctx.tr('شيل من «أسأل بعدين»')
-                              : ctx.tr('أسأل بعدين'),
-                        ),
-                      ),
-                    if (canDiscuss) ...[
-                      PopupMenuItem(
-                        key: ValueKey('live-menu-ask-$entryId'),
-                        value: 'ask',
-                        child: Text(ctx.tr('اسأل عن تفصيلة')),
-                      ),
-                      PopupMenuItem(
-                        key: ValueKey('live-menu-disagree-$entryId'),
-                        value: 'disagree',
-                        child: Text(ctx.tr('اختلف باحترام')),
-                      ),
-                    ],
-                    if (_canWriteEffect(board, e))
-                      PopupMenuItem(
-                        key: ValueKey('live-menu-effect-$entryId'),
-                        value: 'publicEffect',
-                        child: Text(ctx.tr('فرق معايا')),
-                      ),
-                    if (canCheck)
-                      PopupMenuItem(
-                        key: ValueKey('live-menu-understand-$entryId'),
-                        value: 'understand',
-                        child: Text(Understanding.check.label),
-                      ),
-                    if (canMove)
-                      PopupMenuItem(
-                        key: ValueKey('live-menu-move-$entryId'),
-                        value: 'move',
-                        child: Text(
-                          _myMove(board, e) == null
-                              ? ctx.tr('لو أنا مكانك')
-                              : ctx.tr('راجع اختيارك'),
-                        ),
-                      ),
-                    if (!enhanced && canLink && (!showLabel || !inlineQuote))
-                      PopupMenuItem(
-                        key: ValueKey('live-menu-quote-$entryId'),
-                        value: 'quote',
-                        child: Text(ctx.tr('احكي موقف شبهه')),
-                      ),
-                    PopupMenuItem(
-                      key: ValueKey('live-share-$entryId'),
-                      value: 'share',
-                      child: Text(
-                        e.parent == null
-                            ? ctx.tr('نسخ رابط النقاش')
-                            : ctx.tr('نسخ رابط الردّ'),
-                      ),
-                    ),
-                    PopupMenuItem(
-                      key: ValueKey('live-watch-$entryId'),
-                      value: watched ? 'unwatch' : 'watch',
-                      child: Text(
-                        watched
-                            ? ctx.tr('إلغاء متابعة النقاش')
-                            : ctx.tr('تابع النقاش'),
-                      ),
-                    ),
-                    if (self)
-                      PopupMenuItem(
-                        value: 'withdraw',
-                        child: Text(ctx.tr('حذف مشاركتي')),
-                      )
-                    else ...[
-                      PopupMenuItem(
-                        value: 'report',
-                        child: Text(ctx.tr('إبلاغ')),
-                      ),
-                      PopupMenuItem(
-                        value: 'block',
-                        child: Text(ctx.tr('حظر الشخصية')),
-                      ),
-                    ],
-                  ],
-                ),
+                if (!self && !separate) react(),
+                if (canLink && !separate) linkAction(showLabel),
+                save,
+                overflow((ctx) => oldMenu(ctx, canLink && !showLabel)),
               ],
             ),
-            if (self && follow != null && inThread)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  key: ValueKey('status71-$entryId'),
-                  onPressed: s.busy
-                      ? null
-                      : () {
-                          final current = ref.read(liveProvider).board;
-                          if (current == null ||
-                              !follow.current(current, e, viewer)) {
-                            return;
-                          }
-                          _jump71(
-                            context,
-                            follow.answer ?? follow.source,
-                            hidden,
-                            viewer,
-                          );
-                        },
-                  icon: Icon(
-                    follow.answer == null
-                        ? Icons.format_quote_rounded
-                        : Icons.forum_outlined,
-                    size: 19,
-                  ),
-                  label: Text(
-                    follow.answer == null
-                        ? context.tr('ارجع لأصل السؤال')
-                        : context.tr('شوف الإجابة'),
-                  ),
-                ),
-              ),
-            if (strip && editor is! _Inline68)
-              _Reactions70(
-                entry: e,
-                viewer: viewer,
-                selected: effect,
-                trigger: react(),
-                onWrite:
-                    effect != null &&
-                        _canWriteEffect(board, e) &&
-                        _effectIndex(board).mine[e.id] == null
-                    ? () => publicNote()
-                    : null,
-              ),
-            if (editor != null) editor,
-            if (chat != null && chat.note != null)
-              _HeardLinks(row: chat, entry: e, hidden: hidden, busy: s.busy),
-            if (group != null)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  key: ValueKey('voice-see-$entryId'),
-                  onPressed: () =>
-                      _openVoice(context, group, hidden, show: true),
-                  icon: const SizedBox(
-                    width: 36,
-                    height: 30,
-                    child: CharacterScene.invite(),
-                  ),
-                  label: Text(
-                    e.isVoice && group.replies.length > 1
-                        ? context.tr('شوف باقي الردود على نفس الموقف')
-                        : context.tr('نفس الموقف'),
-                  ),
-                ),
-              ),
-            if (canGround && groundMode == Ground.follow)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FilledButton.tonal(
-                  key: ValueKey('ground-return-$entryId'),
-                  onPressed: s.busy ? null : writeGround,
-                  child: Text(Ground.follow.label),
-                ),
-              ),
-            if (answerCare)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: FilledButton.tonal(
-                  key: ValueKey('care-return-$entryId'),
-                  onPressed: s.busy ? null : () => careAction('careUpdate'),
-                  child: Text(CheckIn.update.label),
-                ),
-              ),
-            if (care && s.later.contains(entryId))
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  key: ValueKey('care-planned-$entryId'),
-                  onPressed: () =>
-                      _careHub(context, hidden, scope: _CareScope.later),
-                  icon: const Icon(Icons.schedule_outlined, size: 18),
-                  label: Text(context.tr('أسأل بعدين')),
-                ),
-              ),
-            if (canAnswer) _UnderstandingActions(e, hidden, s.busy),
-            if (moves != null) _MoveControls(moves, hidden),
-            if (_canPractice(board, e))
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton(
-                  key: ValueKey('live-practice-write-$entryId'),
-                  onPressed: s.busy
-                      ? null
-                      : () => _writePractice(context, e, hidden: hidden),
-                  child: Text(context.tr('جرّبتها؟ احكي اللي حصل')),
-                ),
-              ),
-            if (inThread && canPin ||
-                canUpdate && e.checkIn == null && e.ground == null)
-              Wrap(
-                spacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  if (inThread && canPin)
-                    TextButton.icon(
-                      key: ValueKey('pin69-$entryId'),
-                      onPressed: s.busy || s.offline
-                          ? null
-                          : () => _chooseReply69(context, ref, e),
-                      icon: Icon(
-                        pinned ? Icons.push_pin : Icons.push_pin_outlined,
-                        size: 18,
-                      ),
-                      label: Text(
-                        pinned
-                            ? context.tr('إلغاء التثبيت')
-                            : context.tr('تثبيت ردّ ساعدني'),
-                      ),
-                    ),
-                  if (canUpdate && e.checkIn == null && e.ground == null)
-                    FilledButton.tonal(
-                      key: ValueKey('live-update-$entryId'),
-                      onPressed: s.busy
-                          ? null
-                          : () => _composeLive(
-                              context,
-                              parent: rootId,
-                              replyTo: e.parent == null ? null : e.id,
-                              outcome: true,
-                            ),
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(48, 44),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 8,
-                        ),
-                      ),
-                      child: Text(
-                        e.parent == null
-                            ? context.tr('احكي اللي حصل بعد كده')
-                            : context.tr('اربط ردّه بتحديثك'),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                ],
-              ),
           ],
         );
       },
     );
-    if (!strip) return controls70(null, null, null);
+
+    Widget controls70(_Slots81 slots) {
+      final editor = slots.editor;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (enhanced) simpleRow(slots) else oldRow(),
+          if (self && follow != null && inThread)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: ValueKey('status71-$entryId'),
+                onPressed: s.busy
+                    ? null
+                    : () {
+                        final current = ref.read(liveProvider).board;
+                        if (current == null ||
+                            !follow.current(current, e, viewer)) {
+                          return;
+                        }
+                        _jump71(
+                          context,
+                          follow.answer ?? follow.source,
+                          hidden,
+                          viewer,
+                        );
+                      },
+                icon: Icon(
+                  follow.answer == null
+                      ? Icons.format_quote_rounded
+                      : Icons.forum_outlined,
+                  size: 19,
+                ),
+                label: Text(
+                  follow.answer == null
+                      ? context.tr('ارجع لأصل السؤال')
+                      : context.tr('شوف الإجابة'),
+                ),
+              ),
+            ),
+          if (strip && slots.reacting && editor is! _Inline68)
+            _Reactions70(
+              entry: e,
+              viewer: viewer,
+              selected: effect,
+              close: slots.react,
+              onWrite:
+                  effect != null &&
+                      _canWriteEffect(board, e) &&
+                      _effectIndex(board).mine[e.id] == null
+                  ? () => publicNote()
+                  : null,
+            ),
+          if (editor != null) editor,
+          if (chat != null && chat.note != null)
+            _HeardLinks(row: chat, entry: e, hidden: hidden, busy: s.busy),
+          if (group != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: ValueKey('voice-see-$entryId'),
+                onPressed: () => _openVoice(context, group, hidden, show: true),
+                icon: const SizedBox(
+                  width: 36,
+                  height: 30,
+                  child: CharacterScene.invite(),
+                ),
+                label: Text(
+                  e.isVoice && group.replies.length > 1
+                      ? context.tr('شوف باقي الردود على نفس الموقف')
+                      : context.tr('نفس الموقف'),
+                ),
+              ),
+            ),
+          if (canGround && groundMode == Ground.follow)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilledButton.tonal(
+                key: ValueKey('ground-return-$entryId'),
+                onPressed: s.busy ? null : writeGround,
+                child: Text(Ground.follow.label),
+              ),
+            ),
+          if (answerCare)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilledButton.tonal(
+                key: ValueKey('care-return-$entryId'),
+                onPressed: s.busy ? null : () => careAction('careUpdate'),
+                child: Text(CheckIn.update.label),
+              ),
+            ),
+          if (care && s.later.contains(entryId))
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: ValueKey('care-planned-$entryId'),
+                onPressed: () =>
+                    _careHub(context, hidden, scope: _CareScope.later),
+                icon: const Icon(Icons.schedule_outlined, size: 18),
+                label: Text(context.tr('أسأل بعدين')),
+              ),
+            ),
+          if (canAnswer) _UnderstandingActions(e, hidden, s.busy),
+          if (moves != null) _MoveControls(moves, hidden),
+          if (_canPractice(board, e))
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                key: ValueKey('live-practice-write-$entryId'),
+                onPressed: s.busy
+                    ? null
+                    : () => _writePractice(context, e, hidden: hidden),
+                child: Text(context.tr('جرّبتها؟ احكي اللي حصل')),
+              ),
+            ),
+          if (inThread && canPin && (!enhanced || pinned) || updates)
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (inThread && canPin && (!enhanced || pinned))
+                  TextButton.icon(
+                    key: ValueKey('pin69-$entryId'),
+                    onPressed: s.busy || s.offline
+                        ? null
+                        : () => _chooseReply69(context, ref, e),
+                    icon: Icon(
+                      pinned ? Icons.push_pin : Icons.push_pin_outlined,
+                      size: 18,
+                    ),
+                    label: Text(
+                      pinned
+                          ? context.tr('إلغاء التثبيت')
+                          : context.tr('تثبيت ردّ ساعدني'),
+                    ),
+                  ),
+                if (updates)
+                  FilledButton.tonal(
+                    key: ValueKey('live-update-$entryId'),
+                    onPressed: s.busy
+                        ? null
+                        : () => _composeLive(
+                            context,
+                            parent: rootId,
+                            replyTo: e.parent == null ? null : e.id,
+                            outcome: true,
+                          ),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(48, 44),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                    ),
+                    child: Text(
+                      e.parent == null
+                          ? context.tr('احكي اللي حصل بعد كده')
+                          : context.tr('اربط ردّه بتحديثك'),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+              ],
+            ),
+        ],
+      );
+    }
+
+    if (!strip) return controls70(_noSlots81);
     return _Portion70(
       key: ValueKey((
         viewer,

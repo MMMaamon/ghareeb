@@ -686,6 +686,19 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                 ctx.tr('اختار اللي حابب تشوفه'),
                 style: Theme.of(ctx).textTheme.titleLarge,
               ),
+              if (enhanced)
+                StatefulBuilder(
+                  builder: (ctx, update) => SwitchListTile(
+                    key: const ValueKey('live-mask'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(ctx.tr('إظهار الألقاب')),
+                    value: !hidden,
+                    onChanged: (_) {
+                      _toggleAliases();
+                      update(() {});
+                    },
+                  ),
+                ),
               const SizedBox(height: 16),
               Text(
                 ctx.tr('الأقسام'),
@@ -768,13 +781,8 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
         !search &&
         (!filtered || mode == _FeedMode.newest);
 
-    final sidePanel =
-        enhanced &&
-        w >= 1200 &&
-        MediaQuery.textScalerOf(context).scale(16) <= 20;
     final home = enhanced && !bookmarks;
     final beforeFirst = showStories && !filtered;
-    final laterToday = showStories && daily && list.isNotEmpty;
     final cold = beforeFirst && list.isEmpty && _prompts70(s).isEmpty;
     final introduction =
         beforeFirst &&
@@ -805,7 +813,6 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                 : null,
             choose: show,
             more: chooseFeed,
-            discover: () => go(5),
           ),
           SizedBox(height: showStories ? 6 : 4),
         ],
@@ -856,10 +863,9 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             ),
           if (beforeFirst) ...[
             const SizedBox(height: 10),
-            if (!cold) _PlaceFeature70(s),
-            _DailyRound75(s, expanded: cold),
+            if (cold) _DailyRound75(s) else _PlaceFeature70(s),
           ],
-          if (daily && !laterToday && !cold) ...[
+          if (daily && !enhanced) ...[
             const SizedBox(height: 12),
             _DailyQuestion(),
           ],
@@ -1046,7 +1052,9 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                 _sentencesOnly
                     ? context.tr('كل ردّ مع الجملة اللي صاحبه اختارها.')
                     : _splitsOnly
-                    ? context.tr('جربها من «تفاعل» تحت موقف أو ردّ.')
+                    ? context.tr(
+                        'جرّبها من «طرق تانية للردّ» في قايمة أي موقف أو ردّ.',
+                      )
                     : context.tr(
                         'أحدث ردّ في كل نقاش، مع الكلام اللي بيردّ عليه.',
                       ),
@@ -1279,7 +1287,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                         : effects
                         ? (_effectScope == _EffectScope.all
                               ? context.tr(
-                                  'من «تفاعل» اختار «اكتب ردّ للكل» عشان تحكي إيه اللي فرّق معاك.',
+                                  'من «طرق تانية للردّ» اختار «فرق معايا» عشان تحكي إيه اللي فرّق معاك.',
                                 )
                               : context.tr('مفيش نتائج'))
                         : practice
@@ -1541,33 +1549,6 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                   rows: group,
                   builder: buildCard,
                 );
-          if (beforeFirst && i == 1) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                card,
-                if (!sidePanel)
-                  Wrap(
-                    spacing: 7,
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      _CircleHome(hidden: hidden),
-                      _OpinionHome(hidden: hidden),
-                    ],
-                  ),
-                const SizedBox(height: 5),
-                _HomeConversations(s, hidden),
-                const SizedBox(height: 14),
-              ],
-            );
-          }
-          if (laterToday && i == (beforeFirst ? 2 : 1)) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [card, _DailyQuestion(), const SizedBox(height: 12)],
-            );
-          }
           return card;
         },
       ),
@@ -2098,6 +2079,12 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
         const SizedBox(height: 14),
         if (_community72(ref)) ...[
           ListTile(
+            key: const ValueKey('account-saved81'),
+            leading: const Icon(Icons.bookmark_outline_rounded),
+            title: Text(context.tr('المحفوظات')),
+            onTap: () => go(1),
+          ),
+          ListTile(
             key: const ValueKey('account-friends67'),
             leading: Badge(
               isLabelVisible: (s.ties67['pending'] as int? ?? 0) > 0,
@@ -2405,23 +2392,30 @@ class _FeedEntry extends StatelessWidget {
                   alignment: AlignmentDirectional.centerStart,
                   child: picker,
                 ),
-              _EntryActions(
-                entryId: talk.response.id,
-                inThread: true,
-                hidden: hidden,
-              ),
+              if (!enhanced)
+                _EntryActions(
+                  entryId: talk.response.id,
+                  inThread: true,
+                  hidden: hidden,
+                ),
             ] else if (latest case final update?) ...[
               const SizedBox(height: 10),
               _OutcomePanel(update, hidden, compact: true),
-              _EntryActions(entryId: update.id, inThread: true, hidden: hidden),
+              if (!enhanced)
+                _EntryActions(
+                  entryId: update.id,
+                  inThread: true,
+                  hidden: hidden,
+                ),
             ] else if (exchange case final scene?) ...[
               const SizedBox(height: 12),
               _ExchangePreview(scene, hidden),
-              _EntryActions(
-                entryId: scene.returned.id,
-                inThread: true,
-                hidden: hidden,
-              ),
+              if (!enhanced)
+                _EntryActions(
+                  entryId: scene.returned.id,
+                  inThread: true,
+                  hidden: hidden,
+                ),
             ] else if (sample != null) ...[
               const SizedBox(height: 12),
               Material(
@@ -2512,11 +2506,12 @@ class _FeedEntry extends StatelessWidget {
                               _CircleQuick(sample, hidden: hidden),
                             ],
                           ),
-                        _EntryActions(
-                          entryId: sample.id,
-                          inThread: true,
-                          hidden: hidden,
-                        ),
+                        if (!enhanced)
+                          _EntryActions(
+                            entryId: sample.id,
+                            inThread: true,
+                            hidden: hidden,
+                          ),
                       ],
                     ),
                   ),

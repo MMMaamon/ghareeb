@@ -344,6 +344,18 @@ class _Discover67State extends ConsumerState<_Discover67> {
                   me: board.me!.id,
                 ),
                 const SizedBox(height: 14),
+                Wrap(
+                  spacing: 7,
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    title(context.tr('حوارات')),
+                    _OpinionHome(hidden: widget.hidden),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                _HomeConversations(ref.watch(liveProvider), widget.hidden),
+                const SizedBox(height: 14),
                 _DailyQuestion(),
               ],
             ),

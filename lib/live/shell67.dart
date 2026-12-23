@@ -64,7 +64,12 @@ class _Shell67 extends ConsumerWidget {
       Icons.person_outline_rounded,
     ];
     const destinations = [0, 5, 6, 3, 7];
-    final review = (s.safety67['queue'] as List? ?? const []).isNotEmpty;
+    // Point the author to the reason when a post is held for a moderator.
+    final review =
+        (s.safety67['queue'] as List? ?? const []).isNotEmpty ||
+        (s.safety67['cases'] as List? ?? const []).whereType<Json>().any(
+          (row) => row['mine'] != true && row['status'] == 'held',
+        );
     final pending = (s.ties67['pending'] as int? ?? 0) > 0;
     Key k(int i) => ValueKey(switch (i) {
       5 => 'nav-discover67',
@@ -204,9 +209,9 @@ class _Shell67 extends ConsumerWidget {
                     : const Wordmark())
               : Text(names[page], maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: [
-            if (page == 0 || page == 2 || page == 5)
+            if (page == 2 || page == 5)
               IconButton(
-                key: ValueKey(page == 0 ? 'live-mask' : 'social-mask68'),
+                key: const ValueKey('social-mask68'),
                 tooltip: hidden
                     ? context.tr('إظهار الألقاب')
                     : context.tr('إخفاء الألقاب'),
@@ -233,7 +238,6 @@ class _Shell67 extends ConsumerWidget {
                     : () => ref.read(liveProvider.notifier).refresh(),
                 icon: const Icon(Icons.refresh_rounded),
               ),
-            if (!wide && (page == 0 || width >= 390)) barButton(1),
             barButton(2),
             barButton(4),
             const SizedBox(width: 6),
@@ -442,7 +446,6 @@ class _StartPost67 extends StatelessWidget {
               ),
             ),
           ),
-          if (topic == null) const _WelcomeLink69(),
           IconButton.filledTonal(
             key: const ValueKey('ideas67'),
             onPressed: () => _createPost67(context, topic: topic),

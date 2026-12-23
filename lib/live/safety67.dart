@@ -158,6 +158,7 @@ class _SafetyCenterState67 extends ConsumerState<_SafetyCenter67> {
     };
     final subtitle = switch (status) {
       'referred' => context.tr('البلاغ عند مراجع مستقل'),
+      'held' => context.tr('المشاركة مخفية مؤقتًا لحد ما مشرف يراجعها'),
       'hidden' => context.tr('المشاركة مخفية عن الكل'),
       'appealed' => context.tr('الاعتراض قيد المراجعة'),
       'restored' => context.tr('اتقبل الاعتراض واترفعت العقوبة'),

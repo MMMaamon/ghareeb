@@ -361,6 +361,7 @@ class _ManageState72 extends ConsumerState<_Manage72> {
       else if (!admin)
         Text(switch (row['status']) {
           'restored' => context.tr('اتقبل الاعتراض واترفعت العقوبة'),
+          'held' => context.tr('المشاركة مخفية مؤقتًا لحد ما مشرف يراجعها'),
           'hidden' => context.tr('المشاركة مخفية عن الكل'),
           'appealed' => context.tr('الاعتراض قيد المراجعة'),
           'closed' => context.tr('اتقفل البلاغ'),

@@ -5,14 +5,14 @@ part of 'network.dart';
 class _Reactions70 extends ConsumerWidget {
   const _Reactions70({
     required this.entry,
-    required this.trigger,
+    required this.close,
     required this.onWrite,
     required this.selected,
     required this.viewer,
   });
 
   final Entry entry;
-  final Widget trigger;
+  final VoidCallback? close;
   final VoidCallback? onWrite;
   final ImpactKind? selected;
   final String viewer;
@@ -39,13 +39,15 @@ class _Reactions70 extends ConsumerWidget {
       return;
     }
     final clear = selected == kind;
-    await _act(
+    final done = await _act(
       context,
       ref,
       'impact',
       {'post': entry.id, 'kind': clear ? null : kind.name},
       success: clear ? context.tr('اتشال تفاعلك.') : context.tr('تفاعلك وصل.'),
     );
+    // A new choice keeps its optional next step in view. Undoing one doesn't.
+    if (done && clear && context.mounted) close?.call();
   }
 
   @override
@@ -58,35 +60,25 @@ class _Reactions70 extends ConsumerWidget {
       children: [
         Row(
           children: [
-            Flexible(flex: 6, child: trigger),
-            const SizedBox(width: 6),
+            Icon(
+              Icons.lock_outline_rounded,
+              size: 14,
+              color: c.onSurfaceVariant,
+            ),
+            const SizedBox(width: 5),
             Expanded(
-              flex: 5,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Icon(
-                    Icons.lock_outline_rounded,
-                    size: 14,
-                    color: c.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 4),
-                  Flexible(
-                    child: Text(
-                      context.tr('لقبك للكاتب فقط'),
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                        color: c.onSurfaceVariant,
-                        fontSize: 13,
-                        height: 1.45,
-                      ),
-                    ),
-                  ),
-                ],
+              child: Text(
+                context.tr('لقبك للكاتب فقط'),
+                style: TextStyle(
+                  color: c.onSurfaceVariant,
+                  fontSize: 13,
+                  height: 1.45,
+                ),
               ),
             ),
           ],
         ),
+        const SizedBox(height: 6),
         _ExpressionRow79(
           entry: entry.id,
           selected: selected,
@@ -105,35 +97,6 @@ class _Reactions70 extends ConsumerWidget {
   }
 }
 
-class _PrivateLabel70 extends StatelessWidget {
-  const _PrivateLabel70(this.selected, {super.key});
-  final ImpactKind? selected;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      if (selected == null)
-        const ExpressionFace(Expression.wave, size: 28)
-      else
-        const Icon(Icons.check_circle_rounded, size: 16),
-      const SizedBox(width: 5),
-      Flexible(
-        child: Text(
-          selected?.label ?? context.tr('تفاعل'),
-          style: const TextStyle(
-            fontSize: 14,
-            height: 1.5,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-      const SizedBox(width: 3),
-      const Icon(Icons.expand_more_rounded, size: 17),
-    ],
-  );
-}
-
 /// Binding is keyed by the concrete viewer and both turns. A refresh never
 /// reuses the draft against another reply during a sort or a persona change.
 class _Portion70 extends ConsumerStatefulWidget {
@@ -148,14 +111,13 @@ class _Portion70 extends ConsumerStatefulWidget {
   final Entry root, target;
   final bool hidden;
   final _Follow71? follow;
-  final Widget Function(VoidCallback? open, Widget? editor, VoidCallback? ask)
-  builder;
+  final Widget Function(_Slots81 slots) builder;
   @override
   ConsumerState<_Portion70> createState() => _Portion70State();
 }
 
 class _Portion70State extends ConsumerState<_Portion70> {
-  bool _writing = false;
+  bool _writing = false, _reacting = false;
   String? _published;
   _Follow71? _follow;
   void _open({_Follow71? follow}) {
@@ -237,47 +199,15 @@ class _Portion70State extends ConsumerState<_Portion70> {
         },
       );
     }
-    return widget.builder(
-      _writing ? null : _open,
-      editor,
-      _writing || widget.follow == null
+    return widget.builder((
+      part: _writing ? null : _open,
+      editor: editor,
+      ask: _writing || widget.follow == null
           ? null
           : () => _open(follow: widget.follow),
-    );
-  }
-}
-
-class _PartButton70 extends StatelessWidget {
-  const _PartButton70({
-    required this.id,
-    required this.onOpen,
-    required this.compact,
-  });
-  final String id;
-  final VoidCallback? onOpen;
-  final bool compact;
-  @override
-  Widget build(BuildContext context) {
-    final key = ValueKey('portion70-$id');
-    final label = context.tr('ردّ على جزء');
-    const icon = Icon(Icons.format_quote_rounded, size: 21);
-    if (compact) {
-      return IconButton(
-        key: key,
-        tooltip: label,
-        onPressed: onOpen,
-        icon: icon,
-      );
-    }
-    return TextButton.icon(
-      key: key,
-      onPressed: onOpen,
-      icon: icon,
-      style: TextButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 7),
-      ),
-      label: Text(label, textAlign: TextAlign.center),
-    );
+      reacting: _reacting,
+      react: () => setState(() => _reacting = !_reacting),
+    ));
   }
 }
 

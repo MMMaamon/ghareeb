@@ -243,6 +243,29 @@ extension LocalPlace69 on LocalWorld {
     place69['retired:$id'] = true;
   }
 
+  String _ballot81(String scenario) => 'ballot:$viewer:$scenario';
+
+  /// Totals only, and the reader's own choice. Never a list of voters.
+  Json? _ballots81(String scenario, Json? question) {
+    final counts = [0, 0, 0, 0];
+    int? mine;
+    for (final entry in place69.entries) {
+      final row = entry.value;
+      if (!entry.key.startsWith('ballot:') ||
+          row is! Json ||
+          row['scenario'] != scenario ||
+          row['asked'] != question?['created_at'] ||
+          row['vote'] is! int) {
+        continue;
+      }
+      counts[row['vote'] as int]++;
+      if (row['actor'] == viewer) mine = row['vote'] as int;
+    }
+    return counts.every((n) => n == 0)
+        ? null
+        : {'counts': counts, 'mine': mine};
+  }
+
   void _flagPlace70(Json input, String scenario, Json? question) {
     final id = _actionId(input['id'] ?? scenario);
     final reason = input['task'] == 'hide' ? 'hide' : input['reason'];
@@ -350,7 +373,9 @@ extension LocalPlace69 on LocalWorld {
     }
     place69.removeWhere(
       (key, row) =>
-          key.startsWith('flag:') && row is Json && row['actor'] == member,
+          (key.startsWith('flag:') || key.startsWith('ballot:')) &&
+          row is Json &&
+          row['actor'] == member,
     );
     _dropPlace69({
       for (final row in place69.values.whereType<Json>())
@@ -406,7 +431,35 @@ extension LocalPlace69 on LocalWorld {
       return;
     }
 
+    final quiet = _ballots81(scenario, question)?['mine'] as int?;
+    if (task == 'unvote') {
+      if (quiet == null) throw const CommunityError('gh_missing');
+      place69.remove(_ballot81(scenario));
+      return;
+    }
     guardSafety67('publish');
+    int checkedVote() {
+      if (host == viewer) throw const CommunityError('gh_forbidden');
+      final vote = input['vote'];
+      if (vote is! int ||
+          vote < 0 ||
+          vote >= (placeRounds69[scenario]?.choices.length ?? 3)) {
+        throw const CommunityError('gh_invalid');
+      }
+      return vote;
+    }
+
+    if (task == 'vote') {
+      final vote = checkedVote();
+      if (answered || quiet != null) throw const CommunityError('gh_answered');
+      place69[_ballot81(scenario)] = <String, dynamic>{
+        'actor': viewer,
+        'scenario': scenario,
+        'vote': vote,
+        if (question != null) 'asked': question['created_at'],
+      };
+      return;
+    }
     final id = uuid();
     final row = <String, dynamic>{
       'id': id,
@@ -418,14 +471,10 @@ extension LocalPlace69 on LocalWorld {
       },
     };
     if (task == 'answer') {
-      if (host == viewer) throw const CommunityError('gh_forbidden');
+      final vote = checkedVote();
       if (host != null) guardReply69(host);
-      if (answered) throw const CommunityError('gh_answered');
-      final vote = input['vote'];
-      if (vote is! int ||
-          vote < 0 ||
-          vote >= (placeRounds69[scenario]?.choices.length ?? 3)) {
-        throw const CommunityError('gh_invalid');
+      if (answered || quiet != null && quiet != vote) {
+        throw const CommunityError('gh_answered');
       }
       final (action, why) = placeWords69(input['action'], input['why']);
       place69[id] = <String, dynamic>{
@@ -435,6 +484,7 @@ extension LocalPlace69 on LocalWorld {
         'why': why,
         'created_at': now(),
       };
+      place69.remove(_ballot81(scenario));
       return;
     }
     if (task != 'comment') throw const CommunityError('gh_invalid');
@@ -469,6 +519,7 @@ extension LocalPlace69 on LocalWorld {
   Json placeView69() {
     final rounds = <String, dynamic>{};
     final details = <String, dynamic>{};
+    final ballots = <String, dynamic>{};
     final questions = _questions70();
     final answered = <String>[];
     final prompts = questions.values.toList()
@@ -487,11 +538,13 @@ extension LocalPlace69 on LocalWorld {
           participants.putIfAbsent(r['member'] as String, () => r);
         }
       }
-      if (participants.containsKey(viewer)) {
+      final quiet = _ballots81(round, questions[round]);
+      if (participants.containsKey(viewer) || quiet?['mine'] != null) {
         answered.add(round);
       } else if (host != viewer) {
         continue;
       }
+      if (quiet != null) ballots[round] = quiet;
       final shown = <Json>[];
       for (final answer in participants.values) {
         final owner = answer['member'] as String;
@@ -527,13 +580,20 @@ extension LocalPlace69 on LocalWorld {
           'comments': comments,
         });
       }
-      _project71(details, round, questions[round], shown);
+      _project71(
+        details,
+        round,
+        questions[round],
+        shown,
+        chose: quiet?['mine'] != null,
+      );
       rounds[round] = shown;
     }
     return {
       'answered': answered,
       'rounds': rounds,
       if (details.isNotEmpty) 'details71': details,
+      if (ballots.isNotEmpty) 'ballots81': ballots,
       if (prompts.isNotEmpty) 'prompts': prompts,
     };
   }

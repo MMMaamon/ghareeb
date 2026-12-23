@@ -75,6 +75,7 @@ part 'help75.dart';
 part 'exit75.dart';
 part 'intro75.dart';
 part 'share75.dart';
+part 'simple81.dart';
 part 'portrait75.dart';
 part 'conversation78.dart';
 part 'expressions79.dart';

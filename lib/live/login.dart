@@ -153,6 +153,15 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
     }
   }
 
+  // Most names that are refused hold a space, so offer the same name without.
+  String _nameIssue(String rule) {
+    final name = _username.text.trim();
+    final joined = name.replaceAll(RegExp(r'\s+'), '_');
+    return joined != name && _validName.hasMatch(joined)
+        ? context.tr('اسم الدخول من غير مسافات. ممكن تكتبه كده: {0}', [joined])
+        : rule;
+  }
+
   String? _message() => switch (_issue) {
     null || 'name' || 'length' || 'repeat' || 'code' => null,
     'gh_taken' when _register => context.tr(
@@ -320,7 +329,7 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
               labelText: context.tr('اسم الدخول'),
               helperText: _register ? nameHint : null,
               helperMaxLines: 10,
-              errorText: _issue == 'name' ? nameHint : null,
+              errorText: _issue == 'name' ? _nameIssue(nameHint) : null,
               errorMaxLines: 10,
             ),
           ),

@@ -20,6 +20,9 @@ class _EntryWords extends ConsumerWidget {
     final locale = Localizations.localeOf(context);
     final original = entry.body;
     if (original.trim().isEmpty) return child;
+    if (_community72(ref) && _ownScript81(context, original)) {
+      return onOpen == null ? child : InkWell(onTap: onOpen, child: child);
+    }
     return InlineReader(
       key: ValueKey((entry.id, entry.authorId, locale, local)),
       id: entry.id,
@@ -62,7 +65,9 @@ class _MessageWords extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget words(String text) => Text(text, key: textKey, style: style);
-    if (locked || body.trim().isEmpty) return words(body);
+    if (locked || body.trim().isEmpty || _ownScript81(context, body)) {
+      return words(body);
+    }
     return InlineReader(
       key: ValueKey((id, Localizations.localeOf(context))),
       id: id,
