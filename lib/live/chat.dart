@@ -704,6 +704,7 @@ class _LiveChatState extends _DirectState<_LiveChat> {
     if (!current || writing) return;
     epoch++;
     loading = false;
+    final typed = text.text;
     setState(() => writing = true);
     try {
       var envelope = action;
@@ -748,7 +749,12 @@ class _LiveChatState extends _DirectState<_LiveChat> {
           _lastActive = null;
           unawaited(_presence());
         }
-        text.clear();
+        // The field stays open while a message is on its way. Switching it to
+        // read-only and back made the browser engine throw when a screen
+        // reader was on. Words typed meanwhile belong to the next message.
+        text.text = text.text.startsWith(typed)
+            ? text.text.substring(typed.length).trimLeft()
+            : text.text;
         _sealed = null;
         pendingId = pendingBody = null;
         _replyId = null;
@@ -1506,7 +1512,6 @@ class _LiveChatState extends _DirectState<_LiveChat> {
                                         unawaited(_presence());
                                       }
                                     },
-                                    readOnly: writing,
                                     minLines: 1,
                                     maxLines:
                                         MediaQuery.sizeOf(context).height < 580
