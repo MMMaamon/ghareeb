@@ -832,42 +832,47 @@ class _LiveThreadState extends ConsumerState<_LiveThread> {
                   ],
                 ),
               if (_hidden)
-                InkWell(
-                  key: ValueKey('live-thread-speaker-${entry.id}'),
-                  onTap: () {
-                    if (!mounted || !canOpenPage(context)) return;
-                    final state = ref.read(liveProvider);
-                    if (_available(state) &&
-                        state.board!.entries[entry.id]?.authorId ==
-                            entry.authorId) {
-                      _profile(context, entry.authorId, fromEntry: entry);
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(12),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: Wrap(
-                      spacing: 10,
-                      runSpacing: 2,
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          _speaker(view, entry),
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: c.primary,
-                            fontSize: 15,
+                // Its own button for a screen reader, apart from the words.
+                Semantics(
+                  container: true,
+                  button: true,
+                  child: InkWell(
+                    key: ValueKey('live-thread-speaker-${entry.id}'),
+                    onTap: () {
+                      if (!mounted || !canOpenPage(context)) return;
+                      final state = ref.read(liveProvider);
+                      if (_available(state) &&
+                          state.board!.entries[entry.id]?.authorId ==
+                              entry.authorId) {
+                        _profile(context, entry.authorId, fromEntry: entry);
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Wrap(
+                        spacing: 10,
+                        runSpacing: 2,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            _speaker(view, entry),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: c.primary,
+                              fontSize: 15,
+                            ),
                           ),
-                        ),
-                        Text(
-                          _age(context, entry.created),
-                          style: TextStyle(
-                            color: c.onSurfaceVariant,
-                            fontSize: 13,
+                          Text(
+                            _age(context, entry.created),
+                            style: TextStyle(
+                              color: c.onSurfaceVariant,
+                              fontSize: 13,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 )

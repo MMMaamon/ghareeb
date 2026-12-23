@@ -134,18 +134,18 @@ class _ReactTrigger81 extends StatelessWidget {
   }
 }
 
-/// The room an action takes with [label] beside its picture.
-double _labelWidth81(BuildContext context, String label) {
+/// The width of an action's words, in the buttons' own style.
+double _labelWidth81(BuildContext context, String? label) {
+  if (label == null) return 0;
   final painter = TextPainter(
     text: TextSpan(text: label, style: Theme.of(context).textTheme.labelLarge),
     textDirection: Directionality.of(context),
     textScaler: MediaQuery.textScalerOf(context),
     maxLines: 1,
   )..layout();
-  final width = painter.width;
+  final width = painter.width.ceilToDouble();
   painter.dispose();
-  // The picture, the space beside it, both edges and a little to breathe.
-  return width + 26 + 8 + 16 + 4;
+  return width;
 }
 
 String _shortImpact81(BuildContext context, ImpactKind kind) => switch (kind) {

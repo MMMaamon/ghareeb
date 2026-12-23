@@ -187,31 +187,35 @@ void main() {
 
   // The longest words of eight languages, on the smallest phone.
   for (final language in AppLanguage.values) {
-    testWidgets('The menu stays beside a chosen reaction ${language.name}', (
-      t,
-    ) async {
-      final before = automaticLanguage;
-      automaticLanguage = language;
-      addTearDown(() => automaticLanguage = before);
-      final w = LocalWorld.seeded();
-      final id = (w.feed()['posts'] as List).cast<Json>().firstWhere(
-        (p) => p['parent_id'] == null && p['author_id'] != w.viewer,
-      )['id'];
-      w.mutate({'op': 'impact', 'post': id, 'kind': 'perspective'});
-      await _mount(t, const Size(320, 640), 1, w);
-      await _show(t, 'live-menu-$id');
-      expect(
-        Localizations.localeOf(t.element(key('live-menu-$id'))).languageCode,
-        language.locale.languageCode,
-      );
-      final line = t.getCenter(key('live-menu-$id')).dy;
-      for (final part in ['live-open', 'live-impact']) {
-        expect(t.getCenter(key('$part-$id')).dy, closeTo(line, 3));
-      }
-      expect(t.takeException(), isNull);
-      await t.pumpWidget(const SizedBox.shrink());
-      await t.pump();
-    });
+    for (final chosen in [false, true]) {
+      testWidgets('The menu stays beside a reaction ${language.name} $chosen', (
+        t,
+      ) async {
+        final before = automaticLanguage;
+        automaticLanguage = language;
+        addTearDown(() => automaticLanguage = before);
+        final w = LocalWorld.seeded();
+        final id = (w.feed()['posts'] as List).cast<Json>().firstWhere(
+          (p) => p['parent_id'] == null && p['author_id'] != w.viewer,
+        )['id'];
+        if (chosen) {
+          w.mutate({'op': 'impact', 'post': id, 'kind': 'perspective'});
+        }
+        await _mount(t, const Size(320, 640), 1, w);
+        await _show(t, 'live-menu-$id');
+        expect(
+          Localizations.localeOf(t.element(key('live-menu-$id'))).languageCode,
+          language.locale.languageCode,
+        );
+        final line = t.getCenter(key('live-menu-$id')).dy;
+        for (final part in ['live-open', 'live-impact']) {
+          expect(t.getCenter(key('$part-$id')).dy, closeTo(line, 3));
+        }
+        expect(t.takeException(), isNull);
+        await t.pumpWidget(const SizedBox.shrink());
+        await t.pump();
+      });
+    }
   }
 
   testWidgets('A mutual friend can be messaged from their page', (t) async {

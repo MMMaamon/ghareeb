@@ -1541,15 +1541,18 @@ class _EntryActions extends ConsumerWidget {
       // screen the words give way first: the reaction's, then the thread's.
       return LayoutBuilder(
         builder: (context, box) {
-          double labels(List<String?> words) => words.nonNulls.fold(
-            0,
-            (sum, w) => sum + _labelWidth81(context, w),
-          );
-          final fixed = 96.0 + (feeling == null ? 0 : 48);
-          final bareReact =
-              box.maxWidth < labels([opening, replying, feeling]) + 96;
+          double text(String? words) => _labelWidth81(context, words);
+          // Each action's picture and edges; saving and the menu are 48 each.
+          final open = opening == null ? 0.0 : 44 + text(opening);
+          final answer = replying == null ? 0.0 : 57 + text(replying);
+          final react = feeling == null
+              ? 0.0
+              : (effect == null ? 44 : 50) + text(feeling);
+          final rest = 96 + answer;
+          final bareReact = box.maxWidth < rest + open + react;
           final bareOpen =
-              bareReact && box.maxWidth < labels([opening, replying]) + fixed;
+              bareReact &&
+              box.maxWidth < rest + open + (feeling == null ? 0 : 48);
           return Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
             alignment: WrapAlignment.spaceBetween,
