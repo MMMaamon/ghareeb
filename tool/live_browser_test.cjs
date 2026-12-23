@@ -271,7 +271,7 @@ async function member(browser, dispatch, subject, alias, avatar, trace, { person
   }
   async function publish(text, isReply) {
     const count = writes.length;
-    await tap(isReply ? /^ردّ$/ : board.extended72 ? row(/إيه الموقف اللي شاغلك/) : /^احكي موقف عشته$/);
+    await tap(isReply ? (board.extended72 ? /^ردّ على الموقف$/ : /^ردّ$/) : board.extended72 ? row(/إيه الموقف اللي شاغلك/) : /^احكي موقف عشته$/);
     await type(text);
     await tap(/^معاينة$/);
     const confirm = button(isReply ? /^نشر الرد$/ : /^نشر المشاركة$/);
@@ -519,11 +519,19 @@ async function checkStorage(actors) {
 }
 
 // Each actor reads only their own selection. Test through the visible
-// expression buttons. A new reaction is not a public post or message.
+// expression buttons, opened from the post's reaction button, which then shows
+// the choice. A new reaction is not a public post or message.
+const chosen81 = {
+  support: /وقفت جنبي/, perspective: /غيّرت تفكيري/, understood: /حسّيت إنك فاهمني/,
+  laughter: /ضحّكتني/, relief: /ريّحتني/,
+};
 async function gesture79(actor, label, target, expected) {
   const count = actor.writes.length;
   const total = actor.board.posts.length;
   const key = (target.parent_id ? 'reply:' : 'post:') + target.id;
+  const opener = chosen81[actor.board.my_impacts[key]] ?? /^تفاعل$/;
+  await actor.tap(actor.page.getByRole('button', { name: opener }).last());
+  await actor.see('لقبك للكاتب فقط');
   await actor.tap(actor.page.getByRole('button', { name: label }).last());
   await actor.until(() => actor.writes.length > count &&
     (actor.board.my_impacts[key] ?? null) === expected, 'gesture receipt ' + (expected || 'clear'));
