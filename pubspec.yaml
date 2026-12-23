@@ -1,0 +1,59 @@
+name: ghareeb
+description: Ghareeb — multilingual pseudonymous communities for adults
+version: 0.79.0+81
+publish_to: none
+environment:
+  sdk: ">=3.9.0 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  cupertino_icons: 1.0.8
+  flutter_riverpod: 3.3.2
+  web: 1.1.1
+  http: 1.6.0
+  qr: 3.0.3
+  shared_preferences: 2.5.5
+  supabase_flutter: 2.18.5
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/l10n/
+    - assets/translation/
+    - assets/fonts/LICENSE-Noto.txt
+    - assets/fonts/LICENSE-GlobalFonts.txt
+    - branding/characters/
+    - branding/gestures/
+    - branding/ghareeb.png
+    - branding/rooftops.jpg
+    - branding/plane.jpg
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/roboto-regular.ttf
+        - asset: assets/fonts/roboto-medium.ttf
+          weight: 500
+        - asset: assets/fonts/roboto-bold.ttf
+          weight: 700
+    - family: Arabic
+      fonts:
+        - asset: assets/fonts/NotoSansArabic-Regular.ttf
+        - asset: assets/fonts/NotoSansArabic-Bold.ttf
+          weight: 700
+    - family: Punctuation
+      fonts:
+        - asset: assets/fonts/Punctuation.ttf
+    - family: GlobalLatin
+      fonts:
+        - asset: assets/fonts/GlobalLatin.ttf
+    - family: Han
+      fonts:
+        - asset: assets/fonts/Han.otf
+    - family: Hangul
+      fonts:
+        - asset: assets/fonts/Hangul.otf
