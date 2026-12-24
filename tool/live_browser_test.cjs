@@ -62,7 +62,7 @@ async function localWorker(dist, t) {
 }
 
 // Tap Flutter's accessibility controls, including controls painted on CanvasKit.
-async function member(browser, dispatch, subject, alias, avatar, trace, { person, guest = false } = {}) {
+async function member(browser, dispatch, subject, trace, { person, guest = false } = {}) {
   const context = await browser.newContext({
     offline: true, serviceWorkers: 'block', locale: 'ar-EG',
     viewport: { width: 1220, height: 940 },
@@ -360,7 +360,12 @@ async function member(browser, dispatch, subject, alias, avatar, trace, { person
     if (register) await tap(/^إنشاء حساب جديد$/);
     await type(username, input(/اسم الدخول/));
     await type(secret, input(/^كلمة السر/));
-    if (register) await type(secret, input(/تأكيد كلمة السر/));
+    if (register) {
+      const adult = page.getByRole('checkbox', { name: /عمري/ });
+      assert.equal(await adult.isChecked(), false);
+      await tap(adult);
+      assert.equal(await adult.isChecked(), true);
+    }
     await tap(register ? /^إنشاء الحساب$/ : /^دخول$/);
   }
 
@@ -437,25 +442,15 @@ async function member(browser, dispatch, subject, alias, avatar, trace, { person
   }
   await authenticate(true);
   const recoveryCode = await saveCode();
-  await see('انضم لمجتمع غريب');
+  // The persona is given at once. Its drawing can be designed later.
+  if (person) await see('إظهار اللقب');
+  else await home();
   assert.deepEqual(accounts, ['register']);
   await checkSession(true);
   if (person) assert.equal(new URL(page.url()).searchParams.get('person'), person.id);
-  if (board) {
-    assert.equal(board.signedIn, true);
-    assert.equal(board.me, null);
-  }
-  const adult = page.getByRole('checkbox', { name: /عمري/ });
-  assert.equal(await adult.isChecked(), false);
-  await tap(page.getByRole('button', { name: alias, exact: true }));
-  await tap(adult);
-  assert.equal(await adult.isChecked(), true);
-  await tap(/^انضم لمجتمع غريب$/);
-  if (person) await see('إظهار اللقب');
-  else await home();
   assert.deepEqual(writes, ['join']);
-  assert.equal(board.me.avatar, avatar);
-  assert.ok(board.me.name.startsWith(alias + ' '));
+  assert.ok(Number.isInteger(board.me.avatar) && board.me.avatar >= 0 && board.me.avatar < 8);
+  assert.match(board.me.name, /^\S+ \d{6}$/);
   assert.deepEqual(board.posts, []);
   return {
     page, tap, button, row, type, publish, refresh, profile, reveal, open, see, until, writes, accounts,
@@ -494,8 +489,8 @@ async function withBrowser(t, run) {
         '--in-process-gpu', '--disable-software-rasterizer', '--disable-webgl2', '--disable-gpu-compositing'] : [])],
   });
   try {
-    const register = (subject, alias, avatar, options) =>
-      member(browser, dispatch, subject, alias, avatar, trace, options);
+    const register = (subject, options) =>
+      member(browser, dispatch, subject, trace, options);
     await run(t, register);
     assert.deepEqual(trace.issues, []);
   } catch (error) {
@@ -544,8 +539,8 @@ async function gesture79(actor, label, target, expected) {
 }
 
 hostedTest('two hosted Flutter members share a thread, follow one another and exchange a private message offline', async (t, register) => {
-  const a = await register('first', 'ورق', 1);
-  const b = await register('second', 'أفق', 2);
+  const a = await register('first');
+  const b = await register('second');
   assert.notEqual(a.board.me.id, b.board.me.id);
   t.diagnostic('Two independent memberships created from the hosted welcome screen.');
 
@@ -659,8 +654,8 @@ async function verifyReceipt(actor, text) {
 
 if (process.env.GH_CONNECTIONS === '1') {
   hostedTest('empty member invitations, two-way receipts and a watched discussion', async (t, register) => {
-    const a = await register('first', 'ورق', 1);
-    const b = await register('second', 'أفق', 2, { person: a.board.me });
+    const a = await register('first');
+    const b = await register('second', { person: a.board.me });
     assert.notEqual(a.board.me.id, b.board.me.id);
     await followLinked(b, a, false);
     await b.tap(/^رجوع$/);
@@ -727,9 +722,9 @@ if (process.env.GH_CONNECTIONS === '1') {
 
 if (process.env.GH_LIVE_PREVIEW === '1') {
   hostedTest('a guest joins through an invitation, signs out and returns to the same account', async (t, register) => {
-    const inviter = await register('host', 'قمر', 4);
+    const inviter = await register('host');
     const person = inviter.board.me;
-    const visitor = await register('visitor', 'نهر', 5, { person, guest: true });
+    const visitor = await register('visitor', { person, guest: true });
     const memberId = visitor.board.me.id;
     assert.notEqual(memberId, person.id);
     await visitor.reveal(person);
