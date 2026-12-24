@@ -64,7 +64,7 @@ class _Shell67 extends ConsumerWidget {
       Icons.person_outline_rounded,
     ];
     const destinations = [0, 5, 6, 3, 7];
-    final review = (s.safety67['queue'] as List? ?? const []).isNotEmpty;
+    final review = _ownerQueue83(s) > 0 || _held81(s.safety67);
     final pending = (s.ties67['pending'] as int? ?? 0) > 0;
     Key k(int i) => ValueKey(switch (i) {
       5 => 'nav-discover67',
@@ -125,7 +125,8 @@ class _Shell67 extends ConsumerWidget {
     Widget safety() => ListTile(
       key: const ValueKey('safety67-hub'),
       leading: Badge(
-        isLabelVisible: review,
+        // The owner's reviews are marked on the owner page instead.
+        isLabelVisible: _owner83(s) ? _held81(s.safety67) : review,
         child: const Icon(Icons.shield_outlined),
       ),
       title: Text(context.tr('مركز الأمان')),
@@ -165,7 +166,23 @@ class _Shell67 extends ConsumerWidget {
             onTap: () => _openTies67(context, rooms: true),
           ),
           safety(),
+          if (_owner83(s))
+            ListTile(
+              key: const ValueKey('rail-owner83'),
+              leading: Badge(
+                isLabelVisible: _ownerQueue83(s) > 0,
+                child: const Icon(Icons.space_dashboard_outlined),
+              ),
+              title: Text(context.tr('لوحة المالك')),
+              onTap: () => _openOwner83(context),
+            ),
           const Divider(height: 22),
+          ListTile(
+            key: const ValueKey('rail-look85'),
+            leading: const Icon(Icons.palette_outlined),
+            title: Text(context.tr('المظهر')),
+            onTap: () => _openLook85(context),
+          ),
           const LanguageButton(),
         ],
       ),
@@ -204,9 +221,9 @@ class _Shell67 extends ConsumerWidget {
                     : const Wordmark())
               : Text(names[page], maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: [
-            if (page == 0 || page == 2 || page == 5)
+            if (page == 2 || page == 5)
               IconButton(
-                key: ValueKey(page == 0 ? 'live-mask' : 'social-mask68'),
+                key: const ValueKey('social-mask68'),
                 tooltip: hidden
                     ? context.tr('إظهار الألقاب')
                     : context.tr('إخفاء الألقاب'),
@@ -233,7 +250,6 @@ class _Shell67 extends ConsumerWidget {
                     : () => ref.read(liveProvider.notifier).refresh(),
                 icon: const Icon(Icons.refresh_rounded),
               ),
-            if (!wide && (page == 0 || width >= 390)) barButton(1),
             barButton(2),
             barButton(4),
             const SizedBox(width: 6),
@@ -271,29 +287,33 @@ class _Shell67 extends ConsumerWidget {
                         child: ListView(
                           padding: const EdgeInsets.fromLTRB(12, 17, 12, 18),
                           children: [
-                            Paper(
-                              padding: const EdgeInsets.all(13),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Text(
-                                    context.tr('اكتشف'),
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.titleMedium,
-                                  ),
-                                  const SizedBox(height: 7),
-                                  _CircleHome(hidden: hidden),
-                                  if (page != 5)
+                            // Explore itself holds the same links.
+                            if (page != 5) ...[
+                              Paper(
+                                padding: const EdgeInsets.all(13),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      context.tr('اكتشف'),
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleMedium,
+                                    ),
+                                    const SizedBox(height: 7),
+                                    _CircleHome(hidden: hidden),
                                     _RoleLink68(hidden: hidden, rail: true),
-                                  Align(
-                                    alignment: AlignmentDirectional.centerStart,
-                                    child: _OpinionHome(hidden: hidden),
-                                  ),
-                                ],
+                                    Align(
+                                      alignment:
+                                          AlignmentDirectional.centerStart,
+                                      child: _OpinionHome(hidden: hidden),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 14),
+                              const SizedBox(height: 14),
+                            ],
                             _ImpactPanel(board: s.board!),
                             if (page == 0 || page == 2)
                               _Continue68(hidden: hidden),
@@ -442,7 +462,6 @@ class _StartPost67 extends StatelessWidget {
               ),
             ),
           ),
-          if (topic == null) const _WelcomeLink69(),
           IconButton.filledTonal(
             key: const ValueKey('ideas67'),
             onPressed: () => _createPost67(context, topic: topic),

@@ -112,11 +112,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
 
   Future<void> invite() async {
     try {
-      await Clipboard.setData(
-        const ClipboardData(
-          text: 'https://ghareeb-community.lastinglapis1.chatgpt.site/',
-        ),
-      );
+      await Clipboard.setData(const ClipboardData(text: _site75));
       if (mounted) notice(context, context.tr('اتنسخ رابط غريب.'));
     } catch (_) {
       if (mounted) notice(context, context.tr('تعذّر النسخ.'));
@@ -686,6 +682,19 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                 ctx.tr('اختار اللي حابب تشوفه'),
                 style: Theme.of(ctx).textTheme.titleLarge,
               ),
+              if (enhanced)
+                StatefulBuilder(
+                  builder: (ctx, update) => SwitchListTile(
+                    key: const ValueKey('live-mask'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(ctx.tr('إظهار الألقاب')),
+                    value: !hidden,
+                    onChanged: (_) {
+                      _toggleAliases();
+                      update(() {});
+                    },
+                  ),
+                ),
               const SizedBox(height: 16),
               Text(
                 ctx.tr('الأقسام'),
@@ -768,13 +777,8 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
         !search &&
         (!filtered || mode == _FeedMode.newest);
 
-    final sidePanel =
-        enhanced &&
-        w >= 1200 &&
-        MediaQuery.textScalerOf(context).scale(16) <= 20;
     final home = enhanced && !bookmarks;
     final beforeFirst = showStories && !filtered;
-    final laterToday = showStories && daily && list.isNotEmpty;
     final cold = beforeFirst && list.isEmpty && _prompts70(s).isEmpty;
     final introduction =
         beforeFirst &&
@@ -805,10 +809,10 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                 : null,
             choose: show,
             more: chooseFeed,
-            discover: () => go(5),
           ),
           SizedBox(height: showStories ? 6 : 4),
         ],
+        if (home && enhanced && s.site83.isNotEmpty) _SiteNotice83(s.site83),
         if (!bookmarks &&
             !advice &&
             !missed &&
@@ -856,10 +860,21 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             ),
           if (beforeFirst) ...[
             const SizedBox(height: 10),
-            if (!cold) _PlaceFeature70(s),
-            _DailyRound75(s, expanded: cold),
+            // The introduction already opens the same questions.
+            if (cold)
+              _RoundCard82(
+                s,
+                dailyRound75(
+                  DateTime.now(),
+                  arabic: displayMessages.code == 'ar',
+                ),
+                key: const ValueKey('daily75-first'),
+                today: true,
+              )
+            else if (!introduction)
+              _PlaceFeature70(s),
           ],
-          if (daily && !laterToday && !cold) ...[
+          if (daily && !enhanced) ...[
             const SizedBox(height: 12),
             _DailyQuestion(),
           ],
@@ -1046,7 +1061,9 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                 _sentencesOnly
                     ? context.tr('كل ردّ مع الجملة اللي صاحبه اختارها.')
                     : _splitsOnly
-                    ? context.tr('جربها من «تفاعل» تحت موقف أو ردّ.')
+                    ? context.tr(
+                        'جرّبها من «طرق تانية للردّ» في قايمة أي موقف أو ردّ.',
+                      )
                     : context.tr(
                         'أحدث ردّ في كل نقاش، مع الكلام اللي بيردّ عليه.',
                       ),
@@ -1215,6 +1232,9 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
         SizedBox(height: enhanced && dialogues ? 6 : 10),
       ],
     );
+    // A short feed ends with something to do instead of an empty screen.
+    final sparse =
+        beforeFirst && enhanced && count > 0 && b.threads.length < _few82;
     return RefreshIndicator(
       onRefresh: ref.read(liveProvider.notifier).refresh,
       child: ListView.builder(
@@ -1239,20 +1259,17 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
           w < 420 ? 12 : 18,
           32 + MediaQuery.textScalerOf(context).scale(34),
         ),
-        itemCount: count == 0 ? 2 : count + 1,
+        itemCount: count == 0 ? 2 : count + (sparse ? 2 : 1),
         itemBuilder: (context, i) {
           if (i == 0) return heading;
-          if (cold) {
-            return Center(
-              child: TextButton(
-                key: const ValueKey('daily75-more'),
-                onPressed: () => _openPlace69(context),
-                child: Text(context.tr('مواقف تانية')),
-              ),
+          if (cold || count > 0 && i > count) {
+            return Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: _FewPosts82(s, cold: cold),
             );
           }
           if (count == 0) {
-            return Paper(
+            final empty = Paper(
               child: Column(
                 children: [
                   const SizedBox(height: 78, child: CharacterScene.listen()),
@@ -1279,7 +1296,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                         : effects
                         ? (_effectScope == _EffectScope.all
                               ? context.tr(
-                                  'من «تفاعل» اختار «اكتب ردّ للكل» عشان تحكي إيه اللي فرّق معاك.',
+                                  'من «طرق تانية للردّ» اختار «فرق معايا» عشان تحكي إيه اللي فرّق معاك.',
                                 )
                               : context.tr('مفيش نتائج'))
                         : practice
@@ -1380,6 +1397,26 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                     ),
                 ],
               ),
+            );
+            // Nobody else is here yet, so a filter can't help. A friend can.
+            if (!enhanced ||
+                bookmarks ||
+                query.isNotEmpty ||
+                b.threads.any((e) => e.authorId != me.id)) {
+              return empty;
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                empty,
+                const SizedBox(height: 10),
+                _InviteRow82(
+                  id: dailyRound75(
+                    DateTime.now(),
+                    arabic: displayMessages.code == 'ar',
+                  ),
+                ),
+              ],
             );
           }
           if (missed) {
@@ -1541,33 +1578,6 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                   rows: group,
                   builder: buildCard,
                 );
-          if (beforeFirst && i == 1) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                card,
-                if (!sidePanel)
-                  Wrap(
-                    spacing: 7,
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      _CircleHome(hidden: hidden),
-                      _OpinionHome(hidden: hidden),
-                    ],
-                  ),
-                const SizedBox(height: 5),
-                _HomeConversations(s, hidden),
-                const SizedBox(height: 14),
-              ],
-            );
-          }
-          if (laterToday && i == (beforeFirst ? 2 : 1)) {
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [card, _DailyQuestion(), const SizedBox(height: 12)],
-            );
-          }
           return card;
         },
       ),
@@ -1599,48 +1609,42 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
               (a['post'] == null || board.entries.containsKey(a['post'])),
         )
         .toList();
+    bool fits(_ActivityScope scope, Json a) => switch (scope) {
+      _ActivityScope.all => true,
+      _ActivityScope.place => enhanced && _isPlaceEvent70(a),
+      _ActivityScope.opinion => enhanced && a['kind'] == 'opinion',
+      _ActivityScope.heard =>
+        (a['kind'] == 'reply' || a['kind'] == 'watch') &&
+            board.entries[a['post']]?.heard != null &&
+            _heardIndex(board).byTurn.containsKey(a['post']),
+      _ActivityScope.care =>
+        (a['kind'] == 'reply' || a['kind'] == 'watch') &&
+            _careIndex(board).contains(a['post'] as String?),
+      _ActivityScope.reply =>
+        a['kind'] == 'reply' ||
+            a['kind'] == 'watch' ||
+            a['kind'] == 'branch71' ||
+            (enhanced && _isPlaceEvent70(a) && a['kind'] != 'placeReturn'),
+      _ActivityScope.effects =>
+        (a['kind'] == 'reply' || a['kind'] == 'watch') &&
+            _effectIndex(board).byReply.containsKey(a['post']),
+      _ActivityScope.understanding =>
+        (a['kind'] == 'reply' || a['kind'] == 'watch') &&
+            understanding.contains(a['post'] as String?),
+      _ActivityScope.moves =>
+        (a['kind'] == 'reply' || a['kind'] == 'watch') &&
+            board.entries[a['post']]?.move != null,
+      _ActivityScope.practice =>
+        a['kind'] == 'quote' && board.entries[a['post']]?.practice != null,
+      _ActivityScope.update =>
+        a['kind'] == 'update' || (enhanced && a['kind'] == 'placeReturn'),
+      _ActivityScope.quote =>
+        a['kind'] == 'quote' && board.entries[a['post']]?.practice == null,
+      _ActivityScope.impact => a['kind'] == 'impact' || a['kind'] == 'thanks',
+      _ActivityScope.follow => a['kind'] == 'follow',
+    };
     final events = allEvents
-        .where(
-          (a) => switch (_activityScope) {
-            _ActivityScope.all => true,
-            _ActivityScope.place => enhanced && _isPlaceEvent70(a),
-            _ActivityScope.opinion => enhanced && a['kind'] == 'opinion',
-            _ActivityScope.heard =>
-              (a['kind'] == 'reply' || a['kind'] == 'watch') &&
-                  board.entries[a['post']]?.heard != null &&
-                  _heardIndex(board).byTurn.containsKey(a['post']),
-            _ActivityScope.care =>
-              (a['kind'] == 'reply' || a['kind'] == 'watch') &&
-                  _careIndex(board).contains(a['post'] as String?),
-            _ActivityScope.reply =>
-              a['kind'] == 'reply' ||
-                  a['kind'] == 'watch' ||
-                  a['kind'] == 'branch71' ||
-                  (enhanced &&
-                      _isPlaceEvent70(a) &&
-                      a['kind'] != 'placeReturn'),
-            _ActivityScope.effects =>
-              (a['kind'] == 'reply' || a['kind'] == 'watch') &&
-                  _effectIndex(board).byReply.containsKey(a['post']),
-            _ActivityScope.understanding =>
-              (a['kind'] == 'reply' || a['kind'] == 'watch') &&
-                  understanding.contains(a['post'] as String?),
-            _ActivityScope.moves =>
-              (a['kind'] == 'reply' || a['kind'] == 'watch') &&
-                  board.entries[a['post']]?.move != null,
-            _ActivityScope.practice =>
-              a['kind'] == 'quote' &&
-                  board.entries[a['post']]?.practice != null,
-            _ActivityScope.update =>
-              a['kind'] == 'update' || (enhanced && a['kind'] == 'placeReturn'),
-            _ActivityScope.quote =>
-              a['kind'] == 'quote' &&
-                  board.entries[a['post']]?.practice == null,
-            _ActivityScope.impact =>
-              a['kind'] == 'impact' || a['kind'] == 'thanks',
-            _ActivityScope.follow => a['kind'] == 'follow',
-          },
-        )
+        .where((a) => fits(_activityScope, a))
         .toList(growable: false);
     final c = Theme.of(context).colorScheme;
     return RefreshIndicator(
@@ -1696,9 +1700,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                         for (final (scope, label) in [
                           (_ActivityScope.all, context.tr('الكل')),
                           (_ActivityScope.reply, context.tr('الردود')),
-                          if (enhanced &&
-                              (_activityScope == _ActivityScope.place ||
-                                  allEvents.any(_isPlaceEvent70)))
+                          if (enhanced)
                             (_ActivityScope.place, context.tr('لو كنت مكاني')),
                           if (enhanced)
                             (_ActivityScope.heard, context.tr('من ردّ لردّ')),
@@ -1721,21 +1723,26 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                           (_ActivityScope.impact, context.tr('التقدير')),
                           (_ActivityScope.follow, context.tr('المتابعات')),
                         ])
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(end: 8),
-                            child: ChoiceChip(
-                              key: ValueKey('live-activity-${scope.name}'),
-                              label: scope == _activityScope
-                                  ? _SelectedScopeLabel(label)
-                                  : Text(label),
-                              selected: scope == _activityScope,
-                              onSelected: (v) => setState(
-                                () => _activityScope = v
-                                    ? scope
-                                    : _ActivityScope.all,
+                          // A kind of update appears once there is one to read.
+                          if (!enhanced ||
+                              scope == _activityScope ||
+                              scope == _ActivityScope.all ||
+                              allEvents.any((a) => fits(scope, a)))
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(end: 8),
+                              child: ChoiceChip(
+                                key: ValueKey('live-activity-${scope.name}'),
+                                label: scope == _activityScope
+                                    ? _SelectedScopeLabel(label)
+                                    : Text(label),
+                                selected: scope == _activityScope,
+                                onSelected: (v) => setState(
+                                  () => _activityScope = v
+                                      ? scope
+                                      : _ActivityScope.all,
+                                ),
                               ),
                             ),
-                          ),
                       ],
                     ),
                   ),
@@ -2097,6 +2104,22 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
         ),
         const SizedBox(height: 14),
         if (_community72(ref)) ...[
+          if (_owner83(s))
+            ListTile(
+              key: const ValueKey('account-owner83'),
+              leading: Badge(
+                isLabelVisible: _ownerQueue83(s) > 0,
+                child: const Icon(Icons.space_dashboard_outlined),
+              ),
+              title: Text(context.tr('لوحة المالك')),
+              onTap: () => _openOwner83(context),
+            ),
+          ListTile(
+            key: const ValueKey('account-saved81'),
+            leading: const Icon(Icons.bookmark_outline_rounded),
+            title: Text(context.tr('المحفوظات')),
+            onTap: () => go(1),
+          ),
           ListTile(
             key: const ValueKey('account-friends67'),
             leading: Badge(
@@ -2116,10 +2139,13 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             key: const ValueKey('account-safety67'),
             leading: Badge(
               isLabelVisible:
-                  (s.safety67['queue'] as List? ?? const []).isNotEmpty,
+                  (!_owner83(s) && _ownerQueue83(s) > 0) || _held81(s.safety67),
               child: const Icon(Icons.shield_outlined),
             ),
             title: Text(context.tr('مركز الأمان')),
+            subtitle: _held81(s.safety67)
+                ? Text(context.tr('قرار على مشاركتك'))
+                : null,
             onTap: () => _openSafety67(context),
           ),
           const Divider(),
@@ -2160,6 +2186,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             ),
             onTap: s.busy ? null : () => showReplaceCode(context, ref),
           ),
+        const _LookTile85(),
         const LanguageButton(),
         if (game == null) ...[
           OutlinedButton(
@@ -2405,23 +2432,30 @@ class _FeedEntry extends StatelessWidget {
                   alignment: AlignmentDirectional.centerStart,
                   child: picker,
                 ),
-              _EntryActions(
-                entryId: talk.response.id,
-                inThread: true,
-                hidden: hidden,
-              ),
+              if (!enhanced)
+                _EntryActions(
+                  entryId: talk.response.id,
+                  inThread: true,
+                  hidden: hidden,
+                ),
             ] else if (latest case final update?) ...[
               const SizedBox(height: 10),
               _OutcomePanel(update, hidden, compact: true),
-              _EntryActions(entryId: update.id, inThread: true, hidden: hidden),
+              if (!enhanced)
+                _EntryActions(
+                  entryId: update.id,
+                  inThread: true,
+                  hidden: hidden,
+                ),
             ] else if (exchange case final scene?) ...[
               const SizedBox(height: 12),
               _ExchangePreview(scene, hidden),
-              _EntryActions(
-                entryId: scene.returned.id,
-                inThread: true,
-                hidden: hidden,
-              ),
+              if (!enhanced)
+                _EntryActions(
+                  entryId: scene.returned.id,
+                  inThread: true,
+                  hidden: hidden,
+                ),
             ] else if (sample != null) ...[
               const SizedBox(height: 12),
               Material(
@@ -2512,11 +2546,12 @@ class _FeedEntry extends StatelessWidget {
                               _CircleQuick(sample, hidden: hidden),
                             ],
                           ),
-                        _EntryActions(
-                          entryId: sample.id,
-                          inThread: true,
-                          hidden: hidden,
-                        ),
+                        if (!enhanced)
+                          _EntryActions(
+                            entryId: sample.id,
+                            inThread: true,
+                            hidden: hidden,
+                          ),
                       ],
                     ),
                   ),

@@ -192,7 +192,14 @@ void main() {
         await tap(t, 'local-picker');
         await tap(t, 'local-dual69');
         final phone = size.width < 800;
-        final createButton = key('place-home70-create').first;
+        await Scrollable.ensureVisible(
+          t.element(key('place-home69').first),
+          alignment: .5,
+        );
+        await t.pumpAndSettle();
+        await t.tap(key('place-home69').first);
+        await t.pumpAndSettle();
+        final createButton = key('place-create70').first;
         await Scrollable.ensureVisible(t.element(createButton), alignment: .5);
         await t.pumpAndSettle();
         await t.tap(createButton);
@@ -208,6 +215,8 @@ void main() {
         await tap(t, 'place-home69');
         expect(find.text(prompt), phone ? findsOneWidget : findsNWidgets(2));
         await tap(t, 'place-choice69-0');
+        await tap(t, 'place-vote81');
+        await tap(t, 'place-write81');
         await t.enterText(key('place-action69'), advice);
         await t.enterText(key('place-why69'), reason);
         await t.pumpAndSettle();

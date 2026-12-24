@@ -56,8 +56,19 @@ function selectLanguage(options, preferences) {
 const assetPath = /^\/ghareeb-[0-9]{3,8}(\/assets\/[a-zA-Z0-9_.\/-]+)$/;
 const entryPoints = new Set([
   '/', '/index.html', '/flutter_bootstrap.js', '/main.dart.js',
-  '/version.json', '/flutter.js', '/gh-vault-49.js', '/gh-push-73.js', '/gh-worker-73.js', '/manifest.json',
+  '/version.json', '/flutter.js', '/gh-vault-49.js', '/gh-keep-80.js', '/gh-push-73.js', '/gh-worker-73.js', '/manifest.json',
 ]);
+
+// Applied to the page itself. Nothing here restricts scripts or fonts, so a
+// host may still add its own. ChatGPT previews a site inside its own page.
+const pageHeaders81 = {
+  'Content-Security-Policy': "frame-ancestors 'self' https://chatgpt.com https://*.chatgpt.com https://*.openai.com; " +
+    "object-src 'none'; base-uri 'self'; form-action 'self'",
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'Referrer-Policy': 'no-referrer',
+  'Strict-Transport-Security': 'max-age=31536000',
+  'X-Content-Type-Options': 'nosniff',
+};
 
 async function serveApp(request, assets, url) {
   const read = request.method === 'GET' || request.method === 'HEAD';
@@ -71,8 +82,12 @@ async function serveApp(request, assets, url) {
   if (!entryPoints.has(url.pathname)) return response;
   // Keep the shell and the compiled program in sync. Do not alter caching
   // of fonts, images or the renderer, which account for most of the bytes.
+  // A browser asks every time, and an unchanged file answers in a few bytes.
   const result = new Response(response.body, response);
-  result.headers.set('Cache-Control', 'no-store');
+  result.headers.set('Cache-Control', 'private, no-cache');
+  if(url.pathname==='/'||url.pathname==='/index.html'){
+    for(const [name,value] of Object.entries(pageHeaders81))result.headers.set(name,value);
+  }
   if(url.pathname==='/gh-worker-73.js'){
     result.headers.set('Service-Worker-Allowed','/');
     result.headers.set('Content-Type','application/javascript; charset=utf-8');

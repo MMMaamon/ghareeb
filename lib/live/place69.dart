@@ -4,6 +4,7 @@ List<Json> _round69(LiveState state, String key) {
   final list = (state.place69['rounds'] as Json?)?[key];
   if (list is! List ||
       (!list.whereType<Json>().any((r) => r['member'] == state.me?.id) &&
+          _choice81(state, key) == null &&
           !_prompts70(
             state,
           ).any((q) => q['id'] == key && q['member'] == state.me?.id))) {
@@ -11,6 +12,18 @@ List<Json> _round69(LiveState state, String key) {
   }
   return list.whereType<Json>().toList();
 }
+
+/// Choices without words arrive as totals. Only the reader's own is marked.
+Json? _ballots81(LiveState state, String key) =>
+    (state.place69['ballots81'] as Json?)?[key] as Json?;
+
+int? _choice81(LiveState state, String key) =>
+    _ballots81(state, key)?['mine'] as int?;
+
+/// The reader has answered this prompt, with or without reasons.
+bool _answered81(LiveState state, String key) =>
+    _choice81(state, key) != null ||
+    _round69(state, key).any((r) => r['member'] == state.me?.id);
 
 /// The profile shortcut never hints at someone else's participation until
 /// the reader has independently answered that exact prompt.
@@ -43,6 +56,7 @@ Future<void> _openPlace69(
   BuildContext context, {
   String? scenario,
   String? person,
+  int? choice,
 }) async {
   if (!canOpenPage(context)) return;
   final scope = ProviderScope.containerOf(context, listen: false);
@@ -59,7 +73,7 @@ Future<void> _openPlace69(
         }
         final rows = _round69(state, key);
         return person == null
-            ? rows.isEmpty
+            ? !_answered81(state, key)
             : rows.any((r) => r['member'] == person);
       }, orElse: () => placeRounds69.keys.first);
   if (!placeRounds69.containsKey(start) &&
@@ -68,16 +82,29 @@ Future<void> _openPlace69(
   }
   await pushPage<void>(
     context,
-    (_) => _Place69(viewer: viewer, start: start, person: person),
+    (_) => _Place69(
+      viewer: viewer,
+      start: start,
+      person: person,
+      choice: scenario == null ? null : choice,
+    ),
     private: true,
   );
   scope.read(liveProvider.notifier).endAnswers();
 }
 
 class _Place69 extends ConsumerStatefulWidget {
-  const _Place69({required this.viewer, required this.start, this.person});
+  const _Place69({
+    required this.viewer,
+    required this.start,
+    this.person,
+    this.choice,
+  });
   final String viewer, start;
   final String? person;
+
+  /// Marked on the way here. It still waits for the member's confirmation.
+  final int? choice;
   @override
   ConsumerState<_Place69> createState() => _PlaceState69();
 }
@@ -88,8 +115,8 @@ class _PlaceState69 extends ConsumerState<_Place69> {
   final _comparison71 = GlobalKey();
   final _scroll = ScrollController();
   late String current = widget.start;
-  int? choice;
-  bool reveal = false, sending = false;
+  late int? choice = widget.choice;
+  bool reveal = false, sending = false, writing = false;
   (String, String)? preview;
   String? error;
   bool get dirty =>
@@ -128,6 +155,7 @@ class _PlaceState69 extends ConsumerState<_Place69> {
     setState(() {
       current = key;
       choice = null;
+      writing = false;
       preview = null;
       error = null;
     });
@@ -138,7 +166,7 @@ class _PlaceState69 extends ConsumerState<_Place69> {
   }
 
   void _review() {
-    if (!available || choice == null) return;
+    if (!available) return;
     try {
       final words = placeWords69(_action.text, _why.text);
       FocusScope.of(context).unfocus();
@@ -169,6 +197,19 @@ class _PlaceState69 extends ConsumerState<_Place69> {
     } finally {
       if (mounted) setState(() => sending = false);
     }
+  }
+
+  Future<void> _takeBack81() async {
+    if (!available) return;
+    final accepted = await _confirmAction(
+      context,
+      context.tr('سحب الاختيار'),
+      context.tr(
+        'اختيارك هيتشال من العدد، ومش هتشوف النتيجة غير لما تختار تاني.',
+      ),
+      context.tr('سحب'),
+    );
+    if (accepted && available) await _send({'task': 'unvote'}, reset: true);
   }
 
   Future<void> _decide71(Json first) async {
@@ -281,19 +322,21 @@ class _PlaceState69 extends ConsumerState<_Place69> {
     // The connected feed sends a short page of a busy question's answers.
     final totals = (state.place69['totals'] as Json?)?[current] as Json?;
     final answers = totals?['answers'] as int? ?? rows.length;
+    final ballots = _ballots81(state, current);
+    final quiet = ballots?['mine'] as int?;
     final focus = widget.person;
     if (focus != null) {
       final index = rows.indexWhere((r) => r['member'] == focus);
       if (index > 0) rows.insert(0, rows.removeAt(index));
     }
     final c = Theme.of(context).colorScheme;
-    final read = author || rows.isNotEmpty;
+    final read = author || rows.isNotEmpty || quiet != null;
     final own = rows.where((r) => r['member'] == widget.viewer).firstOrNull;
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     final now = dailyRound75(DateTime.now());
     final featured = officialRounds75.containsKey(current);
     final ids = [...starterRounds69.keys, if (featured) current];
-    final picked = ids.where((id) => _round69(state, id).isNotEmpty).toSet();
+    final picked = ids.where((id) => _answered81(state, id)).toSet();
     final answered = (state.place69['answered'] as List? ?? const []).toSet();
     final followUps = [
       if (!featured) ...starterRounds69.keys,
@@ -311,6 +354,19 @@ class _PlaceState69 extends ConsumerState<_Place69> {
       children: [
         _prompt(read, promptText, host: host, author: author),
         if (read) ...[
+          const SizedBox(height: 12),
+          _poll(rows, c, options, totals?['counts'] as List?, answers, ballots),
+          if (quiet != null) ...[
+            const SizedBox(height: 12),
+            if (writing)
+              _writer(c, options, custom != null, fixed: quiet)
+            else
+              _sayWhy81(c),
+            if (!writing && next != null) ...[
+              const SizedBox(height: 12),
+              _another81(next),
+            ],
+          ],
           if (detail != null) ...[
             const SizedBox(height: 12),
             _Detail71(
@@ -323,8 +379,6 @@ class _PlaceState69 extends ConsumerState<_Place69> {
                   : null,
             ),
           ],
-          const SizedBox(height: 12),
-          _poll(rows, c, options, totals?['counts'] as List?, answers),
           if (custom != null) ...[
             const SizedBox(height: 12),
             _PlaceReturn70(scenario: current),
@@ -336,7 +390,7 @@ class _PlaceState69 extends ConsumerState<_Place69> {
         ? Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (author && rows.isEmpty) ...[
+              if (author && rows.isEmpty && ballots == null) ...[
                 Paper(
                   key: const ValueKey('place-waiting70'),
                   child: Column(
@@ -375,15 +429,10 @@ class _PlaceState69 extends ConsumerState<_Place69> {
                 ),
                 const SizedBox(height: 12),
               ],
-              if (next != null)
-                FilledButton(
-                  key: const ValueKey('place-next69'),
-                  onPressed: sending ? null : () => _select(next),
-                  child: Text(context.tr('موقف تاني')),
-                ),
+              if (next != null && (quiet == null || writing)) _another81(next),
             ],
           )
-        : _writer(c, options, custom != null);
+        : _ask81(c, options);
     return PopScope(
       canPop: !sending && !dirty,
       onPopInvokedWithResult: (didPop, _) async {
@@ -641,7 +690,7 @@ class _PlaceState69 extends ConsumerState<_Place69> {
                     leading: Icon(
                       prompt['member'] == widget.viewer
                           ? Icons.edit_note_rounded
-                          : _round69(state, prompt['id'] as String).isNotEmpty
+                          : _answered81(state, prompt['id'] as String)
                           ? Icons.done_rounded
                           : Icons.question_answer_outlined,
                     ),
@@ -840,7 +889,7 @@ class _PlaceState69 extends ConsumerState<_Place69> {
           if (!read) ...[
             const SizedBox(height: 10),
             Text(
-              context.tr('آراء الناس ونتيجة التصويت هتظهر بعد ما تشارك.'),
+              context.tr('اختار الأول، وبعدها هتشوف الناس اختارت إيه وليه.'),
               style: const TextStyle(
                 color: Color(0xffe2dffc),
                 height: 1.55,
@@ -853,36 +902,97 @@ class _PlaceState69 extends ConsumerState<_Place69> {
     );
   }
 
-  Widget _writer(ColorScheme c, List<String> options, bool custom) {
+  /// One tap picks, one button shows what everyone chose. Nothing to write.
+  Widget _ask81(ColorScheme c, List<String> options) => Paper(
+    key: ValueKey('place-writer69-$current'),
+    padding: const EdgeInsets.all(16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          context.tr('أقرب اختيار ليك؟'),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 10),
+        for (final (i, text) in options.indexed) ...[
+          _Option82(
+            key: ValueKey('place-choice69-$i'),
+            label: text,
+            selected: choice == i,
+            onTap: sending ? null : () => setState(() => choice = i),
+          ),
+          const SizedBox(height: 8),
+        ],
+        const SizedBox(height: 6),
+        FilledButton(
+          key: const ValueKey('place-vote81'),
+          onPressed: choice == null || sending
+              ? null
+              : () => _send({'task': 'vote', 'vote': choice}, reset: true),
+          child: Text(context.tr('شوف الناس اختارت إيه')),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          context.tr('اختيارك بيتحسب في العدد بس، من غير لقبك.'),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 13, color: c.onSurfaceVariant),
+        ),
+      ],
+    ),
+  );
+
+  Widget _another81(String next) => FilledButton(
+    key: const ValueKey('place-next69'),
+    onPressed: sending ? null : () => _select(next),
+    child: Text(context.tr('موقف تاني')),
+  );
+
+  Widget _sayWhy81(ColorScheme c) => Paper(
+    key: const ValueKey('place-why81'),
+    padding: const EdgeInsets.all(16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          context.tr('تحب تقول اخترت كده ليه؟'),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          context.tr('اختياري. رأيك هيظهر بلقبك، وهتقدر تردّ على باقي الآراء.'),
+          style: TextStyle(color: c.onSurfaceVariant, height: 1.6),
+        ),
+        const SizedBox(height: 10),
+        FilledButton.tonal(
+          key: const ValueKey('place-write81'),
+          onPressed: sending ? null : () => setState(() => writing = true),
+          child: Text(context.tr('اكتب رأيك')),
+        ),
+        TextButton(
+          key: const ValueKey('place-unvote81'),
+          onPressed: sending ? null : _takeBack81,
+          child: Text(context.tr('سحب الاختيار')),
+        ),
+      ],
+    ),
+  );
+
+  Widget _writer(
+    ColorScheme c,
+    List<String> options,
+    bool custom, {
+    required int fixed,
+  }) {
     final draft = preview;
     return Paper(
-      key: ValueKey('place-writer69-$current'),
+      key: ValueKey('place-words81-$current'),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text(options[fixed], style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 12),
           if (draft == null) ...[
-            Text(
-              context.tr('أقرب اختيار ليك؟'),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 5),
-            Wrap(
-              spacing: 7,
-              children: [
-                for (final (i, text) in options.indexed)
-                  ChoiceChip(
-                    key: ValueKey('place-choice69-$i'),
-                    selected: choice == i,
-                    label: Text(text),
-                    onSelected: (yes) => setState(() {
-                      choice = yes ? i : null;
-                      error = null;
-                    }),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 14),
             for (final (key, controller, label) in [
               ('action', _action, context.tr('هتعمل إيه؟')),
               ('why', _why, context.tr('ليه اخترت كده؟')),
@@ -909,11 +1019,6 @@ class _PlaceState69 extends ConsumerState<_Place69> {
             ],
             if (error != null) Text(error!, style: TextStyle(color: c.error)),
           ] else ...[
-            Text(
-              options[choice!],
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 12),
             _words(draft.$1, draft.$2, c),
             const SizedBox(height: 12),
           ],
@@ -937,7 +1042,7 @@ class _PlaceState69 extends ConsumerState<_Place69> {
           if (draft == null)
             FilledButton(
               key: const ValueKey('place-preview69'),
-              onPressed: choice == null || sending ? null : _review,
+              onPressed: sending ? null : _review,
               child: Text(context.tr('معاينة')),
             )
           else ...[
@@ -947,11 +1052,11 @@ class _PlaceState69 extends ConsumerState<_Place69> {
                   ? null
                   : () => _send({
                       'task': 'answer',
-                      'vote': choice,
+                      'vote': fixed,
                       'action': draft.$1,
                       'why': draft.$2,
                     }, reset: true),
-              child: Text(context.tr('شارك وشوف الآراء')),
+              child: Text(context.tr('شارك رأيك')),
             ),
             TextButton(
               key: const ValueKey('place-edit69'),
@@ -969,69 +1074,100 @@ class _PlaceState69 extends ConsumerState<_Place69> {
     ColorScheme c,
     List<String> options,
     List<dynamic>? counts,
-    int total,
+    int written,
+    Json? ballots,
   ) {
-    final me = rows.where((r) => r['member'] == widget.viewer).firstOrNull;
+    final own = rows.where((r) => r['member'] == widget.viewer).firstOrNull;
+    final mine = own?['vote'] as int? ?? ballots?['mine'] as int?;
+    final quiet = (ballots?['counts'] as List? ?? const []).cast<int>();
+    final total = quiet.fold(written, (sum, n) => sum + n);
+    final tally = pollTally(
+      [
+        for (final index in options.indexed.map((e) => e.$1))
+          (counts?[index] as int? ??
+                  rows.where((r) => r['vote'] == index).length) +
+              (quiet.elementAtOrNull(index) ?? 0),
+      ],
+      total: total,
+      mine: mine,
+    );
+    final number = MaterialLocalizations.of(context).formatDecimal;
+    final theme = Theme.of(context).textTheme;
+    final headline = switch (tally.standing) {
+      PollStanding.none => null,
+      PollStanding.first => context.tr('إنت أول واحد يختار كده'),
+      PollStanding.few => context.tr('معاك في نفس الاختيار: {0}', [
+        number(tally.others),
+      ]),
+      PollStanding.share => context.tr('{0}% اختاروا زيك', [
+        number(tally.share),
+      ]),
+    };
     return Paper(
       key: const ValueKey('place-poll69'),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            context.tr('اختيارات المشاركين'),
-            style: Theme.of(context).textTheme.titleMedium,
+          if (headline != null) ...[
+            Text(
+              headline,
+              key: const ValueKey('place-share80'),
+              style: theme.headlineSmall?.copyWith(
+                color: c.primary,
+                fontWeight: FontWeight.w800,
+                height: 1.4,
+              ),
+            ),
+            if (tally.minority)
+              Text(
+                context.tr('رأيك مختلف عن أغلب الناس، وده بيوضّح ناحية تانية.'),
+                style: TextStyle(color: c.onSurfaceVariant, height: 1.6),
+              ),
+            const SizedBox(height: 14),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  context.tr('اختيارات المشاركين'),
+                  style: theme.titleMedium,
+                ),
+              ),
+              if (total > 0)
+                Text(
+                  context.tr('عدد المشاركين: {0}', [number(total)]),
+                  style: TextStyle(color: c.onSurfaceVariant, fontSize: 13),
+                ),
+            ],
           ),
           for (final (index, option) in options.indexed)
-            Builder(
-              builder: (context) {
-                final count =
-                    counts?[index] as int? ??
-                    rows.where((r) => r['vote'] == index).length;
-                final selected = index == me?['vote'];
-                return Padding(
-                  padding: const EdgeInsets.only(top: 10),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          if (selected)
-                            Icon(
-                              Icons.check_circle_rounded,
-                              size: 16,
-                              color: c.primary,
-                            ),
-                          if (selected) const SizedBox(width: 5),
-                          Expanded(
-                            child: Text(
-                              option,
-                              style: TextStyle(
-                                fontWeight: selected
-                                    ? FontWeight.w700
-                                    : FontWeight.w400,
-                                color: selected ? c.primary : c.onSurface,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            rows.isEmpty ? '—' : '$count / $total',
-                            textDirection: TextDirection.ltr,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 5),
-                      LinearProgressIndicator(
-                        value: rows.isEmpty ? 0 : count / total,
-                        minHeight: 6,
-                        borderRadius: BorderRadius.circular(12),
-                        color: selected ? c.primary : c.secondary,
-                        backgroundColor: c.surfaceContainerHighest,
-                      ),
-                    ],
-                  ),
-                );
-              },
+            _pollRow(
+              option,
+              tally.percent
+                  ? context.tr('{0}%', [number(tally.shares[index])])
+                  : number(tally.counts[index]),
+              total == 0 ? 0 : tally.counts[index] / total,
+              index == mine,
+              c,
             ),
+          // A small count says little. One more person says something real.
+          if (mine != null &&
+              total < 10 &&
+              placeRounds69.containsKey(current)) ...[
+            const SizedBox(height: 16),
+            Text(
+              context.tr('لسه عدد اللي جاوبوا قليل. شوف صاحبك هيختار إيه.'),
+              style: TextStyle(color: c.onSurfaceVariant, height: 1.55),
+            ),
+            const SizedBox(height: 8),
+            FilledButton.tonalIcon(
+              key: const ValueKey('place-invite82'),
+              onPressed: sending ? null : () => _send82(context, current),
+              icon: const Icon(Icons.send_rounded, size: 19),
+              label: Text(context.tr('ابعت الموقف لصاحبك')),
+            ),
+          ],
           if (rows.any((r) => r['sample'] == true)) ...[
             const SizedBox(height: 12),
             Text(
@@ -1043,6 +1179,66 @@ class _PlaceState69 extends ConsumerState<_Place69> {
       ),
     );
   }
+
+  Widget _pollRow(
+    String option,
+    String value,
+    double fraction,
+    bool selected,
+    ColorScheme c,
+  ) => MergeSemantics(
+    child: Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (selected) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Icon(
+                    Icons.check_circle_rounded,
+                    size: 17,
+                    color: c.primary,
+                    semanticLabel: context.tr('اختيارك'),
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Expanded(
+                child: Text(
+                  option,
+                  style: TextStyle(
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                    color: selected ? c.primary : c.onSurface,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                value,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: selected ? c.primary : c.onSurface,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ExcludeSemantics(
+            child: LinearProgressIndicator(
+              value: fraction,
+              minHeight: 10,
+              borderRadius: BorderRadius.circular(12),
+              color: selected ? c.primary : c.outline.withValues(alpha: .55),
+              backgroundColor: c.surfaceContainerHighest,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _words(String action, String reason, ColorScheme c) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1083,6 +1279,9 @@ class _PlaceState69 extends ConsumerState<_Place69> {
   ) {
     final owner = row['member'] as String;
     final mine = owner == widget.viewer;
+    // A reply stands beside the speaker's own reasons, or the host's question.
+    final joined =
+        host == widget.viewer || rows.any((r) => r['member'] == widget.viewer);
     final notes = (row['comments'] as List).whereType<Json>();
     String who(Json item) {
       final member = item['member'];
@@ -1146,7 +1345,8 @@ class _PlaceState69 extends ConsumerState<_Place69> {
               alignment: AlignmentDirectional.centerEnd,
               child: withdraw(item),
             )
-          else if (item['target'] == null &&
+          else if (joined &&
+              item['target'] == null &&
               !notes.any(
                 (n) =>
                     n['member'] == widget.viewer && n['target'] == item['id'],
@@ -1202,9 +1402,11 @@ class _PlaceState69 extends ConsumerState<_Place69> {
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               children: [
-                if (!notes.any(
-                  (n) => n['member'] == widget.viewer && n['target'] == null,
-                ))
+                if (joined &&
+                    !notes.any(
+                      (n) =>
+                          n['member'] == widget.viewer && n['target'] == null,
+                    ))
                   respond(),
                 _PairLink71(scenario: current, person: owner),
                 if (owner != widget.person)
@@ -1321,15 +1523,6 @@ class _CommentPlaceState69 extends ConsumerState<_CommentPlace69> {
 
 List<Json> _prompts70(LiveState state) =>
     (state.place69['prompts'] as List? ?? const []).whereType<Json>().toList();
-
-/// An external compose entry opens a new reader. The button inside a reader
-/// reuses that page so Back always takes the visitor to where they started.
-Future<void> _createPlace70(BuildContext context) async {
-  final id = await _writePlace70(context);
-  if (id != null && context.mounted) {
-    await _openPlace69(context, scenario: id);
-  }
-}
 
 Future<String?> _writePlace70(BuildContext context) async {
   if (!canOpenPage(context)) return null;

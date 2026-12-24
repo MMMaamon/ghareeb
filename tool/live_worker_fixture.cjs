@@ -22,7 +22,7 @@ let workerModule;
 function loadWorker() {
   const code = process.env.GH_WORKER_FILE
     ? readFileSync(process.env.GH_WORKER_FILE, 'utf8')
-    : ['social.js', 'chat.js', 'auth.js', 'rounds72.js', 'ties72.js', 'extra72.js', 'safety72.js', 'hub72.js', 'events72.js', 'defense73.js', 'help75.js', 'launch75.js', 'push73.js', 'index.js'].map(name =>
+    : ['social.js', 'chat.js', 'auth.js', 'rounds72.js', 'ties72.js', 'extra72.js', 'safety72.js', 'simple81.js', 'owner83.js', 'hub72.js', 'events72.js', 'defense73.js', 'help75.js', 'reported84.js', 'launch75.js', 'push73.js', 'index.js'].map(name =>
         readFileSync(join(__dirname, '..', 'edge', name), 'utf8')
           .replace(/^export (?=async function (?:social|chat)\()/gm, '')
       ).join('\n');
@@ -205,6 +205,21 @@ async function fixture(t) {
           id: message.id, box: message.box });
         return body;
       },
+      // The key of one message, as the member's own browser hands it over.
+      async reveal(thread, message) {
+        const args = { local, peer: thread.pub, channel: thread.channel, id: message.id,
+          sender: message.mine ? id : thread.member, recipient: message.mine ? thread.member : id };
+        const { body } = await vaultOp('open', { ...args, box: message.box });
+        clientOnly.delete(body);
+        return { id: message.id, key: (await vaultOp('reveal', args)).key };
+      },
+      async revealGroup(room, line) {
+        const args = { local, peer: room.keys.find(k => k.member === line.actor).pub, room: room.id,
+          epoch: line.epoch, id: line.id, sender: line.actor, recipient: id, reply: line.reply };
+        const { body } = await vaultOp('openGroup', { ...args, box: line.box });
+        clientOnly.delete(body);
+        return { id: line.id, key: (await vaultOp('revealGroup', args)).key };
+      },
       async recover(code, newLogin, expected = 200) {
         const { username, password } = newLogin;
         clientOnly.add(password);
@@ -237,6 +252,7 @@ async function fixture(t) {
             if (login.invite75) payload.invite75=login.invite75;
           } else {
             payload.password = (await vaultOp('credential', login)).password;
+            if ('remember' in login) payload.remember = login.remember;
           }
           secrets.add(payload.password);
         }

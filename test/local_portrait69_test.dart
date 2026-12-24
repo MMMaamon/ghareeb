@@ -115,10 +115,7 @@ void main() {
         );
         final profile = booking['author_id'] as String;
         final name = w.members[profile]!['name'] as String;
-        if (key('opinion-home').evaluate().isEmpty) {
-          await t.drag(find.byType(Scaffold).last, const Offset(0, -220));
-          await t.pumpAndSettle();
-        }
+        await _tap(t, 'nav-discover67');
         await _tap(t, 'opinion-home');
         await _tap(t, 'opinion-open-${booking['id']}');
         await _tap(t, 'opinion-profile-${booking['id']}');

@@ -137,13 +137,11 @@ class _AskButton71 extends StatelessWidget {
     required this.viewer,
     required this.hidden,
     required this.open,
-    required this.short,
-    required this.iconOnly,
   });
   final _Follow71 turn;
   final Entry target;
   final String viewer;
-  final bool hidden, short, iconOnly;
+  final bool hidden;
   final VoidCallback? open;
   @override
   Widget build(BuildContext context) {
@@ -183,15 +181,6 @@ class _AskButton71 extends StatelessWidget {
     }
 
     final key = ValueKey('ask71-${target.id}');
-    if (iconOnly) {
-      return IconButton(
-        key: key,
-        tooltip: label,
-        onPressed: open == null ? null : run,
-        icon: icon,
-        color: c.primary,
-      );
-    }
     return Tooltip(
       message: label,
       child: TextButton.icon(
@@ -203,12 +192,7 @@ class _AskButton71 extends StatelessWidget {
           minimumSize: const Size(48, 40),
         ),
         icon: icon,
-        label: Text(
-          short && (turn.asking || answering)
-              ? (turn.asking ? context.tr('اسأله') : context.tr('جاوب'))
-              : label,
-          textAlign: TextAlign.center,
-        ),
+        label: Text(label, textAlign: TextAlign.center),
         onPressed: open == null ? null : run,
       ),
     );

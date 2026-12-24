@@ -1069,6 +1069,26 @@ class _TieChatState extends ConsumerState<_TieChat>
                                                   line,
                                                   member.id,
                                                   room: widget.id,
+                                                  before: _reportable84(
+                                                    lines,
+                                                    line,
+                                                    me,
+                                                    members,
+                                                  ),
+                                                  reveal: (item) => controller.crypt({
+                                                    'op': 'revealGroup',
+                                                    'peer': keys
+                                                        ?.keys[index[item]?['actor']],
+                                                    'room': widget.id,
+                                                    'epoch':
+                                                        index[item]?['epoch'],
+                                                    'id': item,
+                                                    'sender':
+                                                        index[item]?['actor'],
+                                                    'recipient': me,
+                                                    'reply':
+                                                        index[item]?['reply'],
+                                                  }),
                                                 )
                                               : null,
                                           tooltip: context.tr(

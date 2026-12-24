@@ -227,7 +227,7 @@ class _LiveComposerState extends ConsumerState<_LiveComposer> {
   final _focus = FocusNode(debugLabel: 'Community composer');
   late String _topic = widget.topic;
   bool _guided = false, _sending = false, _revoked = false;
-  String? _error;
+  String? _error, _failure;
   late _StoryStart? _storyStart = widget.storyStart;
   late PostIntent? _intent = widget.storyStart?.intent;
   late bool _invite = widget.invite || widget.storyStart == _StoryStart.place;
@@ -516,7 +516,10 @@ class _LiveComposerState extends ConsumerState<_LiveComposer> {
     // A fresh answer from another tab requires another preview. Do not
     // silently turn a new contribution into a revision (or vice versa).
     if (widget.move && _previousMove(state)?.id != draft.previousId) return;
-    setState(() => _sending = true);
+    setState(() {
+      _sending = true;
+      _failure = null;
+    });
     // A timeout may follow a successful write. Retrying the same preview
     // uses the same request ID, even if the writer first reviewed it again.
     if (_attempt != draft) {
@@ -553,6 +556,7 @@ class _LiveComposerState extends ConsumerState<_LiveComposer> {
             : _reply
             ? context.tr('تم نشر ردّك.')
             : context.tr('تم نشر مشاركتك.'),
+        failed: (reason) => setState(() => _failure = reason),
       );
       if (mounted && sent) finishPage<void>(context);
     } finally {
@@ -1420,11 +1424,16 @@ class _LiveComposerState extends ConsumerState<_LiveComposer> {
           ),
         ),
       ],
-      if (state.offline) ...[
-        const SizedBox(height: 10),
-        Text(
-          context.tr('تعذّر الاتصال. راجع اتصالك وحاول من جديد.'),
-          style: TextStyle(color: c.error),
+      if (_failure ??
+              (state.offline
+                  ? context.tr('تعذّر الاتصال. راجع اتصالك وحاول من جديد.')
+                  : null)
+          case final reason?) ...[
+        const SizedBox(height: 12),
+        Semantics(
+          key: const ValueKey('live-publish-failed'),
+          liveRegion: true,
+          child: Text(reason, style: TextStyle(color: c.error, height: 1.6)),
         ),
       ],
       const SizedBox(height: 16),

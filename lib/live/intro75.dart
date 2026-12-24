@@ -6,7 +6,7 @@ const _starter75 = ['friend', 'work', 'trust'];
 // second device must remove the check mark and the comparison immediately.
 Set<String> _answeredIntro75(LiveState state) => {
   for (final id in _starter75)
-    if (_round69(state, id).any((a) => a['member'] == state.me?.id)) id,
+    if (_answered81(state, id)) id,
 };
 
 String _number75(int value) => displayMessages.code == 'ar'
@@ -24,7 +24,6 @@ class _Invitation75 extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
     final done = _answeredIntro75(state).length;
-    final hasTopic = (state.daily67['topics'] as List?)?.isNotEmpty == true;
     return Material(
       key: const ValueKey('intro75'),
       color: c.primaryContainer.withValues(alpha: .38),
@@ -58,7 +57,7 @@ class _Invitation75 extends StatelessWidget {
                       Text(
                         done == 0
                             ? context.tr(
-                                'جاوب على ٣ مواقف وقارن أسبابك مع غيرك.',
+                                'اختار في ٣ مواقف وشوف الناس اختارت إيه.',
                               )
                             : context.tr('جاوبت على {0} من ٣', [
                                 _number75(done),
@@ -80,15 +79,17 @@ class _Invitation75 extends StatelessWidget {
               children: [
                 TextButton.icon(
                   key: const ValueKey('intro75-start'),
-                  onPressed: () => _openWelcome69(
+                  onPressed: () => _openPlace69(
                     context,
-                    startAt: done > 0 || hasTopic ? 2 : 1,
+                    scenario: _starter75
+                        .where((id) => !_answered81(state, id))
+                        .firstOrNull,
                   ),
                   icon: const Icon(Icons.arrow_forward_rounded, size: 18),
                   label: Text(
-                    done > 0 || hasTopic
+                    done > 0
                         ? context.tr('كمّل')
-                        : context.tr('اختار اهتماماتك'),
+                        : context.tr('جاوب على أول موقف'),
                   ),
                 ),
                 TextButton(
@@ -100,97 +101,6 @@ class _Invitation75 extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// The editorial round is never attributed to a member. Compact mode avoids
-/// stacking a second large story on a populated timeline.
-class _DailyRound75 extends StatelessWidget {
-  const _DailyRound75(this.state, {required this.expanded});
-  final LiveState state;
-  final bool expanded;
-
-  @override
-  Widget build(BuildContext context) {
-    final id = dailyRound75(
-      DateTime.now(),
-      arabic: displayMessages.code == 'ar',
-    );
-    final round = placeRounds69[id]!;
-    final done = _round69(state, id).any((a) => a['member'] == state.me?.id);
-    final c = Theme.of(context).colorScheme;
-    final label = context.tr('تحدّي النهارده');
-    void open() => _openPlace69(context, scenario: id);
-    final share = IconButton(
-      key: const ValueKey('daily75-share'),
-      tooltip: context.tr('شارك الموقف'),
-      icon: const Icon(Icons.ios_share_rounded, size: 20),
-      onPressed: () => _shareScenario75(context, id),
-    );
-    if (!expanded) {
-      return Row(
-        children: [
-          Expanded(
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                key: const ValueKey('daily75-open'),
-                onPressed: open,
-                icon: Icon(
-                  done
-                      ? Icons.check_circle_outline
-                      : Icons.calendar_today_outlined,
-                  size: 17,
-                ),
-                label: Text(label),
-              ),
-            ),
-          ),
-          share,
-        ],
-      );
-    }
-    return Paper(
-      key: const ValueKey('daily75-first'),
-      padding: const EdgeInsetsDirectional.fromSTEB(15, 4, 15, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  context.tr('تحدّي النهارده من فريق غريب'),
-                  style: TextStyle(
-                    color: c.primary,
-                    fontWeight: FontWeight.w800,
-                    height: 1.5,
-                    fontSize: 16,
-                  ),
-                ),
-              ),
-              share,
-            ],
-          ),
-          Text(
-            officialRounds75.containsKey(id)
-                ? round.prompt
-                : context.tr(round.prompt),
-            style: TextStyle(color: c.onSurface, height: 1.6, fontSize: 17),
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            key: const ValueKey('daily75-open'),
-            onPressed: open,
-            child: Text(
-              done
-                  ? context.tr('شوف الناس قالت إيه')
-                  : context.tr('لو كنت مكاني'),
-            ),
-          ),
-        ],
       ),
     );
   }

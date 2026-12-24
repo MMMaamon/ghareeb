@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -56,6 +57,7 @@ class _DirectApi {
   bool mutual = true;
   bool empty = false;
   bool retry = false;
+  Completer<void>? hold;
   bool wrongRecipient = false;
   int publicWrites = 0;
 
@@ -139,6 +141,7 @@ class _DirectApi {
           m['unread'] = false;
         }
       case 'send':
+        await hold?.future;
         if (retry) {
           retry = false;
           return json({'error': 'gh_store'}, 503);
@@ -242,6 +245,28 @@ Future<void> _press(WidgetTester t, String id) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(loadReviewFonts);
+
+  testWidgets('Words typed while a message is on its way are kept', (t) async {
+    final api = await _launch(t, size: const Size(390, 844));
+    await _press(t, 'live-direct-writer');
+    await t.enterText(key('live-chat-body'), _draft);
+    await t.pump();
+    api.hold = Completer<void>();
+    await t.tap(key('live-chat-send'));
+    await t.pump();
+    // The field never turns read-only, and one message is sent.
+    expect(t.widget<TextField>(key('live-chat-body')).readOnly, isFalse);
+    await t.enterText(key('live-chat-body'), '$_draft وبعدين؟');
+    await t.pump();
+    api.hold!.complete();
+    await t.pumpAndSettle();
+    expect(api.writes.where((w) => w['op'] == 'send'), hasLength(1));
+    expect(
+      t.widget<TextField>(key('live-chat-body')).controller!.text,
+      'وبعدين؟',
+    );
+    expect(find.text(_draft), findsOneWidget);
+  });
 
   for (final (size, scale, dark) in const [
     (Size(320, 640), 1.35, false),

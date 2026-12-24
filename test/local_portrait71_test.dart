@@ -38,22 +38,7 @@ Future<void> _finish(WidgetTester t) async {
 }
 
 Future<void> _profileOf(WidgetTester t, String question) async {
-  if (key('opinion-home').evaluate().isEmpty) {
-    await t.scrollUntilVisible(
-      key('opinion-home'),
-      140,
-      scrollable: find
-          .descendant(
-            of: find.byType(RefreshIndicator),
-            matching: find.byWidgetPredicate(
-              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-            ),
-          )
-          .first,
-      maxScrolls: 18,
-    );
-    await t.pumpAndSettle();
-  }
+  await _tap(t, 'nav-discover67');
   await _tap(t, 'opinion-home');
   await _tap(t, 'opinion-open-$question');
   await _tap(t, 'opinion-profile-$question');

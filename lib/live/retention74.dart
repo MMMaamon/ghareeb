@@ -180,7 +180,12 @@ class _RetentionState74 extends State<_Retention74> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(context.tr('معدّل العودة'), style: theme.textTheme.titleLarge),
+          Text(
+            context.tr('معدّل العودة'),
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           const SizedBox(height: 8),
           Text(
             context.tr(

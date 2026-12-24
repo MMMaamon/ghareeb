@@ -31,12 +31,7 @@ class _ExpressionRow79 extends StatelessWidget {
         Widget tile(ImpactKind kind) {
           final on = selected == kind;
           final label = w < (ar ? 465 : 690)
-              ? switch (kind) {
-                  ImpactKind.understood => context.tr('فاهمني'),
-                  ImpactKind.perspective => context.tr('غيّرت رأيي'),
-                  ImpactKind.support => context.tr('سندتني'),
-                  _ => kind.label,
-                }
+              ? _shortImpact81(context, kind)
               : kind.label;
           final shade = kind.expression.accent;
           final shape = RoundedRectangleBorder(

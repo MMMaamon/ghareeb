@@ -82,8 +82,9 @@ Future<void> _visible(
 }) async {
   final target = key(id);
   if (target.evaluate().isEmpty) {
+    final explore = find.byKey(const PageStorageKey('discover67'));
     final scrollables = find.descendant(
-      of: find.byType(RefreshIndicator),
+      of: explore.evaluate().isEmpty ? find.byType(RefreshIndicator) : explore,
       matching: find.byWidgetPredicate(
         (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
       ),
@@ -92,7 +93,7 @@ Future<void> _visible(
       target,
       160,
       scrollable: scrollables.first,
-      maxScrolls: 12,
+      maxScrolls: 20,
     );
     await t.pumpAndSettle();
   }
@@ -108,6 +109,15 @@ Future<void> _press(WidgetTester t, String id) async {
   expect(key(id).hitTestable(), findsOneWidget, reason: id);
   await t.tap(key(id));
   await t.pumpAndSettle();
+}
+
+/// Nicknames are a labelled switch beside the feed's other choices.
+Future<void> _toggleAliases(WidgetTester t) async {
+  await _press(t, 'live-feed-options');
+  await _press(t, 'live-mask');
+  await t.tapAt(const Offset(8, 8));
+  await t.pumpAndSettle();
+  expect(key('live-mask'), findsNothing);
 }
 
 Future<void> _switchTo(WidgetTester t, String person) async {
@@ -201,6 +211,7 @@ void main() {
       expect(story.authorId, people[1]);
       final initial = w.posts.length;
       await _press(t, 'live-impact-${story.id}');
+      await _press(t, 'react-more81-${story.id}');
       await _press(t, 'live-effect-support');
       expect(
         _session(t).board!.myImpacts['post:${story.id}'],
@@ -251,11 +262,13 @@ void main() {
       expect(published.body, post);
       expect(published.authorId, w.examples.first);
       await _switchTo(t, w.examples[1]);
+      await _press(t, 'live-open-${published.id}');
       await _press(t, 'live-reply-${published.id}');
       await t.enterText(key('live-body'), answer);
       await t.pumpAndSettle();
       await _press(t, 'live-review');
       await _press(t, 'live-publish');
+      await _press(t, 'live-thread-back');
       final reply = _session(t).board!.replies[published.id]!.single;
       expect(reply.authorId, w.examples[1]);
       expect(reply.body, answer);

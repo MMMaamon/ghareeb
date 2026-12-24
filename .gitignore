@@ -19,3 +19,4 @@ mobile-preview/
 .env.*
 *.p12
 *.p8
+__pycache__/

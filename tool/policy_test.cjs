@@ -10,8 +10,9 @@ const dart = read('lib/data/text_policy.dart'), edge = read('edge/social.js');
 
 test('The app and the service use the same word and number rules', () => {
   const server = new Function(edge.replace(/export async function/g, 'async function') +
-    ';return {ghNumeric,ghSlur,ghAddressed,ghReported};')();
-  for (const [name, rule] of [['_numeric','ghNumeric'],['_slur','ghSlur'],['_addressed','ghAddressed'],['_reported','ghReported']]) {
+    ';return {ghNumeric,ghSlur,ghAddressed,ghReported,ghUnderage,ghSpelled};')();
+  for (const [name, rule] of [['_numeric','ghNumeric'],['_slur','ghSlur'],['_addressed','ghAddressed'],['_reported','ghReported'],
+    ['_underage','ghUnderage'],['_spelledOut','ghSpelled']]) {
     const start = dart.indexOf('final ' + name + ' = RegExp(');
     assert.ok(start >= 0, name);
     const block = dart.slice(start, dart.indexOf('\n);', start));

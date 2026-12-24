@@ -81,24 +81,7 @@ void main() {
         final other = board.entries.values.singleWhere(
           (e) => e.replyTo == question && e.id != suggestion,
         );
-        if (key('opinion-home').evaluate().isEmpty) {
-          await t.scrollUntilVisible(
-            key('opinion-home'),
-            140,
-            scrollable: find
-                .descendant(
-                  of: find.byType(RefreshIndicator),
-                  matching: find.byWidgetPredicate(
-                    (w) =>
-                        w is Scrollable &&
-                        w.axisDirection == AxisDirection.down,
-                  ),
-                )
-                .first,
-            maxScrolls: 15,
-          );
-          await t.pumpAndSettle();
-        }
+        await _tap(t, 'nav-discover67');
         await _tap(t, 'opinion-home');
         await _tap(t, 'opinion-open-$question');
         await _tap(t, 'opinion-thread-$question');

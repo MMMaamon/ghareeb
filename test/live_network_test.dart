@@ -330,6 +330,9 @@ void main() {
       await type('repeat', 'ordinaryStrongTest');
       await _press(t, 'live-register');
       expect(key('live-login-error'), findsOneWidget);
+      await type('username', 'نور ٤٣');
+      await _press(t, 'live-register');
+      expect(find.textContaining('ممكن تكتبه كده: نور_٤٣'), findsOneWidget);
       await type('username', 'نور_٤٣');
       await _press(t, 'live-register');
       await _press(t, 'live-reveal-code');

@@ -12,8 +12,16 @@ part 'intro_perspective.dart';
 part 'intro_portrait.dart';
 
 class WelcomeIntro extends StatelessWidget {
-  const WelcomeIntro({super.key, required this.demo, required this.compact});
+  const WelcomeIntro({
+    super.key,
+    required this.demo,
+    required this.compact,
+    this.question = true,
+  });
   final bool compact, demo;
+
+  /// The sample question. Left out when the page already asks one.
+  final bool question;
 
   @override
   Widget build(BuildContext context) {
@@ -128,8 +136,7 @@ class WelcomeIntro extends StatelessWidget {
                 ),
               ),
               SizedBox(height: compact ? 8 : 22),
-              const _Example(),
-              const _PortraitButton(),
+              if (question) ...[const _Example(), const _PortraitButton()],
             ],
           ),
         ),

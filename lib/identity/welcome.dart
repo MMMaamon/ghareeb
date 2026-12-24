@@ -35,9 +35,14 @@ class Welcome extends ConsumerWidget {
 }
 
 class WelcomeFrame extends StatelessWidget {
-  const WelcomeFrame({super.key, required this.demo, required this.child});
+  const WelcomeFrame({
+    super.key,
+    required this.demo,
+    required this.child,
+    this.question = true,
+  });
   final Widget child;
-  final bool demo;
+  final bool demo, question;
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
@@ -51,7 +56,7 @@ class WelcomeFrame extends StatelessWidget {
       ),
       child: child,
     );
-    final intro = WelcomeIntro(demo: demo, compact: !large);
+    final intro = WelcomeIntro(demo: demo, compact: !large, question: question);
     final framed = large || width >= 580;
     return Scaffold(
       backgroundColor: framed ? null : c.surface,

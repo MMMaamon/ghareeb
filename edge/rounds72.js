@@ -191,7 +191,7 @@ function roundRead72(c, index, scenario) {
   const host = question?.actor;
   const group = index.groups.get(scenario);
   const mine = group?.answers.get(c.me);
-  if (!mine && host !== c.me) return null;
+  if (!mine && host !== c.me && c.ballots.get(scenario)?.mine == null) return null;
   const detail = question ? question.data.detail : roundDetails72.get(scenario);
   const canCompare = !!detail && (host === c.me || !!mine?.data.second71);
   const answers = new Map(), first = new Map();
@@ -259,7 +259,9 @@ function roundView72(c) {
     const result = roundRead72(c, index, scenario);
     if (!result) continue;
     const { mine, list, detail, outcome } = result;
-    if (mine) view.answered.push(scenario);
+    const quiet = c.ballots.get(scenario);
+    if (mine || quiet?.mine != null) view.answered.push(scenario);
+    if (quiet) (view.ballots81 ??= {})[scenario] = quiet;
     view.rounds[scenario] = list;
     if (detail) (view.details71 ??= {})[scenario] = detail;
     const host = index.questions.get(scenario)?.actor === c.me;
@@ -492,6 +494,7 @@ async function roundAction72(c, input) {
         c.remove(row.kind, row.id);
       }
     }
+    c.write(dropRound81(c.db, scenario));
     return;
   }
   if (input.task === 'hide' || input.task === 'report') {
@@ -505,12 +508,25 @@ async function roundAction72(c, input) {
   if (input.task === 'withdraw') return roundWithdraw72(c, records, ghId(input.id));
   const own = records.filter(row => row.actor === c.me);
   const meta = question ? { host, asked: question.created_at } : {};
+  const answered = own.some(row => row.kind === 'roundAnswer');
+  if (input.task === 'vote') {
+    checkBallot81(c, scenario, input, host, answered);
+    return;
+  }
+  if (input.task === 'unvote') {
+    if (c.ballots.get(scenario)?.mine == null) ghFail('gh_missing', 404);
+    c.write(dropBallot81(c.db, c.me, scenario));
+    return;
+  }
   if (input.task === 'answer') {
     if (host === c.me) ghFail('gh_forbidden', 403);
     guard72(c, 'publish');
     if (host) guard72(c, 'reply', host);
-    if (own.some(row => row.kind === 'roundAnswer')) ghFail('gh_answered', 409);
+    if (answered) ghFail('gh_answered', 409);
     const vote = roundVote72(scenario, input.vote);
+    // The choice was made before seeing anyone else's. Words can't change it.
+    const quiet = c.ballots.get(scenario)?.mine;
+    if (quiet != null && quiet !== vote) ghFail('gh_answered', 409);
     const [action, why] = roundWords72(input.action, input.why);
     roundRate72(c, 'roundAnswer', 180);
     c.save(roundNew72(c, 'roundAnswer', scenario, { ...meta, action, why, vote }, {
@@ -519,6 +535,8 @@ async function roundAction72(c, input) {
     return;
   }
   if (input.task !== 'comment') ghFail('gh_invalid');
+  // A reply stands next to the speaker's own reasons, not a number.
+  if (!answered && host !== c.me) ghFail('gh_missing', 404);
   const id = ghId(input.answer);
   const to = input.target == null ? null : ghId(input.target);
   const answer = visible?.list.find(row => row.id === id);

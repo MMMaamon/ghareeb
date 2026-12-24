@@ -14,7 +14,7 @@ import 'review_helpers.dart';
 import 'widget_helpers.dart' show key;
 
 LiveState _read(WidgetTester t) => ProviderScope.containerOf(
-  t.element(key('live-home')),
+  t.element(find.byKey(const ValueKey('live-home'), skipOffstage: false)),
   listen: false,
 ).read(liveProvider);
 
@@ -82,6 +82,18 @@ Future<void> _press(WidgetTester t, String id) async {
   await t.pumpAndSettle();
 }
 
+Future<void> _react(WidgetTester t, String id, String kind) async {
+  await _press(t, 'live-impact-$id');
+  await _press(t, 'direct70-$id-$kind');
+  expect(key('private70-$id'), findsNothing);
+}
+
+Future<void> _part(WidgetTester t, String id) async {
+  await _press(t, 'live-menu-$id');
+  await _press(t, 'ways81-$id');
+  await _press(t, 'passage-write-$id');
+}
+
 Future<void> _finish(WidgetTester t) async {
   await t.pumpWidget(const SizedBox.shrink());
   await t.pump();
@@ -108,7 +120,7 @@ void main() {
         final count = world.posts.length;
         final reactions = world.impacts.length;
         String prefix(String item) => 'portion70-${comment.id}-inline-$item';
-        await _press(t, 'direct70-${root.id}-understood');
+        await _react(t, root.id, 'understood');
         expect(
           _read(t).board!.myImpacts['post:${root.id}'],
           ImpactKind.understood,
@@ -116,15 +128,18 @@ void main() {
         await t.pump(const Duration(seconds: 3));
         await t.pumpAndSettle();
         await saveReview(t, 'local-strip70-$variant');
-        await _press(t, 'direct70-${root.id}-support');
+        await _react(t, root.id, 'support');
         expect(
           _read(t).board!.myImpacts['post:${root.id}'],
           ImpactKind.support,
         );
-        await _press(t, 'direct70-${root.id}-support');
+        await _react(t, root.id, 'support');
         expect(_read(t).board!.myImpacts['post:${root.id}'], isNull);
         expect(world.impacts.length, reactions);
-        await _press(t, 'direct70-${comment.id}-understood');
+        await t.pump(const Duration(seconds: 3));
+        await t.pumpAndSettle();
+        await _press(t, 'live-open-${root.id}');
+        await _react(t, comment.id, 'understood');
         expect(
           _read(t).board!.myImpacts['reply:${comment.id}'],
           ImpactKind.understood,
@@ -132,7 +147,7 @@ void main() {
         expect(world.posts.length, count);
         await t.pump(const Duration(seconds: 3));
         await t.pumpAndSettle();
-        await _press(t, 'portion70-${comment.id}');
+        await _part(t, comment.id);
         expect(key('pick70-${comment.id}-0'), findsOneWidget);
         expect(key(prefix('publish')), findsNothing);
         await saveReview(t, 'local-portion70-$variant');
@@ -188,7 +203,7 @@ void main() {
       final w = await _mount(t, const Size(390, 844), 1, false);
       final root = _read(t).board!.threads.first;
       String prefix(String part) => 'portion70-${root.id}-inline-$part';
-      await _press(t, 'portion70-${root.id}');
+      await _part(t, root.id);
       await _press(t, 'pick70-${root.id}-0');
       await t.enterText(key(prefix('words')), 'رقمي ٠١٢٣٤٥٦٧٨٩');
       await t.pumpAndSettle();
@@ -220,7 +235,7 @@ void main() {
       final root = board.threads.first;
       final reply = board.replies[root.id]!.single;
       await _press(t, 'live-open-${root.id}');
-      await _press(t, 'portion70-${reply.id}');
+      await _part(t, reply.id);
       await _press(t, 'pick70-${reply.id}-0');
       const text = 'أنا ساعات بيصعب عليا أسيب حد واقف، حتى لو مش محتاج.';
       await t.enterText(key('portion70-${reply.id}-inline-words'), text);
@@ -266,18 +281,10 @@ void main() {
         final alias = original.members[post.authorId]!.name;
         final second = original.members[pair.source.authorId]!.name;
         final initial = w.impacts.length;
+        // The gestures stay closed until the reader asks for them.
         final strip = key('private70-$id');
-        if (strip.evaluate().isEmpty) {
-          final list = find.byWidgetPredicate(
-            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
-          );
-          await t.scrollUntilVisible(
-            strip,
-            145,
-            scrollable: list.first,
-            maxScrolls: 16,
-          );
-        }
+        expect(strip, findsNothing);
+        await _press(t, 'live-impact-$id');
         await Scrollable.ensureVisible(t.element(strip), alignment: .49);
         await t.pumpAndSettle();
         for (final kind in ImpactKind.values) {
@@ -293,8 +300,10 @@ void main() {
           expect(face.expression, kind.expression);
         }
         await _press(t, 'direct70-$id-laughter');
+        expect(strip, findsNothing);
         await t.pump(const Duration(seconds: 3));
         await t.pumpAndSettle();
+        await _press(t, 'live-impact-$id');
         expect(key('other79-$id'), findsOneWidget);
         expect(w.impacts.length, initial + 1);
         expect(_read(t).board!.myImpacts['post:$id'], ImpactKind.laughter);

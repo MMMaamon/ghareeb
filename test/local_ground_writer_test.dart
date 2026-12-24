@@ -110,7 +110,11 @@ class _Scenario {
   }
 
   Future<void> write(String id, {bool follow = false}) async {
+    if (id != root && key('live-thread').evaluate().isEmpty) {
+      await press('live-open-$root');
+    }
     await press('live-menu-$id');
+    await press('ways81-$id');
     await press('ground-write-$id');
     for (final name
         in follow ? ['ground-body'] : ['ground-agree', 'ground-action']) {
@@ -212,6 +216,7 @@ void main() {
       await s.press('ground-publish');
       final split = s.w.posts.values.last;
       expect(split['reply_to'], s.reply);
+      await s.press('live-thread-back');
       await s.press('local-picker');
       await s.press('local-person-${s.author}');
       await s.press('live-open-${s.root}');

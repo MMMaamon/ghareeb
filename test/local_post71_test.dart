@@ -75,6 +75,12 @@ Future<void> _press(WidgetTester t, String id) async {
   await t.pumpAndSettle();
 }
 
+Future<void> _ask(WidgetTester t, String id) async {
+  await _press(t, 'live-menu-$id');
+  await _press(t, 'ways81-$id');
+  await _press(t, 'live-menu-ask-$id');
+}
+
 Future<void> _finish(WidgetTester t) async {
   await t.pumpWidget(const SizedBox.shrink());
   await t.pump();
@@ -100,7 +106,8 @@ void main() {
         final source = b.replies[root.id]!.single;
         final prior = world.posts.length;
         String input(String id, String part) => 'follow71-$id-inline-$part';
-        await _press(t, 'ask71-${source.id}');
+        await _press(t, 'live-open-${root.id}');
+        await _ask(t, source.id);
         await _press(t, input(source.id, 'lens-choice'));
         final field = key(input(source.id, 'words'));
         expect(t.widget<TextField>(field).controller!.text, isEmpty);
@@ -128,6 +135,7 @@ void main() {
         expect(q['parent_id'], root.id);
         expect(world.posts.length, prior + 1);
         final qid = q['id'] as String;
+        await _press(t, 'live-thread-back');
         await _press(t, 'local-picker');
         await _press(t, 'local-person-${source.authorId}');
         expect(world.viewer, source.authorId);
@@ -164,7 +172,7 @@ void main() {
     final world = await _mount(t, const Size(390, 844), 1, false);
     final root = _read(t).board!.threads.first;
     String item(String part) => 'follow71-${root.id}-inline-$part';
-    await _press(t, 'ask71-${root.id}');
+    await _ask(t, root.id);
     await _press(t, item('lens-next'));
     await t.enterText(key(item('words')), root.body);
     await t.pumpAndSettle();

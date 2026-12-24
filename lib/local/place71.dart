@@ -157,11 +157,12 @@ extension LocalPlace71 on LocalWorld {
     Json details,
     String scenario,
     Json? question,
-    List<Json> shown,
-  ) {
+    List<Json> shown, {
+    bool chose = false,
+  }) {
     final host = question?['member'] == viewer;
     final mine = shown.where((r) => r['member'] == viewer).firstOrNull;
-    if (!host && mine == null) return;
+    if (!host && !chose && mine == null) return;
     final detail = _detail71(scenario, question);
     if (detail == null) return;
     details[scenario] = detail;
@@ -170,7 +171,7 @@ extension LocalPlace71 on LocalWorld {
       return first is Json ? _readSecond71(scenario, first, detail) : null;
     }
 
-    if (!host && second(mine!) == null) return;
+    if (!host && (mine == null || second(mine) == null)) return;
     for (final row in shown) {
       final result = second(row);
       if (result != null) row['second71'] = result;

@@ -2,7 +2,7 @@ part of 'network.dart';
 
 // The link grammar admits only official scenarios. No free text, server-side
 // resource, author, draft, user ID, session token or recovery information.
-const _site75 = 'https://ghareeb-community.lastinglapis1.chatgpt.site/';
+const _site75 = 'https://$siteHost/';
 typedef _QuizPick75 = ({String id, int vote});
 
 String scenarioLink75(String id) {
@@ -65,6 +65,9 @@ class _Pending75 {
       quiz = challengeFocus75(uri);
   String? scenario;
   List<_QuizPick75>? quiz;
+
+  /// Marked before joining. Never sent until the member confirms it.
+  int? choice;
 }
 
 final _pending75 = Provider<_Pending75>(
@@ -78,6 +81,15 @@ class _Preview75 extends ConsumerWidget {
     final pending = ref.watch(_pending75);
     final seed = placeRounds69[pending.scenario];
     if (seed == null && pending.quiz == null) return const SizedBox.shrink();
+    if (seed != null) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 18),
+        child: _GuestRound82(
+          id: pending.scenario!,
+          signed: ref.watch(liveProvider.select((s) => s.signedIn)),
+        ),
+      );
+    }
     final c = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
@@ -88,20 +100,13 @@ class _Preview75 extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              seed == null
-                  ? context.tr('تفتكر عارفني؟')
-                  : context.tr('لو كنت مكاني'),
+              context.tr('تفتكر عارفني؟'),
               style: TextStyle(
                 color: c.primary,
                 fontWeight: FontWeight.w800,
                 fontSize: 18,
               ),
             ),
-            if (seed != null)
-              Text(
-                context.tr(seed.prompt),
-                style: const TextStyle(height: 1.65, fontSize: 16),
-              ),
             Text(
               context.tr('كمّل الدخول عشان تفتح الدعوة.'),
               style: TextStyle(color: c.onSurfaceVariant, height: 1.6),
@@ -117,6 +122,7 @@ Future<void> _openInvite75(BuildContext context, WidgetRef ref) async {
   final pending = ref.read(_pending75);
   final scenario = pending.scenario;
   final quiz = pending.quiz;
+  final choice = pending.choice;
   final viewer = ref.read(liveProvider).me?.id;
   if (viewer == null ||
       !_readCommunity72(ref) ||
@@ -126,9 +132,10 @@ Future<void> _openInvite75(BuildContext context, WidgetRef ref) async {
   }
   pending.scenario = null;
   pending.quiz = null;
+  pending.choice = null;
   if (ref.read(_playground) == null) clearSharedRoute();
   if (scenario != null) {
-    await _openPlace69(context, scenario: scenario);
+    await _openPlace69(context, scenario: scenario, choice: choice);
   } else if (quiz != null) {
     await pushPage<void>(
       context,
@@ -365,12 +372,26 @@ class _InviteCardState75 extends ConsumerState<_InviteCard75> {
                     style: theme.textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 10),
-                  FilledButton.icon(
-                    key: const ValueKey('card75-link'),
-                    onPressed: () => _copy75(context, link),
-                    icon: const Icon(Icons.link),
-                    label: Text(context.tr('انسخ الرابط')),
-                  ),
+                  if (canSend82) ...[
+                    FilledButton.icon(
+                      key: const ValueKey('card82-send'),
+                      onPressed: () => _send82(context, widget.id),
+                      icon: const Icon(Icons.send_rounded),
+                      label: Text(context.tr('ابعت الموقف لصاحبك')),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey('card75-link'),
+                      onPressed: () => _copy75(context, link),
+                      icon: const Icon(Icons.link),
+                      label: Text(context.tr('انسخ الرابط')),
+                    ),
+                  ] else
+                    FilledButton.icon(
+                      key: const ValueKey('card75-link'),
+                      onPressed: () => _copy75(context, link),
+                      icon: const Icon(Icons.link),
+                      label: Text(context.tr('انسخ الرابط')),
+                    ),
                   OutlinedButton.icon(
                     key: const ValueKey('card75-text'),
                     onPressed: () =>

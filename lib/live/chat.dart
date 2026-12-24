@@ -704,6 +704,7 @@ class _LiveChatState extends _DirectState<_LiveChat> {
     if (!current || writing) return;
     epoch++;
     loading = false;
+    final typed = text.text;
     setState(() => writing = true);
     try {
       var envelope = action;
@@ -748,7 +749,12 @@ class _LiveChatState extends _DirectState<_LiveChat> {
           _lastActive = null;
           unawaited(_presence());
         }
-        text.clear();
+        // The field stays open while a message is on its way. Switching it to
+        // read-only and back made the browser engine throw when a screen
+        // reader was on. Words typed meanwhile belong to the next message.
+        text.text = text.text.startsWith(typed)
+            ? text.text.substring(typed.length).trimLeft()
+            : text.text;
         _sealed = null;
         pendingId = pendingBody = null;
         _replyId = null;
@@ -833,7 +839,52 @@ class _LiveChatState extends _DirectState<_LiveChat> {
     final mine = message['mine'] == true;
     final id = message['id'] as String;
     if (!mine && _extended && ref.read(_playground) == null) {
-      final ok = await _reportPrivate75(context, ref, message, peer);
+      final channel = data!['channel'], key = data!['pub'];
+      final at = DateTime.parse(message['createdAt'] as String);
+      final history =
+          (data!['messages'] as List)
+              .cast<Json>()
+              .where(
+                (m) =>
+                    m['id'] == id ||
+                    DateTime.parse(m['createdAt'] as String).isBefore(at),
+              )
+              .toList()
+            ..sort(
+              (a, b) => (a['createdAt'] as String).compareTo(
+                b['createdAt'] as String,
+              ),
+            );
+      final mineIds = {
+        for (final m in history)
+          if (m['mine'] == true) m['id'],
+      };
+      final controller = ref.read(liveProvider.notifier);
+      final ok = await _reportPrivate75(
+        context,
+        ref,
+        message,
+        peer,
+        before: [
+          for (final m in history)
+            {
+              'id': m['id'],
+              'who': m['mine'] == true ? 'reporter' : 'reported',
+              'text': m['body'],
+              'at': m['createdAt'],
+              if (m['locked'] == true) 'locked': true,
+              if (m['id'] == id) 'hit': true,
+            },
+        ],
+        reveal: (item) => controller.crypt({
+          'op': 'reveal',
+          'peer': key,
+          'channel': channel,
+          'id': item,
+          'sender': mineIds.contains(item) ? viewer : peer,
+          'recipient': mineIds.contains(item) ? peer : viewer,
+        }),
+      );
       if (ok && current) await load(page: before);
       return;
     }
@@ -1342,7 +1393,9 @@ class _LiveChatState extends _DirectState<_LiveChat> {
                     const SizedBox(height: 80, child: CharacterScene.listen()),
                   Text(
                     ref.read(_playground) == null
-                        ? context.tr('الرسائل مشفّرة من طرف لطرف.')
+                        ? context.tr(
+                            'الرسائل مشفّرة من طرف لطرف. لو حد فيكم بلّغ، يقدر يشارك الكلام المُبلّغ عنه مع الإدارة.',
+                          )
                         : context.tr(
                             'الرسائل هنا للتجربة بس. اللي بيبدّل للشخصية التانية يقدر يقرأها.',
                           ),
@@ -1459,7 +1512,6 @@ class _LiveChatState extends _DirectState<_LiveChat> {
                                         unawaited(_presence());
                                       }
                                     },
-                                    readOnly: writing,
                                     minLines: 1,
                                     maxLines:
                                         MediaQuery.sizeOf(context).height < 580

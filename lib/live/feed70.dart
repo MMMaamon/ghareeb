@@ -185,7 +185,6 @@ class _PlaceFeatureState70 extends State<_PlaceFeature70> {
             Row(
               children: [
                 Flexible(
-                  flex: compact && !done ? 2 : 3,
                   child: TextButton.icon(
                     onPressed: open,
                     iconAlignment: IconAlignment.end,
@@ -199,31 +198,6 @@ class _PlaceFeatureState70 extends State<_PlaceFeature70> {
                       padding: EdgeInsets.zero,
                       minimumSize: const Size(48, 44),
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Flexible(
-                  flex: 3,
-                  child: TextButton.icon(
-                    key: const ValueKey('place-home70-create'),
-                    onPressed: widget.state.busy || widget.state.offline
-                        ? null
-                        : () => _createPlace70(context),
-                    icon: const Icon(Icons.add_rounded, size: 17),
-                    label: Text(
-                      context.tr('اسأل بموقفك'),
-                      style: const TextStyle(fontSize: 13),
-                    ),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: const Color(0x1fffffff),
-                      disabledForegroundColor: Colors.white60,
-                      minimumSize: const Size(48, 36),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
                     ),
                   ),
                 ),

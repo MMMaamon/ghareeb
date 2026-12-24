@@ -6,8 +6,11 @@ const _fontFallbacks = [
   'Arabic',
   'Punctuation',
   'GlobalLatin',
+  // Full fonts first, so a word never mixes two copies once they arrive.
   'Han',
   'Hangul',
+  'LanguageHan',
+  'LanguageHangul',
 ];
 
 ThemeData ghareebTheme(bool dark, {AppPalette palette = AppPalette.violet}) {

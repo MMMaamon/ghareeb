@@ -83,7 +83,7 @@ test('Empty-account cleanup requires proof, withdrawn messages and revoked acces
 test('Worker routes two independent accounts from public replies to mutual chat, then revokes access on block', async t => {
   const { request, client, member, db } = await fixture(t);
   const asset = await request('/version.json');
-  assert.match(asset.headers.get('Cache-Control'), /no-store/);
+  assert.match(asset.headers.get('Cache-Control'), /^private, no-cache$/);
   assert.deepEqual(await asset.json(), { release: 'fixture' });
   const region = await request('/api/display-language', { headers: { 'CF-IPCountry': 'EG' } });
   assert.equal(await region.text(), 'ar');

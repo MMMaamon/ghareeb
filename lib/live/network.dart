@@ -57,22 +57,32 @@ import '../l10n/messages.dart';
 import '../navigation/back_shortcuts.dart';
 import '../navigation/page_actions.dart';
 import '../scenarios/catalog.dart';
+import '../scenarios/poll_tally.dart';
+import '../community/actions.dart' show tryAction;
+import '../styles/appearance.dart';
 import '../styles/brand.dart';
 import '../styles/ghareeb_theme.dart';
+import '../styles/palette.dart';
 import '../topics/topics.dart';
 import '../translation/text_panel.dart' show contentDirection;
+import 'keep_stub.dart' if (dart.library.js_interop) 'keep_web.dart';
 import 'nav_stub.dart' if (dart.library.js_interop) 'nav_web.dart';
 
 import 'vault_stub.dart' if (dart.library.js_interop) 'vault_web.dart';
+import 'send_stub.dart' if (dart.library.js_interop) 'send_web.dart';
+import 'site_mode.dart';
 
 part 'translated_text.dart';
 part 'social_state.dart';
 part 'pulse72.dart';
 part 'manage72.dart';
 part 'help75.dart';
+part 'reported84.dart';
+part 'look85.dart';
 part 'exit75.dart';
 part 'intro75.dart';
 part 'share75.dart';
+part 'simple81.dart';
 part 'portrait75.dart';
 part 'conversation78.dart';
 part 'expressions79.dart';
@@ -130,11 +140,13 @@ part 'check_ins.dart';
 part 'care_writer.dart';
 part 'care_cards.dart';
 part 'care_hub.dart';
+part 'first82.dart';
 part 'ground.dart';
 part 'heard.dart';
 part 'circle_index.dart';
 part 'opinions.dart';
 part 'opinion_hub.dart';
+part 'owner83.dart';
 part 'opinion_round.dart';
 part 'circle.dart';
 part 'circle_discovery.dart';
@@ -214,8 +226,9 @@ class _NetworkState extends ConsumerState<LiveNetwork> {
         child: _back.wrap(ctx, localizedApp(ctx, child)),
       ),
       navigatorObservers: [_back],
-      theme: ghareebTheme(false),
-      darkTheme: ghareebTheme(true),
+      themeMode: ref.watch(appearanceProvider),
+      theme: ghareebTheme(false, palette: ref.watch(paletteProvider)),
+      darkTheme: ghareebTheme(true, palette: ref.watch(paletteProvider)),
       themeAnimationDuration: Duration.zero,
       debugShowCheckedModeBanner: false,
       supportedLocales: AppLanguage.locales,
@@ -257,6 +270,8 @@ class _WelcomeNetworkState extends ConsumerState<_WelcomeNetwork> {
     );
     return WelcomeFrame(
       demo: false,
+      // A friend's question is the one to answer, not the sample above it.
+      question: ref.watch(_pending75).scenario == null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

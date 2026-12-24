@@ -13,6 +13,8 @@ function pushConfig73(env) {
     const cfg=JSON.parse(env.GHAREEB_WEBPUSH);
     if(cfg?.vapid?.crv!=='P-256'||cfg.vapid.kty!=='EC'||
         ![cfg.vapid.x,cfg.vapid.y,cfg.vapid.d,cfg.storage].every(v=>typeof v==='string'&&/^[A-Za-z0-9_-]{43}$/.test(v)))return null;
+    // Where a push provider can reach the people running this site.
+    if(!/^https:\/\/[a-z0-9.-]+\/$/.test(cfg.site??''))cfg.site='https://ghareeb-community.lastinglapis1.chatgpt.site/';
     cfg.key=b6473(Uint8Array.of(4,...pushDecode73(cfg.vapid.x),...pushDecode73(cfg.vapid.y)));
     return cfg;
   } catch {return null;}
@@ -49,7 +51,7 @@ async function pushAuth73(cfg,origin,now) {
   const key=await crypto.subtle.importKey('jwk',cfg.vapid,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);
   const encode=value=>b6473(pushCodec73.encode(JSON.stringify(value)));
   const msg=encode({typ:'JWT',alg:'ES256'})+'.'+encode({aud:origin,exp:Math.floor(now/1000)+1800,
-    sub:'https://ghareeb-community.lastinglapis1.chatgpt.site/'});
+    sub:cfg.site});
   const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,pushCodec73.encode(msg));
   return 'vapid t='+msg+'.'+b6473(sig)+', k='+cfg.key;
 }
@@ -209,6 +211,10 @@ function pushSocial73(env,c,p,published){
   if(!relevant)return;
   return background73(env,async()=>{
     const recipients=new Set(c.notify);
+    // Read the whole community at most once, and only when somebody in this
+    // conversation has a subscribed device.
+    let complete;
+    const community=()=>complete??=c.partial?context72(env,{id:me},c.now):Promise.resolve(c);
     let identity='',category='activity',quiet='',eligible=async()=>true;
     if(p.op==='follow'){
       const row=await db.prepare('SELECT id FROM g47_follows WHERE actor=? AND target=? AND created_at=?')
@@ -240,14 +246,15 @@ function pushSocial73(env,c,p,published){
       eligible=async id=>{
         const member=await db.prepare('SELECT id,avatar,tag,created_at,seen_at FROM g47_members WHERE id=?').bind(id).first();
         if(!member)return false;
-        const read={...c,me:id,visible:other=>c.members.has(other)&&!c.blocked(id,other),
+        const all=await community();
+        const read={...all,me:id,visible:other=>all.members.has(other)&&!all.blocked(id,other),
           feed:await ghSnapshot(db,member,new URLSearchParams({post:published}))};
         extraView72(read);
         const hit=read.feed.activity.find(a=>a.post===published&&a.actor===me);
         if(!hit)return false;
         if(hit.kind==='branch71'&&read.feed.watch71[hit.branch]?.muted)return false;
         const watch=hit.kind==='watch'||hit.kind==='branch71';
-        return !privacy72(c,id)[watch?'quietWatch':'quietReplies'];
+        return !privacy72(all,id)[watch?'quietWatch':'quietReplies'];
       };
     }else if(p.op==='inviteOpinion'){
       const invitation=c.rows.find(r=>r.kind==='extraInvite'&&r.actor===me&&r.target===p.member&&r.scope===p.post&&
@@ -288,6 +295,9 @@ function pushSocial73(env,c,p,published){
     }
     if(!identity)return;
     await fanout73(env,me,recipients,category,p.op+'/'+identity,
-      async id=>c.visible(id)&&(!quiet||!privacy72(c,id)[quiet])&&await eligible(id));
+      async id=>{
+        const all=await community();
+        return all.visible(id)&&(!quiet||!privacy72(all,id)[quiet])&&await eligible(id);
+      });
   });
 }

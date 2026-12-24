@@ -5,12 +5,14 @@ Copyright 2015 Google LLC. All Rights Reserved.
 Source: https://github.com/notofonts/noto-fonts
 
 Han.otf and Hangul.otf are subsets of Noto Sans CJK SC Regular
-and Noto Sans CJK KR Regular, respectively.
+and Noto Sans CJK KR Regular, respectively. LanguageHan.otf and
+LanguageHangul.otf hold only the letters of the language menu from
+those two subsets.
 Copyright 2014-2021 Adobe (http://www.adobe.com/).
 Noto is a trademark of Google Inc.
 Source: https://github.com/notofonts/noto-cjk
 
-These three modified fonts are distributed under the following license.
+These five modified fonts are distributed under the following license.
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

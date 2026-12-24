@@ -28,12 +28,17 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
   final _passwordFocus = FocusNode();
   final _repeatFocus = FocusNode();
   final _codeFocus = FocusNode();
-  _LoginMode _mode = _LoginMode.login;
+  // Someone following a friend's question is most likely new here.
+  late _LoginMode _mode =
+      ref.read(_pending75).scenario == null && ref.read(_pending75).quiz == null
+      ? _LoginMode.login
+      : _LoginMode.register;
   bool get _register => _mode == _LoginMode.register;
   bool get _recover => _mode == _LoginMode.recover;
   bool get _newPassword => _mode != _LoginMode.login;
   bool _showInvite75 = false;
   bool _keep = false;
+  bool _stay = false;
   bool _sending = false;
   bool _showPassword = false;
   bool _showRepeat = false;
@@ -132,6 +137,7 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
           password,
           keepLegacy: _keep,
           invite75: _register ? _invite75.text.trim() : '',
+          stay: _stay,
         );
       }
       if (!mounted) return;
@@ -149,6 +155,15 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  // Most names that are refused hold a space, so offer the same name without.
+  String _nameIssue(String rule) {
+    final name = _username.text.trim();
+    final joined = name.replaceAll(RegExp(r'\s+'), '_');
+    return joined != name && _validName.hasMatch(joined)
+        ? context.tr('اسم الدخول من غير مسافات. ممكن تكتبه كده: {0}', [joined])
+        : rule;
   }
 
   String? _message() => switch (_issue) {
@@ -318,7 +333,7 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
               labelText: context.tr('اسم الدخول'),
               helperText: _register ? nameHint : null,
               helperMaxLines: 10,
-              errorText: _issue == 'name' ? nameHint : null,
+              errorText: _issue == 'name' ? _nameIssue(nameHint) : null,
               errorMaxLines: 10,
             ),
           ),
@@ -380,6 +395,23 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
               style: secondary,
             ),
           ],
+          if (!_recover && ref.watch(_playground) == null)
+            CheckboxListTile(
+              key: const ValueKey('live-stay'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _stay,
+              onChanged: busy
+                  ? null
+                  : (on) => setState(() => _stay = on == true),
+              title: Text(context.tr('خلّيني داخل على الجهاز ده')),
+              subtitle: Text(
+                context.tr(
+                  'هتفضل داخل ٣٠ يوم حتى لو قفلت الصفحة. ما تختارهاش لو حد تاني بيستخدم الجهاز.',
+                ),
+                style: secondary,
+              ),
+            ),
           if (_message() case final message?) ...[
             const SizedBox(height: 10),
             Semantics(

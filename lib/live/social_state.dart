@@ -46,6 +46,7 @@ class LiveState {
     this.daily67 = const {},
     this.place69 = const {},
     this.post69 = const {},
+    this.site83 = const {},
     this.seenAt,
   });
   final String? previousName;
@@ -58,7 +59,7 @@ class LiveState {
   final Map<String, Json> watch71;
   final List<Json> activity;
   final List<Json> opinionInvites;
-  final Json ties67, safety67, daily67, place69, post69;
+  final Json ties67, safety67, daily67, place69, post69, site83;
   final List<StoryPick> picks;
   final Set<String> pickSources;
   final DateTime? seenAt;
@@ -114,6 +115,7 @@ class LiveState {
       daily67: data['daily67'] as Json? ?? const {},
       place69: places,
       post69: data['post69'] as Json? ?? const {},
+      site83: data['site83'] as Json? ?? const {},
       board: board,
       picks: List.unmodifiable(
         (data['picks'] as List? ?? [])
@@ -177,6 +179,7 @@ class LiveState {
     daily67: daily67,
     place69: place69,
     post69: post69,
+    site83: site83,
     seenAt: seenAt,
     busy: busy,
     offline: error != null,
@@ -236,7 +239,10 @@ class LiveController extends Notifier<LiveState> {
     final game = ref.read(_playground);
     if (game != null && game.client == client) game.unlocked = keys;
     if (client is _AccountClient) {
-      if (client._token != null && client._token != token) _releasePush73();
+      if (client._token case final old? when old != token) {
+        _releasePush73();
+        unawaited(forgetDevice(old));
+      }
       client.remember(token);
       setTabVault(keys?.encode());
     }
@@ -259,6 +265,7 @@ class LiveController extends Notifier<LiveState> {
     bool keepLegacy = false,
     String invite75 = '',
     String? recoveryCode,
+    bool stay = false,
   }) async {
     if (state.busy ||
         state.signedIn ||
@@ -317,6 +324,7 @@ class LiveController extends Notifier<LiveState> {
         if (register && invite75.isNotEmpty) 'invite75': invite75,
         if (register && keepLegacy && state.previousName != null)
           'keepLegacy': true,
+        if (stay) 'remember': true,
       }, true);
       final token = response['token'];
       if (!ref.mounted) return;
@@ -336,7 +344,12 @@ class LiveController extends Notifier<LiveState> {
               envelope['wrapped'] != (prepared['vault'] as Json)['wrapped'])) {
         throw const CommunityError('gh_vault');
       }
-      _session(token, _SessionKeys(unlocked['local'] as String, envelope));
+      final keys = _SessionKeys(unlocked['local'] as String, envelope);
+      _session(token, keys);
+      if (stay && ref.read(liveHttpProvider) is _AccountClient) {
+        await keepDevice(token, keys.encode());
+        if (!ref.mounted) return;
+      }
       if (register) {
         state = LiveState(
           loaded: true,
@@ -576,6 +589,7 @@ String _liveError(String? code) => switch (code) {
     'دي نفس خطوتك الأخيرة. لو حابب تضيف تفصيلة، ردّ على اختيارك.',
   ),
   'gh_paused' => tr('النشر والتواصل متوقّفين مؤقتًا. راجع مركز الأمان.'),
+  'gh_closed' => tr('النشر العام متوقف مؤقتًا من إدارة غريب. كلامك لسه مكانه.'),
   'gh_slow' => tr('استنّى شوية قبل ما تبعت تاني.'),
   'gh_limit' => tr('وصلت لحدّ المشاركة مؤقتًا. جرّب بعد شوية.'),
   _ => errorText(CommunityError(code ?? 'gh_network')),
@@ -587,6 +601,8 @@ Future<bool> _act(
   String op,
   Json params, {
   String? success,
+  // An open editor shows the reason next to its button instead.
+  ValueChanged<String>? failed,
 }) async {
   if (!context.mounted) return false;
   final messenger = ScaffoldMessenger.maybeOf(context);
@@ -606,11 +622,16 @@ Future<bool> _act(
     return true;
   } catch (e) {
     if (context.mounted) {
-      messenger?.showSnackBar(
-        SnackBar(
-          content: Text(_liveError(e is CommunityError ? e.code : null)),
-        ),
-      );
+      final reason = _liveError(e is CommunityError ? e.code : null);
+      if (failed != null) {
+        failed(reason);
+      } else if (ModalRoute.of(context) is PopupRoute) {
+        // The page's own bar would sit dimmed behind the open sheet, where
+        // a screen reader can't reach it either.
+        _notice81(context, reason);
+      } else {
+        messenger?.showSnackBar(SnackBar(content: Text(reason)));
+      }
     }
     return false;
   }

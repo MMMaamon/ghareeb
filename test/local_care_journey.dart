@@ -28,7 +28,8 @@ void _careJourney() {
         );
         final id = question['id'] as String;
         final planned = state.later.single;
-        // The home shortcuts now follow the first public discussion.
+        // Special kinds of conversation live in Explore.
+        await _press(t, 'nav-discover67');
         await _visible(t, 'care-home');
         expect(key('care-home').hitTestable(), findsOneWidget);
         await saveReview(t, 'local-care-home-$variant');
@@ -64,6 +65,7 @@ void _careJourney() {
       final oldSaved = {..._session(t).saved};
       final count = w.posts.length;
       await _press(t, 'live-impact-$id');
+      await _press(t, 'react-more81-$id');
       expect(key('care-react-$id'), findsOneWidget);
       await _press(t, 'care-react-later-$id');
       expect(_session(t).later, contains(id));
@@ -87,6 +89,7 @@ void _careJourney() {
       expect(q.authorId, actor);
       await _switchTo(t, source.authorId);
       expect(_session(t).activity.first['post'], q.id);
+      await _press(t, 'nav-discover67');
       await _press(t, 'care-home');
       await _press(t, 'care-answer-${q.id}');
       expect(t.widget<Text>(key('care-source')).data, source.body);
@@ -131,6 +134,7 @@ void _careJourney() {
       final id = q['id'] as String;
       final source = b.entries[q['reply_to']]!;
       expect(source.parent, isNotNull);
+      await _press(t, 'nav-discover67');
       await _press(t, 'care-home');
       await _press(t, 'care-tab-sent');
       for (final (label, entry) in [

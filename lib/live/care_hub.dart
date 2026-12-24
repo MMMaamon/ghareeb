@@ -14,7 +14,7 @@ enum _CareScope {
   };
   String description(BuildContext context) => switch (this) {
     all => context.tr(
-      'من «تفاعل» تحت أي موقف أو ردّ، اسأل صاحبه عن تفصيلة فضلت فاكرها.',
+      'من «طرق تانية للردّ» تحت أي كلام، اسأل صاحبه عن تفصيلة فضلت فاكرها.',
     ),
     received => context.tr('لو حابب تطمّنهم، احكي اللي حصل. الردّ اختياري.'),
     sent => context.tr('هنا هتلاقي أسئلتك وردود أصحاب المواقف عليها.'),
@@ -154,7 +154,7 @@ class _CareHubState extends ConsumerState<_CareHub> {
                               Text(
                                 saved
                                     ? ctx.tr(
-                                        'من «تفاعل» اختار «أسأل بعدين» عشان ترجع للكلام هنا.',
+                                        'من «طرق تانية للردّ» اختار «أسأل بعدين» عشان ترجع للكلام هنا.',
                                       )
                                     : ctx.tr('لسه مفيش أسئلة هنا.'),
                                 textAlign: TextAlign.center,

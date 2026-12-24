@@ -68,9 +68,7 @@ Future<void> _shareResource(
     listen: false,
   ).read(_playground);
   if (game != null) return _copyLocal(context, game, kind, id);
-  final link = Uri.https('ghareeb-community.lastinglapis1.chatgpt.site', '/', {
-    kind: id,
-  });
+  final link = Uri.https(siteHost, '/', {kind: id});
   try {
     await Clipboard.setData(ClipboardData(text: link.toString()));
     if (context.mounted) {

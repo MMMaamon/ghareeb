@@ -3,7 +3,8 @@ part of 'network.dart';
 String? _detailText71(BuildContext context, LiveState state, String scenario) {
   final raw = (state.place69['details71'] as Json?)?[scenario];
   if (raw is! String ||
-      _round69(state, scenario).isEmpty &&
+      !_answered81(state, scenario) &&
+          _round69(state, scenario).isEmpty &&
           !_prompts70(
             state,
           ).any((r) => r['id'] == scenario && r['member'] == state.me?.id)) {

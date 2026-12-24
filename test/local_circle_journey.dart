@@ -45,6 +45,7 @@ void _circleJourney() {
         final previous = _session(t);
         final board = previous.board!;
         final before = world.posts.length;
+        await _press(t, 'nav-discover67');
         await _press(t, 'circle-home');
         expect(key('circle-discovery'), findsOneWidget);
         final author = _circleIds('circle-follow-discovery-').single;
@@ -72,21 +73,7 @@ void _circleJourney() {
           await _circleBack(t);
         }
         expect(_session(t).following, {...previous.following, author});
-        // Returning from the shortcut below the first post may leave the
-        // tab strip above the built range. Return to the top before choosing.
-        if (key('live-following').evaluate().isEmpty) {
-          final scrollable = find
-              .descendant(
-                of: find.byType(RefreshIndicator),
-                matching: find.byWidgetPredicate(
-                  (w) =>
-                      w is Scrollable && w.axisDirection == AxisDirection.down,
-                ),
-              )
-              .first;
-          t.state<ScrollableState>(scrollable).position.jumpTo(0);
-          await t.pumpAndSettle();
-        }
+        await _press(t, 'live-tab-0');
         if (t.widget<Semantics>(key('live-following')).properties.selected !=
             true) {
           await _press(t, 'live-following');
@@ -207,7 +194,7 @@ void _circleJourney() {
       await t.pumpAndSettle();
       await _press(t, 'live-following');
       expect(key('circle-person'), findsNothing);
-      await _press(t, 'live-mask');
+      await _toggleAliases(t);
       await _press(t, 'circle-person');
       await _press(t, 'circle-person-$other');
       final alias = board.members[other]!.name;
@@ -217,7 +204,7 @@ void _circleJourney() {
       for (final id in cards) {
         expect(board.entries[id]!.authorId, other);
       }
-      await _press(t, 'live-mask');
+      await _toggleAliases(t);
       expect(key('circle-person'), findsNothing);
       expect(find.textContaining(alias), findsNothing);
       final first = _circleIds('circle-item-').first;
@@ -244,7 +231,9 @@ void _circleJourney() {
       final reply = board.replies[story.id]!.single;
       expect(story.authorId, isNot(reply.authorId));
       for (final selected in [story, reply]) {
+        if (selected.id == reply.id) await _press(t, 'live-open-${story.id}');
         await _press(t, 'live-impact-${selected.id}');
+        await _press(t, 'react-more81-${selected.id}');
         await _press(t, 'circle-react-${selected.id}');
         expect(key('circle-discovery'), findsOneWidget);
         final examples = _circleIds('circle-example-');

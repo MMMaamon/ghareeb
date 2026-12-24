@@ -45,6 +45,7 @@ void _passageJourney() {
       );
       expect(find.textContaining(name), findsNothing);
 
+      await _press(t, 'live-open-${post.id}');
       await _press(t, 'live-reply-${post.id}');
       await _press(t, 'passage-toggle');
       await _framePassage(
@@ -56,6 +57,7 @@ void _passageJourney() {
       expect(key('passage-selected'), findsOneWidget);
       await _press(t, 'live-compose-close');
       expect(w.posts, hasLength(count));
+      await _press(t, 'live-thread-back');
 
       // The header is lazily disposed while viewing the sample on a phone.
       final scrollable = find
@@ -89,6 +91,7 @@ void _passageJourney() {
       final root = _session(t).board!.threads.first;
       final count = w.posts.length;
       await _press(t, 'live-impact-${root.id}');
+      await _press(t, 'react-more81-${root.id}');
       await _press(t, 'passage-react-${root.id}');
       await _press(t, 'passage-option-1');
       const words =
@@ -123,6 +126,7 @@ void _passageJourney() {
       expect(key('live-thread-entry-${turn.id}'), findsOneWidget);
       expect(key('passage-quote-${turn.id}'), findsOneWidget);
       await _press(t, 'live-impact-${turn.id}');
+      await _press(t, 'react-more81-${turn.id}');
       await _press(t, 'live-effect-support');
       await _press(t, 'live-thread-back');
       await _switchTo(t, actor);
@@ -140,7 +144,7 @@ void _passageJourney() {
   );
 
   testWidgets(
-    'The menu selects words on a reply and preserves the draft through reselect, removal and cancellation',
+    'The writer selects words on a reply and preserves the draft through reselect, removal and cancellation',
     (t) async {
       final w = await _start(t);
       final board = _session(t).board!;
@@ -148,8 +152,9 @@ void _passageJourney() {
       final source = board.replies[root.id]!.single;
       const words = 'كنت متخيّل إنه هيستفيد لو أصرّيت، بس فكّرتني إن رأيه مهم.';
       final count = w.posts.length;
-      await _press(t, 'live-menu-${source.id}');
-      await _press(t, 'passage-write-${source.id}');
+      await _press(t, 'live-open-${root.id}');
+      await _press(t, 'live-reply-${source.id}');
+      await _press(t, 'passage-toggle');
       await _press(t, 'passage-option-0');
       await _passageBody(t, words);
       await _press(t, 'live-review');

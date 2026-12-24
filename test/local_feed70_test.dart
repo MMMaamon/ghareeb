@@ -125,14 +125,18 @@ void main() {
           find.textContaining(w.members[peer.viewer]!['name'] as String),
           findsNothing,
         );
-        expect(key('place-home70-create'), findsOneWidget);
-        for (final text in ['ردّك إيه؟', 'اسأل بموقفك']) {
-          final style = DefaultTextStyle.of(t.element(find.text(text))).style;
-          expect(style.fontFamilyFallback, contains('Arabic'));
-        }
+        // One action on the card. Asking a question starts inside.
+        final label = t.element(find.text('ردّك إيه؟'));
+        expect(
+          DefaultTextStyle.of(label).style.fontFamilyFallback,
+          contains('Arabic'),
+        );
         await saveReview(t, 'local-feature70-$variant');
-        await _open(t, 'place-home70-create');
+        await _open(t, 'place-home69');
+        await _open(t, 'place-create70');
         expect(key('place-ask70'), findsOneWidget);
+        await t.binding.handlePopRoute();
+        await t.pumpAndSettle();
         await t.binding.handlePopRoute();
         await t.pumpAndSettle();
         expect(find.text(_prompt), findsOneWidget);
