@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import '../data/repository.dart';
+import '../identity/look.dart' show Look;
 import '../data/check_in.dart';
 import '../data/ground.dart';
 import '../data/heard.dart';

@@ -102,6 +102,7 @@ export default {
     if (['/api/account','/api/community','/api/direct','/api/events','/api/push'].includes(url.pathname)) {
       return ghApi(request,env,url.pathname,execution);
     }
+    if (/^\/q\//.test(url.pathname) && ['GET','HEAD'].includes(request.method)) return preview86(url);
     if (url.pathname !== '/api/display-language') {
       return serveApp(request, env.ASSETS, url);
     }

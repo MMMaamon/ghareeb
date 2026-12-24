@@ -47,6 +47,7 @@ class LiveState {
     this.place69 = const {},
     this.post69 = const {},
     this.site83 = const {},
+    this.look86 = const {},
     this.seenAt,
   });
   final String? previousName;
@@ -59,7 +60,7 @@ class LiveState {
   final Map<String, Json> watch71;
   final List<Json> activity;
   final List<Json> opinionInvites;
-  final Json ties67, safety67, daily67, place69, post69, site83;
+  final Json ties67, safety67, daily67, place69, post69, site83, look86;
   final List<StoryPick> picks;
   final Set<String> pickSources;
   final DateTime? seenAt;
@@ -116,6 +117,7 @@ class LiveState {
       place69: places,
       post69: data['post69'] as Json? ?? const {},
       site83: data['site83'] as Json? ?? const {},
+      look86: data['look86'] as Json? ?? const {},
       board: board,
       picks: List.unmodifiable(
         (data['picks'] as List? ?? [])
@@ -180,6 +182,7 @@ class LiveState {
     place69: place69,
     post69: post69,
     site83: site83,
+    look86: look86,
     seenAt: seenAt,
     busy: busy,
     offline: error != null,
@@ -202,6 +205,13 @@ class LiveController extends Notifier<LiveState> {
   final _visit74 = _ForegroundVisit74();
   bool _visible = true;
   int _request = 0;
+
+  /// The drawing to start with, once the new member has kept their code.
+  int? _joinAs;
+  bool _joining = false;
+
+  String? get _signedMember86 =>
+      ref.mounted && ref.read(_playground) == null ? state.me?.id : null;
 
   /// What the server last sent, in its own words. While it still holds, the
   /// server answers with one short line instead of the whole community.
@@ -271,6 +281,7 @@ class LiveController extends Notifier<LiveState> {
     String invite75 = '',
     String? recoveryCode,
     bool stay = false,
+    int? joinAs,
   }) async {
     if (state.busy ||
         state.signedIn ||
@@ -356,6 +367,7 @@ class LiveController extends Notifier<LiveState> {
         if (!ref.mounted) return;
       }
       if (register) {
+        _joinAs = joinAs;
         state = LiveState(
           loaded: true,
           signedIn: true,
@@ -374,8 +386,23 @@ class LiveController extends Notifier<LiveState> {
 
   Future<void> confirmRecovery() async {
     if (state.recoveryCode == null) return;
+    final avatar = _joinAs;
+    _joinAs = null;
+    _joining = avatar != null;
     state = const LiveState();
     await refresh();
+    if (!ref.mounted || avatar == null) return;
+    try {
+      // An account that kept its earlier persona already belongs to someone.
+      if (state.signedIn && state.me == null && !state.busy) {
+        await send('join', {'avatar': avatar, 'adult': true});
+      }
+    } catch (_) {
+      /* The page for choosing a drawing asks again. */
+    }
+    if (!ref.mounted) return;
+    _joining = false;
+    if (state.me == null) state = state.status();
   }
 
   Future<String> rotateCode(String username, String password) async {
@@ -441,6 +468,7 @@ class LiveController extends Notifier<LiveState> {
       if (_keys == null && readTabSession() != null) setTabSession(null);
     }
     _focus = liveFocus(ref.read(liveLocationProvider));
+    if (game == null) _watchFaults86(this);
     scheduleMicrotask(() => refresh());
     return const LiveState();
   }
@@ -495,7 +523,7 @@ class LiveController extends Notifier<LiveState> {
                     query.isEmpty ? _uri : _uri.replace(queryParameters: query),
                     headers: {
                       'Accept': 'application/json',
-                      'X-Ghareeb-Tide': ?_tide,
+                      if (_tide case final tide?) 'X-Ghareeb-Tide': tide,
                     },
                   )
                 : client.post(
@@ -622,6 +650,7 @@ String _liveError(String? code) => switch (code) {
   ),
   'gh_paused' => tr('النشر والتواصل متوقّفين مؤقتًا. راجع مركز الأمان.'),
   'gh_closed' => tr('النشر العام متوقف مؤقتًا من إدارة غريب. كلامك لسه مكانه.'),
+  'gh_look' => tr('شكلك اتغيّر من قريب. هيرجع يتغيّر بعد ما الأسبوع يخلص.'),
   'gh_slow' => tr('استنّى شوية قبل ما تبعت تاني.'),
   'gh_limit' => tr('وصلت لحدّ المشاركة مؤقتًا. جرّب بعد شوية.'),
   _ => errorText(CommunityError(code ?? 'gh_network')),

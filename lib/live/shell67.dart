@@ -462,12 +462,14 @@ class _StartPost67 extends StatelessWidget {
               ),
             ),
           ),
-          IconButton.filledTonal(
-            key: const ValueKey('ideas67'),
-            onPressed: () => _createPost67(context, topic: topic),
-            tooltip: context.tr('أفكار للكتابة'),
-            icon: const Icon(Icons.edit_outlined, size: 21),
-          ),
+          // On a phone the same list opens from the button below.
+          if (MediaQuery.sizeOf(context).width >= 600)
+            IconButton.filledTonal(
+              key: const ValueKey('ideas67'),
+              onPressed: () => _createPost67(context, topic: topic),
+              tooltip: context.tr('أفكار للكتابة'),
+              icon: const Icon(Icons.edit_outlined, size: 21),
+            ),
         ],
       ),
     );

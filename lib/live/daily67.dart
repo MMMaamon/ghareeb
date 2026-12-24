@@ -1,5 +1,20 @@
 part of 'network.dart';
 
+/// Somebody's story to open, whether kept on a profile or here for a day.
+bool _anyStories86(LiveState state) =>
+    state.picks.isNotEmpty ||
+    (state.daily67['notes'] as List? ?? const []).isNotEmpty;
+
+Future<void> _openDay86(
+  BuildContext context,
+  String viewer, {
+  bool hidden = false,
+}) => pushPage<void>(
+  context,
+  (_) => _DayBoard67(hidden: hidden, viewer: viewer),
+  private: true,
+);
+
 class _DailyTile67 extends StatelessWidget {
   const _DailyTile67({
     required this.state,
@@ -21,11 +36,7 @@ class _DailyTile67 extends StatelessWidget {
       child: InkWell(
         key: const ValueKey('daily67'),
         borderRadius: BorderRadius.circular(16),
-        onTap: () => pushPage<void>(
-          context,
-          (_) => _DayBoard67(hidden: hidden, viewer: viewer),
-          private: true,
-        ),
+        onTap: () => _openDay86(context, viewer, hidden: hidden),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

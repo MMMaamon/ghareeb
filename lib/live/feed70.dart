@@ -137,7 +137,10 @@ class _PlaceFeatureState70 extends State<_PlaceFeature70> {
                     const SizedBox(width: 7),
                   ],
                   Expanded(child: title),
-                  if (rounds.length > 1) control,
+                  // A swipe still turns the page on a phone.
+                  if (rounds.length > 1 &&
+                      MediaQuery.sizeOf(context).width >= 600)
+                    control,
                 ],
               ),
             Semantics(
@@ -252,7 +255,10 @@ class _PlaceFeatureState70 extends State<_PlaceFeature70> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 SizedBox(width: 118, height: 75, child: scene),
-                                if (rounds.length > 1) control,
+                                // A swipe still turns the page on a phone.
+                                if (rounds.length > 1 &&
+                                    MediaQuery.sizeOf(context).width >= 600)
+                                  control,
                               ],
                             ),
                           ],

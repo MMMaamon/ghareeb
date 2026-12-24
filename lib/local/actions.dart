@@ -43,7 +43,7 @@ extension LocalActions on LocalWorld {
         postAction69(input);
       case 'avatar69':
         final next = input['avatar'];
-        if (next is! int || next < 0 || next >= aliases.length) {
+        if (next is! int || next < 0 || next >= Look.count) {
           throw const CommunityError('gh_invalid');
         }
         final member = members[viewer]!;

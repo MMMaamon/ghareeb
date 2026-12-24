@@ -65,7 +65,8 @@ Future<void> mountReview(
       for (final asset in manifest.listAssets().where(
         (name) =>
             name.startsWith('branding/characters/') ||
-            (name.startsWith('branding/') && name.endsWith('.jpg')),
+            (name.startsWith('branding/') &&
+                RegExp(r'\.(jpg|webp)$').hasMatch(name)),
       )) {
         if (!context.mounted) return;
         await precacheImage(AssetImage(asset), context);

@@ -92,6 +92,7 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
   Json? detail, listing;
   String? id, error;
   int page = 0, epoch = 0;
+  int? suspend;
   bool get reporting => widget.peer != null;
 
   /// How many messages go with the report, counting the reported one.
@@ -184,6 +185,7 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
     error = null;
     text.clear();
     composing = false;
+    suspend = null;
     draftId = _newId();
   }
 
@@ -212,7 +214,9 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
         : 'support';
     final next = await call(
       key != null ? 'resolve' : 'create',
-      key != null ? {'id': key, 'answer': note} : draft(scope, note),
+      key != null
+          ? {'id': key, 'answer': note, if (suspend != null) 'suspend': suspend}
+          : draft(scope, note),
     );
     if (!mounted || next == null || !current()) return;
     if (reporting) {
@@ -496,6 +500,13 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
                     onChanged: (_) => setState(() {}),
                   ),
                 ],
+                if (responding && item['scope'] != 'support')
+                  _Suspend86(
+                    hours: suspend,
+                    choose: enabled
+                        ? (value) => setState(() => suspend = value)
+                        : null,
+                  ),
                 if (composing || responding || reporting) ...[
                   const SizedBox(height: 14),
                   FilledButton(

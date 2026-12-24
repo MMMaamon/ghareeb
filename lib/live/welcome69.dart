@@ -235,6 +235,10 @@ class _Welcome69State extends ConsumerState<_Welcome69> {
     );
   }
 
+  // Keeps the sky and whatever a designed ghost already carries.
+  void choose(int figure) =>
+      setState(() => drawing = Look.of(drawing).copyWith(figure: figure).code);
+
   Widget _drawings(bool busy) {
     final c = Theme.of(context).colorScheme;
     return LayoutBuilder(
@@ -252,15 +256,15 @@ class _Welcome69State extends ConsumerState<_Welcome69> {
           children: [
             for (int i = 0; i < neutralAliases.length; i++)
               Semantics(
-                selected: drawing == i,
+                selected: drawing % Look.figures == i,
                 button: true,
                 label: context.tr('رسمة {0}', [i + 1]),
                 excludeSemantics: true,
-                onTap: busy ? null : () => setState(() => drawing = i),
+                onTap: busy ? null : () => choose(i),
                 child: InkWell(
                   key: ValueKey('welcome69-avatar-$i'),
                   customBorder: const CircleBorder(),
-                  onTap: busy ? null : () => setState(() => drawing = i),
+                  onTap: busy ? null : () => choose(i),
                   child: Stack(
                     children: [
                       Container(
@@ -268,7 +272,7 @@ class _Welcome69State extends ConsumerState<_Welcome69> {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: drawing == i
+                            color: drawing % Look.figures == i
                                 ? c.primary
                                 : Colors.transparent,
                             width: 2,
@@ -280,7 +284,7 @@ class _Welcome69State extends ConsumerState<_Welcome69> {
                           fallback: '${i + 1}',
                         ),
                       ),
-                      if (drawing == i)
+                      if (drawing % Look.figures == i)
                         PositionedDirectional(
                           end: 0,
                           bottom: 0,

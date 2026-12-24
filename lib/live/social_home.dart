@@ -800,7 +800,8 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
     final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (home) ...[
+        // Somebody who follows no one yet has a single feed to read.
+        if (home && !(beforeFirst && s.following.isEmpty)) ...[
           _FeedTabs69(
             active: missed
                 ? _FeedMode.following
@@ -835,7 +836,8 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             ),
             const SizedBox(height: 8),
           ],
-          if (showStories && (!cold || s.picks.isNotEmpty)) ...[
+          // An empty strip only asks for something else to understand.
+          if (showStories && _anyStories86(s)) ...[
             _StoryStrip(state: s, hidden: hidden),
             const SizedBox(height: 7),
           ],
@@ -2115,6 +2117,19 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
               onTap: () => _openOwner83(context),
             ),
           ListTile(
+            key: const ValueKey('account-design86'),
+            leading: const Icon(Icons.brush_outlined),
+            title: Text(context.tr('صمّم شخصيتك')),
+            onTap: () => _openDesign86(context),
+          ),
+          if (!_anyStories86(s))
+            ListTile(
+              key: const ValueKey('account-daily86'),
+              leading: const Icon(Icons.schedule_rounded),
+              title: Text(context.tr('حكاية النهارده')),
+              onTap: () => _openDay86(context, me.id),
+            ),
+          ListTile(
             key: const ValueKey('account-saved81'),
             leading: const Icon(Icons.bookmark_outline_rounded),
             title: Text(context.tr('المحفوظات')),
@@ -2186,6 +2201,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             ),
             onTap: s.busy ? null : () => showReplaceCode(context, ref),
           ),
+        if (game == null) const _Mine86(),
         const _LookTile85(),
         const LanguageButton(),
         if (game == null) ...[

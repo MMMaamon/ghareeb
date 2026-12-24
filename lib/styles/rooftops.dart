@@ -13,7 +13,7 @@ class Rooftops extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scene = EveningArt(
-      'branding/rooftops.jpg',
+      'branding/rooftops.webp',
       alignment: Alignment(0, portrait ? 0 : alignment),
     );
     return RepaintBoundary(

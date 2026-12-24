@@ -192,7 +192,7 @@ Future<_Api> _launch(
       for (final asset in manifest.listAssets().where(
         (x) =>
             x.startsWith('branding/characters/') ||
-            (x.startsWith('branding/') && x.endsWith('.jpg')),
+            (x.startsWith('branding/') && RegExp(r'\.(jpg|webp)$').hasMatch(x)),
       )) {
         if (!context.mounted) return;
         await precacheImage(AssetImage(asset), context);

@@ -553,7 +553,10 @@ class _ManageState72 extends ConsumerState<_Manage72> {
                     ),
                     onTap: busy ? null : () => _openHelp75(context),
                   ),
-                  for (final row in cases) ticket(row, false, busy),
+                  for (final row in cases)
+                    row['post'] == 'account'
+                        ? _Stopped86(row)
+                        : ticket(row, false, busy),
                   panel([
                     heading(context.tr('اختار مين يقدر يوصلك')),
                     option(

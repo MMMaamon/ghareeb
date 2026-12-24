@@ -7,7 +7,8 @@ typedef _QuizPick75 = ({String id, int vote});
 
 String scenarioLink75(String id) {
   if (!placeRounds69.containsKey(id)) throw ArgumentError('scenario');
-  return '$_site75?scenario=$id';
+  // The short page shows the question in a chat, then opens the app.
+  return '${_site75}q/$id';
 }
 
 String? scenarioFocus75(Uri uri) {

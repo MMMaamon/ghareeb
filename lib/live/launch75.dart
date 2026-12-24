@@ -54,6 +54,12 @@ Future<void> _openRules75(BuildContext context) async {
                   ),
                 ),
                 (
+                  ctx.tr('نزّل بياناتي'),
+                  ctx.tr(
+                    'تقدر تنزّل مواقفك وردودك من إعدادات الحساب. لو البرنامج عطل عندك، بيوصلنا نوع العطل بس من غير أي كلام منك.',
+                  ),
+                ),
+                (
                   ctx.tr('حذف حسابي نهائيًا'),
                   ctx.tr(
                     'الحذف من مركز الأمان بيقفل جلساتك وبيمسح حسابك ومحتواك. ممكن تفضل سجلات مراجعة منفصلة ونسخ حفظها أشخاص تانيين.',
@@ -97,6 +103,7 @@ class _LaunchState75 extends ConsumerState<_Launch75> {
   bool busy = false;
   String? issue;
   String? invite;
+  int uses = 1;
 
   @override
   void initState() {
@@ -124,11 +131,11 @@ class _LaunchState75 extends ConsumerState<_Launch75> {
           content: Text(
             enabled == true
                 ? ctx.tr(
-                    'التسجيل الجديد هيحتاج كود. الحسابات الحالية هتفضل شغّالة.',
+                    'التسجيل الجديد هيحتاج دعوة. الحسابات الحالية هتفضل شغّالة.',
                   )
                 : enabled == false
-                ? ctx.tr('هتفتح التسجيل للجميع وتلغي الأكواد الحالية.')
-                : ctx.tr('هل تلغي كل الأكواد اللي لسه ما اتستخدمتش؟'),
+                ? ctx.tr('هتفتح التسجيل للجميع وتلغي الدعوات الحالية.')
+                : ctx.tr('هل تلغي كل الدعوات اللي لسه ما اتستخدمتش؟'),
           ),
           actions: [
             TextButton(
@@ -155,6 +162,7 @@ class _LaunchState75 extends ConsumerState<_Launch75> {
         'action': action,
         'viewer': widget.owner,
         if (enabled != null) 'enabled': enabled,
+        if (action == 'issue') 'uses': uses,
       });
       if (!allowed) return;
       if (reply['ok'] != true) throw const CommunityError('gh_network');
@@ -199,38 +207,77 @@ class _LaunchState75 extends ConsumerState<_Launch75> {
                   contentPadding: EdgeInsets.zero,
                   value: result?['gated'] == true,
                   title: Text(context.tr('التسجيل بدعوة بس')),
+                  subtitle: Text(
+                    context.tr('شغّله قبل التجربة، واقفله لما تفتح للكل.'),
+                  ),
                   onChanged: busy ? null : (v) => run('toggle', enabled: v),
                 ),
                 Text(
-                  context.tr(
-                    'كل كود لشخص واحد وصالح لمدة ٤٨ ساعة. الأكواد المتاحة الآن {0}',
-                    ['${result!['available']}'],
-                  ),
+                  context.tr('اللينك صالح 14 يوم. أماكن لسه فاضية: {0}', [
+                    '${result!['available']}',
+                  ]),
                 ),
                 const SizedBox(height: 10),
-                if (result?['gated'] == true)
-                  FilledButton.tonal(
-                    key: const ValueKey('launch75-issue'),
-                    onPressed: busy ? null : () => run('issue'),
-                    child: Text(context.tr('إنشاء كود دعوة')),
-                  ),
+                Text(context.tr('اللينك لكام شخص؟')),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 4,
+                  children: [
+                    for (final n in [1, 5, 10, 30])
+                      ChoiceChip(
+                        key: ValueKey('launch86-uses-$n'),
+                        showCheckmark: false,
+                        selected: uses == n,
+                        label: Text(
+                          MaterialLocalizations.of(context).formatDecimal(n),
+                        ),
+                        onSelected: busy
+                            ? null
+                            : (_) => setState(() => uses = n),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                FilledButton.tonal(
+                  key: const ValueKey('launch75-issue'),
+                  onPressed: busy ? null : () => run('issue'),
+                  child: Text(context.tr('اعمل لينك دعوة')),
+                ),
                 if (invite != null) ...[
+                  const SizedBox(height: 10),
                   SelectableText(
-                    invite!,
+                    _inviteLink86(invite!),
+                    key: const ValueKey('launch86-link'),
                     textDirection: TextDirection.ltr,
-                    style: theme.textTheme.titleMedium,
+                    style: theme.textTheme.bodyMedium,
                   ),
-                  TextButton.icon(
-                    onPressed: () =>
-                        Clipboard.setData(ClipboardData(text: invite!)),
-                    icon: const Icon(Icons.copy_rounded),
-                    label: Text(context.tr('نسخ الكود')),
+                  Text(
+                    context.tr('مش هيظهر تاني بعد ما تسيب الصفحة.'),
+                    style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      key: const ValueKey('launch86-send'),
+                      onPressed: () => _sendInvite86(context, invite!),
+                      icon: Icon(
+                        canSend82
+                            ? Icons.ios_share_rounded
+                            : Icons.copy_rounded,
+                      ),
+                      label: Text(
+                        canSend82
+                            ? context.tr('ابعت الدعوة')
+                            : context.tr('انسخ الدعوة'),
+                      ),
+                    ),
                   ),
                 ],
                 if (result?['available'] != 0)
                   TextButton(
                     onPressed: busy ? null : () => run('revoke'),
-                    child: Text(context.tr('إلغاء الأكواد المتاحة')),
+                    child: Text(context.tr('إلغاء الدعوات المتاحة')),
                   ),
               ],
             ),

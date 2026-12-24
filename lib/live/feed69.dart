@@ -42,8 +42,12 @@ class _FeedTabs69 extends StatelessWidget {
     final labels = [
       ('live-all', context.tr('ليك'), _FeedMode.all),
       ('live-following', context.tr('بتابعهم'), _FeedMode.following),
-      ('feed-talks71', context.tr('حوارات'), _FeedMode.dialogues),
-      ('feed-waiting69', context.tr('محتاج رأيك'), _FeedMode.advice),
+      // Two doors are enough for a first look. The rest are listed behind the
+      // options button, and the open one keeps its place here.
+      if (active == _FeedMode.dialogues)
+        ('feed-talks71', context.tr('حوارات'), _FeedMode.dialogues),
+      if (active == _FeedMode.advice)
+        ('feed-waiting69', context.tr('محتاج رأيك'), _FeedMode.advice),
     ];
     return LayoutBuilder(
       builder: (context, box) {
