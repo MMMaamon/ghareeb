@@ -786,6 +786,17 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
         s.following.isEmpty &&
         !b.entries.values.any((e) => e.authorId == me.id) &&
         _answeredIntro75(s).length < _starter75.length;
+    final strange = beforeFirst && _meetOn88(ref);
+    Widget invitation() => _Invitation75(
+      state: s,
+      skip: () => setState(() => _skippedIntro75 = me.id),
+    );
+    Widget daily82() => _RoundCard82(
+      s,
+      dailyRound75(DateTime.now(), arabic: displayMessages.code == 'ar'),
+      key: const ValueKey('daily75-first'),
+      today: true,
+    );
     final secondaryFeed =
         home && filtered && !circle && !advice && !missed && !dialogues;
     void show(_FeedMode scope) => setState(() {
@@ -816,7 +827,8 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             more: chooseFeed,
           ),
           SizedBox(height: showStories ? 6 : 4),
-        ],
+        ] else if (home)
+          const SizedBox(height: 8),
         if (home && enhanced && s.safety67['paused'] == true)
           const _PausedLine86(),
         if (home && enhanced && s.site83.isNotEmpty) _SiteNotice83(s.site83),
@@ -835,11 +847,28 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             !moves &&
             !effects &&
             !practice) ...[
-          if (introduction) ...[
-            _Invitation75(
-              state: s,
-              skip: () => setState(() => _skippedIntro75 = me.id),
+          if (strange) ...[
+            // Somebody to meet comes before anything to read or write. A site
+            // with nobody to meet keeps the page it had.
+            _Stranger88(
+              otherwise: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (introduction) ...[
+                    invitation(),
+                    const SizedBox(height: 8),
+                  ],
+                  if (cold)
+                    daily82()
+                  else if (!introduction)
+                    _PlaceFeature70(s),
+                ],
+              ),
+              after: cold ? daily82() : _PlaceFeature70(s),
             ),
+            const SizedBox(height: 10),
+          ] else if (introduction) ...[
+            invitation(),
             const SizedBox(height: 8),
           ],
           // An empty strip only asks for something else to understand.
@@ -866,21 +895,10 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                 ],
               ),
             ),
-          if (beforeFirst) ...[
+          if (beforeFirst && !strange) ...[
             const SizedBox(height: 10),
             // The introduction already opens the same questions.
-            if (cold)
-              _RoundCard82(
-                s,
-                dailyRound75(
-                  DateTime.now(),
-                  arabic: displayMessages.code == 'ar',
-                ),
-                key: const ValueKey('daily75-first'),
-                today: true,
-              )
-            else if (!introduction)
-              _PlaceFeature70(s),
+            if (cold) daily82() else if (!introduction) _PlaceFeature70(s),
           ],
           if (daily && !enhanced) ...[
             const SizedBox(height: 12),
@@ -2141,6 +2159,16 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             title: Text(context.tr('المحفوظات')),
             onTap: () => go(1),
           ),
+          if (_meetOn88(ref))
+            ListTile(
+              key: const ValueKey('account-met88'),
+              leading: Badge(
+                isLabelVisible: _meetNews88(s) > 0,
+                child: const Icon(Icons.blur_on_rounded),
+              ),
+              title: Text(context.tr('ناس مبقوش غرباء')),
+              onTap: () => _openMet88(context),
+            ),
           ListTile(
             key: const ValueKey('account-friends67'),
             leading: Badge(

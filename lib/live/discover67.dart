@@ -219,6 +219,23 @@ class _Discover67State extends ConsumerState<_Discover67> {
       ),
     );
 
+    final meets = _meetOn88(ref) && ref.watch(_meetProvider88) != null;
+    List<Widget> talks() => [
+      Wrap(
+        spacing: 7,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          title(context.tr('حوارات')),
+          _CircleHome(hidden: widget.hidden),
+          _OpinionHome(hidden: widget.hidden),
+        ],
+      ),
+      const SizedBox(height: 6),
+      _HomeConversations(ref.watch(liveProvider), widget.hidden),
+      const SizedBox(height: 14),
+      _DailyQuestion(),
+    ];
     return ListView(
       key: const PageStorageKey('discover67'),
       padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 46),
@@ -231,6 +248,7 @@ class _Discover67State extends ConsumerState<_Discover67> {
               children: [
                 const _Meet69(),
                 const SizedBox(height: 8),
+                if (meets) ...[const _MetDoor88(), const SizedBox(height: 8)],
                 if (_groupsOn87(ref)) ...[
                   const _GroupsDoor87(),
                   const SizedBox(height: 10),
@@ -273,7 +291,8 @@ class _Discover67State extends ConsumerState<_Discover67> {
                       ),
                   ],
                 ),
-                if (dailyExamples.isNotEmpty) ...[
+                // The day already has its stranger, met another way.
+                if (dailyExamples.isNotEmpty && !meets) ...[
                   const SizedBox(height: 12),
                   _Spotlight67(
                     entry: dailyExamples.firstWhere(
@@ -365,20 +384,23 @@ class _Discover67State extends ConsumerState<_Discover67> {
                   ),
                 ],
                 const SizedBox(height: 14),
-                Wrap(
-                  spacing: 7,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    title(context.tr('حوارات')),
-                    _CircleHome(hidden: widget.hidden),
-                    _OpinionHome(hidden: widget.hidden),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                _HomeConversations(ref.watch(liveProvider), widget.hidden),
-                const SizedBox(height: 14),
-                _DailyQuestion(),
+                if (meets)
+                  Theme(
+                    data: Theme.of(
+                      context,
+                    ).copyWith(dividerColor: Colors.transparent),
+                    child: ExpansionTile(
+                      key: const ValueKey('discover88-more'),
+                      tilePadding: EdgeInsets.zero,
+                      title: Text(
+                        context.tr('طرق تانية تتعرّف بيها'),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      children: talks(),
+                    ),
+                  )
+                else
+                  ...talks(),
               ],
             ),
           ),

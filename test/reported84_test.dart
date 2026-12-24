@@ -50,6 +50,12 @@ class _Site {
   http.Response json(Object value) =>
       http.Response.bytes(utf8.encode(jsonEncode(value)), 200);
 
+  String get _scope => switch (what) {
+    null => 'direct',
+    'why' || 'answer' => 'meet',
+    _ => 'room',
+  };
+
   Future<http.Response> handle(http.Request request) async {
     if (request.url.path == '/api/direct') {
       if (request.method == 'POST') return json({'ok': true});
@@ -85,7 +91,7 @@ class _Site {
               if (reviewer && open > 0)
                 {
                   'id': _ticket,
-                  'scope': what == null ? 'direct' : 'room',
+                  'scope': _scope,
                   'reason': 'abuse',
                   'closed': false,
                   'at': '2026-04-08T16:20:00Z',
@@ -95,8 +101,9 @@ class _Site {
         case 'read':
           return json({
             'ok': true,
-            'scope': what == null ? 'direct' : 'room',
-            if (what != null) ...{'what': what, 'room': 'كتاب أو فيلم'},
+            'scope': _scope,
+            if (what != null) 'what': what,
+            if (_scope == 'room') 'room': 'كتاب أو فيلم',
             'reason': 'abuse',
             'closed': false,
             'thread': [
@@ -365,8 +372,13 @@ void main() {
     await _finish(t);
   });
 
-  for (final what in const ['line', 'group']) {
-    testWidgets('A report from an open group removes the $what if chosen', (
+  for (final (what, from) in const [
+    ('line', 'بلاغ من مجموعة مفتوحة'),
+    ('group', 'بلاغ من مجموعة مفتوحة'),
+    ('why', 'بلاغ من لقاء غريب'),
+    ('answer', 'بلاغ من لقاء غريب'),
+  ]) {
+    testWidgets('A reported $what is removed only if the reviewer says so', (
       t,
     ) async {
       final site = _Site(reviewer: true, what: what);
@@ -376,9 +388,12 @@ void main() {
       await _tap(t, key('account-safety67'));
       await _tap(t, key('manage75-help'));
       await _tap(t, key('help75-queue-true'));
-      expect(find.textContaining('بلاغ من مجموعة مفتوحة'), findsOneWidget);
+      expect(find.textContaining(from), findsOneWidget);
       await _tap(t, key('help75-item-$_ticket'));
-      expect(find.text('المجموعة: كتاب أو فيلم'), findsOneWidget);
+      expect(
+        find.text('المجموعة: كتاب أو فيلم'),
+        site._scope == 'room' ? findsOneWidget : findsNothing,
+      );
       await t.scrollUntilVisible(
         key('help75-text'),
         140,

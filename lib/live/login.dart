@@ -48,6 +48,7 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
   @override
   void initState() {
     super.initState();
+    _played = ref.read(_pending75).done..addListener(_joinNow);
     if (ref.read(_playground) != null) return;
     if (inviteCode86(ref.read(liveLocationProvider)) case final code?) {
       _invite75.text = code;
@@ -55,8 +56,16 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
     }
   }
 
+  late final ValueNotifier<int> _played;
+
+  /// Somebody just met a stranger here, and the next step is an account.
+  void _joinNow() {
+    if (mounted && _mode == _LoginMode.login) _changeMode(_LoginMode.register);
+  }
+
   @override
   void dispose() {
+    _played.removeListener(_joinNow);
     _invite75.dispose();
     _username.dispose();
     _password.dispose();

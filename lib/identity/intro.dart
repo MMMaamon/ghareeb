@@ -17,11 +17,15 @@ class WelcomeIntro extends StatelessWidget {
     required this.demo,
     required this.compact,
     this.question = true,
+    this.taste,
   });
   final bool compact, demo;
 
   /// The sample question. Left out when the page already asks one.
   final bool question;
+
+  /// Takes the place of the sample question.
+  final Widget? taste;
 
   @override
   Widget build(BuildContext context) {
@@ -136,7 +140,15 @@ class WelcomeIntro extends StatelessWidget {
                 ),
               ),
               SizedBox(height: compact ? 8 : 22),
-              if (question) ...[const _Example(), const _PortraitButton()],
+              if (question && taste != null)
+                Padding(
+                  padding: EdgeInsets.only(bottom: compact ? 16 : 0),
+                  child: taste,
+                )
+              else if (question) ...[
+                const _Example(),
+                const _PortraitButton(),
+              ],
             ],
           ),
         ),

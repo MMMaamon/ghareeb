@@ -121,7 +121,8 @@ async function meetView88(db, me, row) {
       ...(own[0] ? { own: own[0].vote } : {}) }),
     hits: past.filter((_, i) => guess[i] === truth[i]).length, same: past.filter((_, i) => mine[i] === truth[i]).length,
     ...(row.asked_at ? { ask: { round: row.round, kind: row.kind, at: ghDate(row.asked_at),
-      ...(row.answered_at && !told.has('answer') ? { answer: row.answer, answered: ghDate(row.answered_at) } : {}) } } : {}),
+      // What was reported stays away, and is not waited for again.
+      ...(told.has('answer') || row.answered_at && row.answer === null ? { gone: true } : row.answered_at ? { answer: row.answer, answered: ghDate(row.answered_at) } : {}) } } : {}),
   };
 }
 
@@ -166,7 +167,8 @@ async function meetAsk88(env, me, input, now) {
 
 async function meetReplyTo88(env, me, input, now) {
   const db = env.DB, row = await meetOpen88(db, me, input.meet);
-  if (row.host !== me || !row.asked_at) ghFail('gh_missing', 404);
+  // An answer a reviewer removed is not written again.
+  if (row.host !== me || !row.asked_at || row.answered_at && row.answer === null) ghFail('gh_missing', 404);
   // Words can always be taken back.
   const body = input.body === null ? null : ghText(input.body, meetReply88);
   if (body !== null) {
@@ -258,7 +260,7 @@ function meetDecision88(db, row, remove) {
   if (!remove) return [];
   const [id, part] = row.parent.split(':');
   return part === 'answer'
-    ? [db.prepare('UPDATE g88_meets SET answer=NULL,answered_at=NULL WHERE id=?').bind(id)]
+    ? [db.prepare('UPDATE g88_meets SET answer=NULL,seen_guest=1 WHERE id=? AND answer IS NOT NULL').bind(id)]
     : [db.prepare(`UPDATE g88_picks SET why=NULL WHERE member=(SELECT host FROM g88_meets WHERE id=?1)
         AND scene=(SELECT json_extract(scenes,'$['||?2||']') FROM g88_meets WHERE id=?1)`).bind(id, part)];
 }

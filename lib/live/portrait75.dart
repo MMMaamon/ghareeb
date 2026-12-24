@@ -63,6 +63,15 @@ class _ProfileLinks75 extends ConsumerWidget {
               icon: const Icon(Icons.brush_outlined, size: 19),
               label: Text(context.tr('صمّم شخصيتك')),
             ),
+          if (self && _meetOn88(ref) && ref.watch(_meetProvider88) != null)
+            FilledButton.tonal(
+              key: const ValueKey('profile-card88'),
+              onPressed: () => _openCard88(context),
+              child: Text(
+                context.tr('كارتك للغرباء'),
+                textAlign: TextAlign.center,
+              ),
+            ),
           FilledButton.tonal(
             key: const ValueKey('portrait-proof75'),
             onPressed: () => open(false),

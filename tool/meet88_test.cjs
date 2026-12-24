@@ -200,6 +200,12 @@ test('One question, one answer, and words that can be taken back or reported', a
   for (const u of [host, guest]) assert.ok(!JSON.stringify(item).includes(u.id));
   for (const id of [answer, why]) await help(boss, 'resolve', { id, queue: true, answer: 'شكرًا، شلناها.', remove: true });
   assert.equal((await f.db.prepare('SELECT answer FROM g88_meets').first()).answer, null);
+  for (const p of [host, guest]) {
+    const { ask } = (await api(p, 'one', { meet: meet.id })).meet;
+    assert.deepEqual([ask.gone, ask.answer], [true, undefined]);
+    assert.equal((await p.board()).meets?.asked ?? 0, 0);
+  }
+  await api(host, 'reply', { meet: meet.id, body: 'نفس الكلام تاني' }, 404);
   assert.equal((await home(host)).card.picks.filter(p => p.why).length, 2);
 });
 
