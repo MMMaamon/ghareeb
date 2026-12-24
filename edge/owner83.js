@@ -155,7 +155,7 @@ async function ownerView83(env, me, now, input) {
   const flagged = new Set(items.filter(r => ['referred', 'held', 'appealed'].includes(r.phase)).map(r => r.key));
   const [figures, waiting, help, launch, own, health, groups] = await Promise.all([
     figures83(db, now, days, offset), waiting83(c, flagged),
-    helpWaiting84(db, c.me),
+    helpWaiting84(db, c.me, true),
     db.prepare(`SELECT EXISTS(SELECT 1 FROM g72_items WHERE kind='gate75' AND actor=?1) AS gated,
       (SELECT COALESCE(SUM(COALESCE(json_extract(data,'$.left'),1)),0) FROM g72_items
         WHERE kind='invite75' AND actor=?1 AND updated_at>?2) AS available`)

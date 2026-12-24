@@ -258,6 +258,68 @@ test('A report carries the server’s own words, hides them for the reporter and
   await counted(f);
 });
 
+test('The site owner reads a whole group without joining, and nobody else can', async t => {
+  const f = await fixture(t);
+  const boss = await f.member('all_boss'), helper = await f.member('all_mod');
+  f.admin(boss.id, helper.id);
+  const a = await f.member('all_a'), b = await f.member('all_b'), c = await f.member('all_c');
+  const room = await group(a);
+  for (const u of [b, c]) await api(u, 'join', { room: room.id });
+  const ids = [];
+  for (let i = 0; i < 95; i++) {
+    if (i % 20 === 0) skip(601000);
+    ids.push(await say([a, b, c][i % 3], room, `سطر رقم ${i} من الكلام`));
+  }
+  const watch = (u, more = {}, status) => api(u, 'watch', { room: room.id, ...more }, status);
+  // Members, the group's own owner and moderators do not get this page.
+  for (const u of [a, b, helper]) await watch(u, {}, 403);
+  await watch(boss, { room: randomUUID() }, 404);
+  await watch(boss, { before: -1 }, 400);
+
+  // A block is between two people. It never hides a group from the owner.
+  await a.submit({ op: 'block', member: boss.id, enabled: true });
+  let page = await watch(boss), seen = page.lines;
+  assert.equal(page.total, 95);
+  assert.equal(page.after, null);
+  while (page.before !== null) seen = [...(page = await watch(boss, { before: page.before })).lines, ...seen];
+  assert.deepEqual(seen.map(l => l.id), ids);
+  assert.ok(seen.every(l => page.faces.length && l.body));
+
+  // Reading leaves no trace inside the group.
+  const people = await api(a, 'people', { room: room.id });
+  assert.ok(!JSON.stringify(people).includes(boss.id));
+  assert.equal((await api(a, 'card', { room: room.id })).group.people, 3);
+
+  // From a report the page opens around those words, and goes both ways.
+  const ticket = randomUUID();
+  await api(b, 'report', { room: room.id, id: ticket, line: ids[30], reason: 'abuse' });
+  const item = await help(boss, 'read', { id: ticket, queue: true });
+  assert.deepEqual(item.whole, { room: room.id, line: ids[30] });
+  assert.ok(!item.thread.some(l => l.who === 'reporter'), 'the reporter is not singled out');
+  assert.equal((await help(helper, 'read', { id: ticket, queue: true })).whole, undefined);
+  assert.equal((await help(b, 'read', { id: ticket })).whole, undefined);
+  let around = await watch(boss, { line: ids[30] }), all = around.lines;
+  assert.ok(around.lines.find(l => l.id === ids[30]).reported);
+  let { before, after } = around;
+  while (after !== null) { const next = await watch(boss, { after }); all = [...all, ...next.lines]; after = next.after; }
+  while (before !== null) { const next = await watch(boss, { before }); all = [...next.lines, ...all]; before = next.before; }
+  assert.deepEqual(all.map(l => l.id), ids);
+
+  // Words that reports have hidden stay readable here, and can be removed.
+  await f.db.prepare('UPDATE g87_lines SET moderated=1 WHERE id=?').bind(ids[30]).run();
+  assert.equal((await watch(boss, { line: ids[30] })).lines.find(l => l.id === ids[30]).hidden, true);
+  await api(boss, 'remove', { room: room.id, id: ids[30] }, 404);
+  await api(helper, 'remove', { room: room.id, id: ids[30], watch: true }, 403);
+  await api(boss, 'remove', { room: room.id, id: ids[30], watch: true });
+  // The reported words are gone, so the page opens on the latest ones.
+  const latest = await watch(boss, { line: ids[30] });
+  assert.equal(latest.lines.at(-1).id, ids[94]);
+  assert.equal(latest.total, 94);
+  await help(boss, 'resolve', { id: ticket, queue: true, answer: 'شكرًا، اتشالت.', remove: true });
+  assert.equal((await help(boss, 'read', { id: ticket, queue: true })).whole, undefined);
+  await counted(f);
+});
+
 test('A block separates two people in a group, and an owner’s block ends a membership', async t => {
   const f = await fixture(t);
   const a = await f.member('wall_a'), b = await f.member('wall_b'), c = await f.member('wall_c');

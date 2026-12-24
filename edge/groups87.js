@@ -294,6 +294,59 @@ async function roomRead87(db, me, input, now) {
   };
 }
 
+// The site owner reads any open group from first word to last, a member of it
+// or not. Members are told this before they join. It leaves no reading mark,
+// passes over blocks, and shows words that reports have hidden. Moderators
+// keep the few lines that come with a report, and sealed groups stay sealed.
+async function roomSeen87(env, me, id) {
+  if (launchOwner75(env) !== me) ghFail('gh_forbidden', 403);
+  const room = await env.DB.prepare('SELECT * FROM g87_groups WHERE id=?').bind(id).first();
+  return room ?? ghFail('gh_missing', 404);
+}
+
+async function roomWatch87(env, me, input) {
+  const db = env.DB, { before, after, line } = input;
+  for (const value of [before, after]) {
+    if (value !== undefined && (!Number.isSafeInteger(value) || value < 0)) ghFail('gh_invalid');
+  }
+  const room = await roomSeen87(env, me, ghId(input.room));
+  // Opened from a report, the page starts around the reported words.
+  const middle = line === undefined ? undefined
+    : (await db.prepare('SELECT created_at FROM g87_lines WHERE id=? AND room=?').bind(ghId(line), room.id).first())?.created_at;
+  const rows = (newer, from, count) => db.prepare(`SELECT l.id,l.author,l.body,l.reply_to,l.opening,l.moderated,l.created_at,
+      q.author AS quoted,q.body AS quote
+    FROM g87_lines l LEFT JOIN g87_lines q ON q.id=l.reply_to AND q.room=l.room
+    WHERE l.room=?1 AND l.created_at${newer ? '>?2 ORDER BY l.created_at' : '<?2 ORDER BY l.created_at DESC'} LIMIT ${count + 1}`)
+    .bind(room.id, from);
+  const half = roomPage87 / 2, end = 999999999999999;
+  const wanted = after !== undefined ? [rows(true, after, roomPage87)]
+    : before !== undefined || middle === undefined ? [rows(false, before ?? end, roomPage87)]
+      : [rows(false, middle + 1, half), rows(true, middle, half)];
+  const found = (await db.batch(wanted)).map(r => r.results);
+  const size = found.length === 2 ? half : roomPage87;
+  const [down, up] = after !== undefined ? [[], found[0]] : [found[0], found[1] ?? []];
+  const lines = [...down.slice(0, size).reverse(), ...up.slice(0, size)];
+  const [faces, flags] = await Promise.all([
+    roomFaces87(db, [room.owner, ...lines.flatMap(l => [l.author, l.quoted])]),
+    db.prepare(`SELECT DISTINCT parent FROM g72_items WHERE kind='support75' AND scope='room' AND target<>?1
+      AND json_extract(data,'$.closed')=0 AND parent IN (SELECT value FROM json_each(?2))`)
+      .bind(me, JSON.stringify(lines.map(l => l.id))).all(),
+  ]);
+  const waiting = new Set(flags.results.map(r => r.parent));
+  return {
+    group: roomCard87(room, faces), total: room.lines, faces: [...faces.values()],
+    ...(after === undefined ? { before: down.length > size ? lines[0].created_at : null } : {}),
+    ...(before === undefined ? { after: up.length > size ? lines.at(-1).created_at : null } : {}),
+    lines: lines.map(l => ({
+      id: l.id, actor: l.author, body: l.body, at: ghDate(l.created_at),
+      ...(l.opening ? { opening: true } : {}), ...(l.moderated === 1 ? { hidden: true } : {}),
+      ...(waiting.has(l.id) ? { reported: true } : {}),
+      ...(l.reply_to ? { reply: { id: l.reply_to,
+        ...(l.quote != null ? { actor: l.quoted, body: [...l.quote].slice(0, 160).join('') } : {}) } } : {}),
+    })),
+  };
+}
+
 async function roomSend87(env, me, input, now) {
   const db = env.DB, id = ghId(input.id), reply = input.reply == null ? null : ghId(input.reply);
   const body = ghText(input.body, roomBody87);
@@ -334,7 +387,9 @@ async function roomSend87(env, me, input, now) {
 }
 
 async function roomRemove87(env, me, input) {
-  const db = env.DB, room = await roomOpen87(db, me, ghId(input.room), true), id = ghId(input.id);
+  const db = env.DB, id = ghId(input.id);
+  const room = input.watch === true ? await roomSeen87(env, me, ghId(input.room))
+    : await roomOpen87(db, me, ghId(input.room), true);
   const line = await db.prepare('SELECT author FROM g87_lines WHERE id=? AND room=?').bind(id, room.id).first();
   if (!line) ghFail('gh_missing', 404);
   if (line.author !== me && room.role === 'member' && launchOwner75(env) !== me) ghFail('gh_forbidden', 403);
@@ -406,10 +461,12 @@ async function roomReport87(env, me, input, now) {
       .bind(room.id, line).all();
     if (results[0]?.id !== line) ghFail('gh_missing', 404);
     target = results[0].author;
+    // The reporter is one of the others here. Whoever reads the group knows its
+    // nicknames, so marking a line as the reporter's would name them.
     const others = new Map();
     thread = results.reverse().map(r => {
-      if (r.author !== me && r.author !== target && !others.has(r.author)) others.set(r.author, others.size + 1);
-      return { who: r.author === me ? 'reporter' : r.author === target ? 'reported' : others.get(r.author),
+      if (r.author !== target && !others.has(r.author)) others.set(r.author, others.size + 1);
+      return { who: r.author === target ? 'reported' : others.get(r.author),
         at: ghDate(r.created_at), text: cleanWords84(r.body, roomBody87) ?? '', ...(r.id === line ? { hit: true } : {}) };
     });
   } else {
@@ -460,7 +517,7 @@ const roomNews87 = (db, me) => db.prepare(`SELECT
 
 async function roomPanel87(db) {
   const [rows, totals] = (await db.batch([
-    db.prepare(`SELECT id,name,people,lines,status,last_at FROM g87_groups ORDER BY last_at DESC LIMIT 30`),
+    db.prepare(`SELECT id,name,people,lines,status,last_at FROM g87_groups ORDER BY last_at DESC LIMIT 200`),
     db.prepare(`SELECT COUNT(*) AS n FROM g87_groups`),
   ])).map(r => r.results);
   return { count: totals[0].n, items: rows.map(r => ({ id: r.id, name: r.name, people: r.people, lines: r.lines,
@@ -483,6 +540,7 @@ async function groups87(request, env) {
     case 'join': await roomJoin87(env, me, input, now); break;
     case 'leave': await roomLeave87(db, me, input); break;
     case 'read': reply = await roomRead87(db, me, input, now); break;
+    case 'watch': reply = await roomWatch87(env, me, input); break;
     case 'send': reply = await roomSend87(env, me, input, now); break;
     case 'remove': await roomRemove87(env, me, input); break;
     case 'people': reply = await roomPeople87(db, me, input); break;

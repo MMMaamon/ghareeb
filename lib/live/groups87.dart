@@ -800,7 +800,7 @@ Future<bool> _reportGroup87(
                     'هيوصل للإدارة اسم المجموعة ووصفها. مش هنقول مين بلّغ.',
                   )
                 : dialog.tr(
-                    'هيوصل للإدارة الرسالة ولحد ٥ رسايل قبلها، والرسالة هتختفي من عندك. مش هنقول مين بلّغ.',
+                    'هيوصل للإدارة الرسالة ولحد ٥ رسايل قبلها، ومالك غريب يقدر يقرا باقي الكلام. الرسالة هتختفي من عندك، ومش هنقول مين بلّغ.',
                   ),
             style: const TextStyle(height: 1.6),
           ),
@@ -1000,7 +1000,7 @@ class _GroupSheetState87 extends ConsumerState<_GroupSheet87> {
             const SizedBox(height: 14),
             Text(
               context.tr(
-                'لقبك وشخصيتك هيظهروا للأعضاء. الكلام هنا مش مشفّر زي رسايلك الخاصة، وأي عضو يدخل يقدر يقرا اللي اتكتب قبله.',
+                'لقبك وشخصيتك هيظهروا للأعضاء. الكلام هنا مش مشفّر زي رسايلك الخاصة: أي عضو يدخل يقدر يقرا اللي اتكتب قبله، ومالك غريب يقدر يقراه كله.',
               ),
               style: TextStyle(
                 fontSize: 13.5,
@@ -1464,7 +1464,7 @@ class _GroupFormState87 extends ConsumerState<_GroupForm87> {
                   const SizedBox(height: 10),
                   Text(
                     context.tr(
-                      'الاسم والوصف بيظهروا لكل الأعضاء. الكلام جوه بيشوفه أعضاء المجموعة بس، ومش مشفّر عشان نقدر نراجع البلاغات.',
+                      'الاسم والوصف بيظهروا لكل الأعضاء. الكلام جوه بيشوفه أعضاء المجموعة ومالك غريب، ومش مشفّر عشان نقدر نراجع البلاغات.',
                     ),
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -1483,29 +1483,44 @@ class _GroupFormState87 extends ConsumerState<_GroupForm87> {
   }
 }
 
-/// The owner's list of open groups, with a way to stop one without a report.
-class _GroupPanel87 extends StatelessWidget {
-  const _GroupPanel87(this.groups, this.change);
+/// The owner's list of open groups: read one, or stop one without a report.
+class _GroupPanel87 extends StatefulWidget {
+  const _GroupPanel87(this.groups, {required this.read, required this.change});
   final Json groups;
+  final ValueChanged<Json> read;
   final ValueChanged<Json>? change;
+  @override
+  State<_GroupPanel87> createState() => _GroupPanelState87();
+}
+
+class _GroupPanelState87 extends State<_GroupPanel87> {
+  int shown = 8;
 
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
     String number(Object? value) =>
         MaterialLocalizations.of(context).formatDecimal(value as int);
+    final rows = _tieItems(widget.groups['items']);
     return _Card83(
-      title: context.tr('المجموعات المفتوحة: {0}', [number(groups['count'])]),
+      title: context.tr('المجموعات المفتوحة: {0}', [
+        number(widget.groups['count']),
+      ]),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final row in _tieItems(groups['items']))
+          Text(
+            context.tr('افتح أي مجموعة تقرا كلامها كله.'),
+            style: TextStyle(color: c.onSurfaceVariant, height: 1.6),
+          ),
+          for (final row in rows.take(shown))
             ListTile(
               key: ValueKey('panel87-${row['id']}'),
               contentPadding: EdgeInsets.zero,
               title: Text(
                 row['name'] as String,
                 textDirection: contentDirection(row['name'] as String, null),
-                style: const TextStyle(fontWeight: FontWeight.w600),
+                style: TextStyle(fontWeight: FontWeight.w600, color: c.primary),
               ),
               subtitle: Text(
                 row['stopped'] == true
@@ -1518,14 +1533,23 @@ class _GroupPanel87 extends StatelessWidget {
                     ? TextStyle(color: c.error)
                     : null,
               ),
+              onTap: () => widget.read(row),
               trailing: TextButton(
-                onPressed: change == null ? null : () => change!(row),
+                onPressed: widget.change == null
+                    ? null
+                    : () => widget.change!(row),
                 child: Text(
                   row['stopped'] == true
                       ? context.tr('رجّعها')
                       : context.tr('وقّفها'),
                 ),
               ),
+            ),
+          if (rows.length > shown)
+            TextButton(
+              key: const ValueKey('panel87-more'),
+              onPressed: () => setState(() => shown += 20),
+              child: Text(context.tr('عرض المزيد')),
             ),
         ],
       ),

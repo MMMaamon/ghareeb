@@ -188,6 +188,7 @@ part 'design86.dart';
 part 'ready86.dart';
 part 'groups87.dart';
 part 'room87.dart';
+part 'watch87.dart';
 
 class LiveNetwork extends ConsumerStatefulWidget {
   const LiveNetwork({super.key});

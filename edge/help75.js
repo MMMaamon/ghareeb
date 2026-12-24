@@ -41,9 +41,12 @@ async function helpAPI75(env,me,input,now) {
   }
   // No moderator can inspect, reply to or resolve their own case. Blocking
   // either party also bars the reviewer. All reads and decisions use this scope.
-  const access=queue ? `actor<>?1 AND (target IS NULL OR target<>?1) AND NOT EXISTS
+  // An open group is the owner's to look after, so blocking the owner cannot
+  // keep a report about one out of reach. Their own cases still are.
+  const every=launchOwner75(env)===user?"scope='room' OR ":'';
+  const access=queue ? `actor<>?1 AND (target IS NULL OR target<>?1) AND (${every}NOT EXISTS
     (SELECT 1 FROM g47_blocks b WHERE (b.actor=?1 AND b.target IN (g72_items.actor,g72_items.target))
-      OR (b.target=?1 AND b.actor IN (g72_items.actor,g72_items.target)))` : 'actor=?1';
+      OR (b.target=?1 AND b.actor IN (g72_items.actor,g72_items.target))))` : 'actor=?1';
   const part=input.part;
   if(part!==undefined&&(!queue||!['private','support'].includes(part)))ghFail('gh_invalid');
   const where="kind='support75' AND "+access+(part===undefined?'':part==='support'?" AND scope='support'":" AND scope<>'support'");
@@ -59,12 +62,15 @@ async function helpAPI75(env,me,input,now) {
   }
   const id=ghId(input.id);
   if(task==='read'){
-    const row=await db.prepare(`SELECT data,scope FROM g72_items WHERE ${where} AND id=?`).bind(user,id).first();
+    const row=await db.prepare(`SELECT data,scope,parent FROM g72_items WHERE ${where} AND id=?`).bind(user,id).first();
     if(!row)ghFail('gh_missing',404);
     const data=JSON.parse(row.data);
+    // The owner can go on from an open report to the whole conversation.
+    const whole=queue&&row.scope==='room'&&!data.closed&&launchOwner75(env)===user;
     return ghReply({ok:true,scope:row.scope,reason:data.reason,closed:!!data.closed,
       ...(data.note?{note:data.note}:{}),...(data.copy?{copy:data.copy}:{}),...(data.thread?{thread:data.thread}:{}),
-      ...(data.answer?{answer:data.answer}:{}),...(data.room?{room:data.room.name,what:data.what}:{})});
+      ...(data.answer?{answer:data.answer}:{}),...(data.room?{room:data.room.name,what:data.what}:{}),
+      ...(whole?{whole:{room:data.room.id,...(data.what==='line'?{line:row.parent}:{})}}:{})});
   }
   if(task==='resolve'&&queue){
     const answer=ghText(input.answer,500);

@@ -456,7 +456,7 @@ async function safetyView72(c) {
   if (view.admin) {
     const {list,summary}=await reviewPage73(c,items);
     view.review73={...summary,stats:await reviewMetrics73(c,items)};
-    const help=await helpWaiting84(c.db,c.me);
+    const help=await helpWaiting84(c.db,c.me,c.admins?.[0]===c.me);
     view.help84=help.support+help.private;
     for(const item of list) {
       const until=inspected72(c,item);

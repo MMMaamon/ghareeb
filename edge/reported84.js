@@ -6,10 +6,10 @@
 // instead of trusting pasted text. The key is used once and never stored. The
 // words are removed when the case is closed or the reporter takes them back.
 const threadMax84 = 21;
-const openHelp84 = `kind='support75' AND json_extract(data,'$.closed')=0 AND actor<>?1
-  AND (target IS NULL OR target<>?1) AND NOT EXISTS (SELECT 1 FROM g47_blocks b
+const openHelp84 = every => `kind='support75' AND json_extract(data,'$.closed')=0 AND actor<>?1
+  AND (target IS NULL OR target<>?1) AND (${every ? "scope='room' OR " : ''}NOT EXISTS (SELECT 1 FROM g47_blocks b
     WHERE (b.actor=?1 AND b.target IN (g72_items.actor,g72_items.target))
-      OR (b.target=?1 AND b.actor IN (g72_items.actor,g72_items.target)))`;
+      OR (b.target=?1 AND b.actor IN (g72_items.actor,g72_items.target))))`;
 
 const hexBytes84 = value => Uint8Array.from(value.match(/../g), v => parseInt(v, 16));
 
@@ -99,13 +99,14 @@ async function thread84(rows, keys, user, target, message) {
   });
 }
 
-/** Open private reports and requests this reviewer may decide. */
-async function helpWaiting84(db, me) {
+/** Open private reports and requests this reviewer may decide. A block never
+ * takes a report about an open group away from the site [owner]. */
+async function helpWaiting84(db, me, owner) {
   return db.prepare(`SELECT COUNT(CASE WHEN scope='support' THEN 1 END) AS support,
       MIN(CASE WHEN scope='support' THEN created_at END) AS supportSince,
       COUNT(CASE WHEN scope<>'support' THEN 1 END) AS private,
       MIN(CASE WHEN scope<>'support' THEN created_at END) AS privateSince
-    FROM g72_items WHERE ${openHelp84}`).bind(me).first();
+    FROM g72_items WHERE ${openHelp84(owner)}`).bind(me).first();
 }
 
 /** Marks the reviewers' pages without naming the case. */

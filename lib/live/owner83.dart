@@ -779,7 +779,15 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
           when (groups['count'] as int) > 0)
         _GroupPanel87(
           groups,
-          enabled
+          read: (row) async {
+            await _openWatch87(
+              context,
+              row['id'] as String,
+              row['name'] as String,
+            );
+            if (mounted) await run('view');
+          },
+          change: enabled
               ? (row) => run('group', {
                   'group': row['id'],
                   'stopped': row['stopped'] != true,

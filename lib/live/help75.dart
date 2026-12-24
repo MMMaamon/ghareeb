@@ -478,6 +478,18 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
                               onPressed: enabled ? revoke : null,
                               child: Text(context.tr('امسح النسخة')),
                             ),
+                          if (item['whole'] case final Json whole)
+                            FilledButton.tonalIcon(
+                              key: const ValueKey('help87-whole'),
+                              onPressed: () => _openWatch87(
+                                context,
+                                whole['room'] as String,
+                                item['room'] as String,
+                                line: whole['line'] as String?,
+                              ),
+                              icon: const Icon(Icons.forum_outlined),
+                              label: Text(context.tr('اقرا كلام المجموعة كله')),
+                            ),
                         ] else if (queue &&
                             item['scope'] != 'support' &&
                             item['copy'] == null &&
