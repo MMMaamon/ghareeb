@@ -3023,7 +3023,6 @@
   "مشكلة تقنية": "Problema técnico",
   "معاك كود دعوة؟": "¿Tienes un código de invitación?",
   "مفيش طلبات هنا دلوقتي.": "Aún no hay solicitudes.",
-  "ممنوع التنمّر والتهديد وانتحال الشخصية ونشر بيانات الناس. احظر الحساب وبلّغ عن الإساءة أو الاشتباه في وجود قاصر من الدعم والبلاغات.": "Se prohíben el acoso, las amenazas, la suplantación de identidad y la divulgación de datos personales. Bloquea la cuenta y denuncia el abuso o la posible presencia de menores en Ayuda y denuncias.",
   "من أصل {0} مشاركين وافقوا على القياس": "De {0} participantes que aceptaron la medición",
   "من غير أسماء أو أرقام أو كلمات سر": "Sin nombres, números ni contraseñas",
   "مواضيع كتبتوا فيها": "Temas sobre los que ambos escribieron",
@@ -3461,5 +3460,6 @@
   "ردّ على: {0}": "Respuesta a: {0}",
   "عليها بلاغ": "Denunciado",
   "مخفية لحد القرار": "Oculto hasta la decisión",
-  "رسايل {0}": "Mensajes {0}"
+  "رسايل {0}": "Mensajes {0}",
+  "ممنوع التنمّر والتهديد وانتحال الشخصية ونشر بيانات الناس. احظر الحساب وبلّغ عن الإساءة أو الاشتباه في وجود قاصر من الدعم والبلاغات. الحظر بيخفي الشخص عنك، ومش بيمنع إدارة غريب تراجع أي بلاغ.": "Se prohíben el acoso, las amenazas, la suplantación de identidad y la divulgación de datos personales. Bloquea la cuenta y denuncia el abuso o la posible presencia de menores en Ayuda y denuncias. Bloquear oculta a alguien para ti, pero no impide que el equipo de Ghareeb revise una denuncia."
 }

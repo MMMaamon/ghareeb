@@ -26,7 +26,10 @@ test('Only the support author and a non-conflicted, currently authorized reviewe
   await help(c,'resolve',{...q,answer:'اتصلحت'});
   await help(c,'resolve',{...q,answer:'اتصلحت'},404);
   assert.equal((await help(a,'read',{id:q.id})).answer,'اتصلحت');
+  // A block bars an appointed reviewer, never the first one, the site owner.
   await a.block(c);
+  await help(c,'read',q);
+  admin(b.id,c.id);
   await help(c,'read',q,404);
 });
 test('Direct reports hide their exact message; disclosure requires consent, never includes neighbors and can be withdrawn',async t=>{

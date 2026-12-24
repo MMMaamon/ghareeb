@@ -3023,7 +3023,6 @@
   "مشكلة تقنية": "Technical issue",
   "معاك كود دعوة؟": "Have an invitation code?",
   "مفيش طلبات هنا دلوقتي.": "No requests here yet.",
-  "ممنوع التنمّر والتهديد وانتحال الشخصية ونشر بيانات الناس. احظر الحساب وبلّغ عن الإساءة أو الاشتباه في وجود قاصر من الدعم والبلاغات.": "Bullying, threats, impersonation and sharing people’s personal information are prohibited. Block the account and use Support and reports to flag abuse or a suspected underage user.",
   "من أصل {0} مشاركين وافقوا على القياس": "Of {0} participants who opted into analytics",
   "من غير أسماء أو أرقام أو كلمات سر": "Leave out names, numbers and passwords",
   "مواضيع كتبتوا فيها": "Topics you both wrote about",
@@ -3461,5 +3460,6 @@
   "ردّ على: {0}": "Reply to: {0}",
   "عليها بلاغ": "Reported",
   "مخفية لحد القرار": "Hidden until a decision",
-  "رسايل {0}": "Messages {0}"
+  "رسايل {0}": "Messages {0}",
+  "ممنوع التنمّر والتهديد وانتحال الشخصية ونشر بيانات الناس. احظر الحساب وبلّغ عن الإساءة أو الاشتباه في وجود قاصر من الدعم والبلاغات. الحظر بيخفي الشخص عنك، ومش بيمنع إدارة غريب تراجع أي بلاغ.": "Bullying, threats, impersonation and sharing people’s personal information are prohibited. Block the account and use Support and reports to flag abuse or a suspected underage user. Blocking hides someone from you. It doesn’t stop Ghareeb’s team from reviewing a report."
 }

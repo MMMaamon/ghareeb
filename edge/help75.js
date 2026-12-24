@@ -39,14 +39,8 @@ async function helpAPI75(env,me,input,now) {
       AND json_extract(data,'$.until')>? LIMIT 1`).bind(user,now).first();
     if(suspended)ghFail('gh_forbidden',403);
   }
-  // No moderator can inspect, reply to or resolve their own case. Blocking
-  // either party also bars the reviewer. All reads and decisions use this scope.
-  // An open group is the owner's to look after, so blocking the owner cannot
-  // keep a report about one out of reach. Their own cases still are.
-  const every=launchOwner75(env)===user?"scope='room' OR ":'';
-  const access=queue ? `actor<>?1 AND (target IS NULL OR target<>?1) AND (${every}NOT EXISTS
-    (SELECT 1 FROM g47_blocks b WHERE (b.actor=?1 AND b.target IN (g72_items.actor,g72_items.target))
-      OR (b.target=?1 AND b.actor IN (g72_items.actor,g72_items.target))))` : 'actor=?1';
+  // All reads and decisions below use this one scope.
+  const access=queue?helpAccess84(launchOwner75(env)===user):'actor=?1';
   const part=input.part;
   if(part!==undefined&&(!queue||!['private','support'].includes(part)))ghFail('gh_invalid');
   const where="kind='support75' AND "+access+(part===undefined?'':part==='support'?" AND scope='support'":" AND scope<>'support'");

@@ -182,9 +182,16 @@ function safetyCase72(c, key) {
   return c._safetyCases.get(key);
 }
 
+// The site owner answers for every case, so a block in either direction never
+// takes one away from them. Otherwise anyone could block the owner and post
+// out of reach. Appointed reviewers step aside from people they have a block
+// with, and nobody decides on their own words, report or first decision.
+const operator72 = c => c.admins?.[0] === c.me;
+
 function safetyQueue72(c, item) {
-  if (!canReview73(c) || item.author === c.me || item.first === c.me ||
-      !c.visible(item.author) || item.reportedByMe || item.conflict) return false;
+  if (!canReview73(c) || item.author === c.me || item.first === c.me || item.reportedByMe ||
+      !c.members.has(item.author)) return false;
+  if (!operator72(c) && (item.conflict || !c.visible(item.author))) return false;
   return ['referred','held','appealed'].includes(item.phase);
 }
 
@@ -196,7 +203,8 @@ function inspected72(c, item) {
 }
 
 // One case per reported turn. The server re-resolves a report at decision
-// time, excluding the author, reporters, blocked parties and first reviewer.
+// time, excluding the author, reporters and first reviewer, and anyone but the
+// site owner who has a block with the author or a reporter.
 // A withdrawn text can't be recovered by a pending or stale inspection.
 async function safetyReports72(c, forKey, everyone=false) {
   const admin = canReview73(c);
@@ -434,7 +442,7 @@ async function safetyView72(c) {
   const view = {admin:canReview73(c),paused:paused72(c),cases:[],queue:[]};
   for (const field of preferenceNames72) view[field] = prefs[field] === true;
   if(c.rows.some(r=>r.kind==='journey75' && r.actor===c.me))view.journey75=true;
-  if(view.admin && c.admins?.[0]===c.me)view.operator75=true;
+  if(view.admin && operator72(c))view.operator75=true;
   // Owners and appointed reviewers read different explanations.
   if(view.admin && !view.operator75)view.staff83=true;
   await measureReturns72(c,view);
@@ -456,7 +464,7 @@ async function safetyView72(c) {
   if (view.admin) {
     const {list,summary}=await reviewPage73(c,items);
     view.review73={...summary,stats:await reviewMetrics73(c,items)};
-    const help=await helpWaiting84(c.db,c.me,c.admins?.[0]===c.me);
+    const help=await helpWaiting84(c.db,c.me,operator72(c));
     view.help84=help.support+help.private;
     for(const item of list) {
       const until=inspected72(c,item);

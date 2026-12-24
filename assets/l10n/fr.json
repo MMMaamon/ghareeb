@@ -3023,7 +3023,6 @@
   "مشكلة تقنية": "Problème technique",
   "معاك كود دعوة؟": "Vous avez un code d’invitation ?",
   "مفيش طلبات هنا دلوقتي.": "Aucune demande pour le moment.",
-  "ممنوع التنمّر والتهديد وانتحال الشخصية ونشر بيانات الناس. احظر الحساب وبلّغ عن الإساءة أو الاشتباه في وجود قاصر من الدعم والبلاغات.": "Le harcèlement, les menaces, l’usurpation d’identité et la diffusion de données personnelles sont interdits. Bloquez le compte et signalez les abus ou la présence possible d’un mineur dans Aide et signalements.",
   "من أصل {0} مشاركين وافقوا على القياس": "Sur {0} participants ayant accepté la mesure",
   "من غير أسماء أو أرقام أو كلمات سر": "Sans noms, numéros ni mots de passe",
   "مواضيع كتبتوا فيها": "Sujets que vous avez tous les deux abordés",
@@ -3461,5 +3460,6 @@
   "ردّ على: {0}": "Réponse à : {0}",
   "عليها بلاغ": "Signalé",
   "مخفية لحد القرار": "Masqué jusqu’à la décision",
-  "رسايل {0}": "Messages {0}"
+  "رسايل {0}": "Messages {0}",
+  "ممنوع التنمّر والتهديد وانتحال الشخصية ونشر بيانات الناس. احظر الحساب وبلّغ عن الإساءة أو الاشتباه في وجود قاصر من الدعم والبلاغات. الحظر بيخفي الشخص عنك، ومش بيمنع إدارة غريب تراجع أي بلاغ.": "Le harcèlement, les menaces, l’usurpation d’identité et la diffusion de données personnelles sont interdits. Bloquez le compte et signalez les abus ou la présence possible d’un mineur dans Aide et signalements. Bloquer masque une personne pour vous, mais n’empêche pas l’équipe de Ghareeb d’examiner un signalement."
 }

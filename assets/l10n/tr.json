@@ -3023,7 +3023,6 @@
   "مشكلة تقنية": "Teknik sorun",
   "معاك كود دعوة؟": "Davet kodun var mı?",
   "مفيش طلبات هنا دلوقتي.": "Henüz talep yok.",
-  "ممنوع التنمّر والتهديد وانتحال الشخصية ونشر بيانات الناس. احظر الحساب وبلّغ عن الإساءة أو الاشتباه في وجود قاصر من الدعم والبلاغات.": "Zorbalık, tehdit, başkasının kimliğine bürünme ve kişisel bilgileri paylaşma yasaktır. Hesabı engelle ve kötüye kullanımı ya da reşit olmayan kullanıcı şüphesini Destek ve şikâyetler bölümünden bildir.",
   "من أصل {0} مشاركين وافقوا على القياس": "Ölçüme izin veren {0} katılımcıdan",
   "من غير أسماء أو أرقام أو كلمات سر": "İsim, numara veya parola yazma",
   "مواضيع كتبتوا فيها": "İkinizin de yazdığı konular",
@@ -3461,5 +3460,6 @@
   "ردّ على: {0}": "Yanıt: {0}",
   "عليها بلاغ": "Bildirildi",
   "مخفية لحد القرار": "Karara kadar gizli",
-  "رسايل {0}": "Mesaj {0}"
+  "رسايل {0}": "Mesaj {0}",
+  "ممنوع التنمّر والتهديد وانتحال الشخصية ونشر بيانات الناس. احظر الحساب وبلّغ عن الإساءة أو الاشتباه في وجود قاصر من الدعم والبلاغات. الحظر بيخفي الشخص عنك، ومش بيمنع إدارة غريب تراجع أي بلاغ.": "Zorbalık, tehdit, başkasının kimliğine bürünme ve kişisel bilgileri paylaşma yasaktır. Hesabı engelle ve kötüye kullanımı ya da reşit olmayan kullanıcı şüphesini Destek ve şikâyetler bölümünden bildir. Engelleme kişiyi senden gizler; Ghareeb ekibinin bir bildirimi incelemesini engellemez."
 }
