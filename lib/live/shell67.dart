@@ -178,6 +178,12 @@ class _Shell67 extends ConsumerWidget {
             ),
           const Divider(height: 22),
           const LanguageButton(),
+          TextButton.icon(
+            key: const ValueKey('rail-look85'),
+            onPressed: () => _openLook85(context),
+            icon: const Icon(Icons.palette_outlined, size: 20),
+            label: Text(context.tr('المظهر')),
+          ),
         ],
       ),
     );

@@ -58,8 +58,11 @@ import '../navigation/back_shortcuts.dart';
 import '../navigation/page_actions.dart';
 import '../scenarios/catalog.dart';
 import '../scenarios/poll_tally.dart';
+import '../community/actions.dart' show tryAction;
+import '../styles/appearance.dart';
 import '../styles/brand.dart';
 import '../styles/ghareeb_theme.dart';
+import '../styles/palette.dart';
 import '../topics/topics.dart';
 import '../translation/text_panel.dart' show contentDirection;
 import 'keep_stub.dart' if (dart.library.js_interop) 'keep_web.dart';
@@ -75,6 +78,7 @@ part 'pulse72.dart';
 part 'manage72.dart';
 part 'help75.dart';
 part 'reported84.dart';
+part 'look85.dart';
 part 'exit75.dart';
 part 'intro75.dart';
 part 'share75.dart';
@@ -222,8 +226,9 @@ class _NetworkState extends ConsumerState<LiveNetwork> {
         child: _back.wrap(ctx, localizedApp(ctx, child)),
       ),
       navigatorObservers: [_back],
-      theme: ghareebTheme(false),
-      darkTheme: ghareebTheme(true),
+      themeMode: ref.watch(appearanceProvider),
+      theme: ghareebTheme(false, palette: ref.watch(paletteProvider)),
+      darkTheme: ghareebTheme(true, palette: ref.watch(paletteProvider)),
       themeAnimationDuration: Duration.zero,
       debugShowCheckedModeBanner: false,
       supportedLocales: AppLanguage.locales,

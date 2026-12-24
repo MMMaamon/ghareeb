@@ -2186,6 +2186,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             ),
             onTap: s.busy ? null : () => showReplaceCode(context, ref),
           ),
+        const _LookTile85(),
         const LanguageButton(),
         if (game == null) ...[
           OutlinedButton(
