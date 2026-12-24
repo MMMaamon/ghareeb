@@ -7,10 +7,14 @@ typedef _QuizPick75 = ({String id, int vote});
 
 String scenarioLink75(String id) {
   if (!placeRounds69.containsKey(id)) throw ArgumentError('scenario');
-  return '$_site75?scenario=$id';
+  // The short page shows the question in a chat, then opens the app.
+  return '${_site75}q/$id';
 }
 
 String? scenarioFocus75(Uri uri) {
+  if (uri.pathSegments case ['q', final id] when !uri.hasQuery) {
+    return placeRounds69.containsKey(id) ? id : null;
+  }
   final q = uri.queryParametersAll;
   if (uri.fragment.startsWith('guess=') ||
       q.containsKey('post') ||
@@ -59,10 +63,27 @@ List<({String id, int vote})>? challengeFocus75(Uri uri) {
       : null;
 }
 
+/// The number of an open group in a shared link, and nothing else with it.
+String? groupFocus87(Uri uri) {
+  final q = uri.queryParametersAll;
+  if (uri.fragment.startsWith('guess=') ||
+      ['scenario', 'post', 'person'].any(q.containsKey) ||
+      q['group']?.length != 1) {
+    return null;
+  }
+  final id = q['group']!.single;
+  return _uuid.hasMatch(id) ? id.toLowerCase() : null;
+}
+
 class _Pending75 {
   _Pending75(Uri uri)
     : scenario = scenarioFocus75(uri),
-      quiz = challengeFocus75(uri);
+      quiz = challengeFocus75(uri),
+      group = groupFocus87(uri);
+
+  /// Kept until the member has signed in or joined.
+  String? group;
+  bool get empty => scenario == null && quiz == null && group == null;
   String? scenario;
   List<_QuizPick75>? quiz;
 
@@ -80,7 +101,7 @@ class _Preview75 extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(_pending75);
     final seed = placeRounds69[pending.scenario];
-    if (seed == null && pending.quiz == null) return const SizedBox.shrink();
+    if (pending.empty) return const SizedBox.shrink();
     if (seed != null) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 18),
@@ -100,7 +121,9 @@ class _Preview75 extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              context.tr('تفتكر عارفني؟'),
+              pending.group != null
+                  ? context.tr('فيه مجموعة مستنياك')
+                  : context.tr('تفتكر عارفني؟'),
               style: TextStyle(
                 color: c.primary,
                 fontWeight: FontWeight.w800,
@@ -123,19 +146,25 @@ Future<void> _openInvite75(BuildContext context, WidgetRef ref) async {
   final scenario = pending.scenario;
   final quiz = pending.quiz;
   final choice = pending.choice;
+  final group = pending.group;
   final viewer = ref.read(liveProvider).me?.id;
   if (viewer == null ||
       !_readCommunity72(ref) ||
-      scenario == null && quiz == null ||
+      pending.empty ||
       !canOpenPage(context)) {
     return;
   }
   pending.scenario = null;
   pending.quiz = null;
   pending.choice = null;
+  pending.group = null;
   if (ref.read(_playground) == null) clearSharedRoute();
   if (scenario != null) {
     await _openPlace69(context, scenario: scenario, choice: choice);
+  } else if (group != null) {
+    if (ref.read(_playground) == null) {
+      await _followGroup87(context, ref, group);
+    }
   } else if (quiz != null) {
     await pushPage<void>(
       context,

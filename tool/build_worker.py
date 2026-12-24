@@ -5,7 +5,7 @@ from shutil import copytree
 
 def build_worker(source: Path, target: Path) -> None:
     chunks = []
-    for name in ['social', 'chat', 'auth', 'rounds72', 'ties72', 'extra72', 'safety72', 'simple81', 'owner83', 'hub72', 'events72', 'defense73', 'help75', 'reported84', 'launch75', 'push73', 'index']:
+    for name in ['social', 'chat', 'auth', 'rounds72', 'ties72', 'extra72', 'safety72', 'simple81', 'owner83', 'hub72', 'events72', 'tide86', 'ready86', 'character86', 'defense73', 'help75', 'reported84', 'groups87', 'launch75', 'push73', 'questions86', 'preview86', 'index']:
         code = (source / 'edge' / f'{name}.js').read_text(encoding='utf-8')
         if name in ('social','chat'):
             declaration = f'export async function {name}('

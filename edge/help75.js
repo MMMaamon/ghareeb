@@ -39,11 +39,8 @@ async function helpAPI75(env,me,input,now) {
       AND json_extract(data,'$.until')>? LIMIT 1`).bind(user,now).first();
     if(suspended)ghFail('gh_forbidden',403);
   }
-  // No moderator can inspect, reply to or resolve their own case. Blocking
-  // either party also bars the reviewer. All reads and decisions use this scope.
-  const access=queue ? `actor<>?1 AND (target IS NULL OR target<>?1) AND NOT EXISTS
-    (SELECT 1 FROM g47_blocks b WHERE (b.actor=?1 AND b.target IN (g72_items.actor,g72_items.target))
-      OR (b.target=?1 AND b.actor IN (g72_items.actor,g72_items.target)))` : 'actor=?1';
+  // All reads and decisions below use this one scope.
+  const access=queue?helpAccess84(launchOwner75(env)===user):'actor=?1';
   const part=input.part;
   if(part!==undefined&&(!queue||!['private','support'].includes(part)))ghFail('gh_invalid');
   const where="kind='support75' AND "+access+(part===undefined?'':part==='support'?" AND scope='support'":" AND scope<>'support'");
@@ -59,20 +56,36 @@ async function helpAPI75(env,me,input,now) {
   }
   const id=ghId(input.id);
   if(task==='read'){
-    const row=await db.prepare(`SELECT data,scope FROM g72_items WHERE ${where} AND id=?`).bind(user,id).first();
+    const row=await db.prepare(`SELECT data,scope,parent FROM g72_items WHERE ${where} AND id=?`).bind(user,id).first();
     if(!row)ghFail('gh_missing',404);
     const data=JSON.parse(row.data);
+    // The owner can go on from an open report to the whole conversation.
+    const whole=queue&&row.scope==='room'&&!data.closed&&launchOwner75(env)===user;
     return ghReply({ok:true,scope:row.scope,reason:data.reason,closed:!!data.closed,
       ...(data.note?{note:data.note}:{}),...(data.copy?{copy:data.copy}:{}),...(data.thread?{thread:data.thread}:{}),
-      ...(data.answer?{answer:data.answer}:{})});
+      ...(data.answer?{answer:data.answer}:{}),...(data.room?{room:data.room.name,what:data.what}:{}),
+      ...(whole?{whole:{room:data.room.id,...(data.what==='line'?{line:row.parent}:{})}}:{})});
   }
   if(task==='resolve'&&queue){
     const answer=ghText(input.answer,500);
-    const result=await db.prepare(`UPDATE g72_items SET updated_at=?2,
+    const hours=input.suspend;
+    if(hours!==undefined && !suspendHours86.includes(hours))ghFail('gh_invalid');
+    const row=await db.prepare(`SELECT actor,target,scope,parent,data FROM g72_items WHERE ${where} AND id=? AND json_extract(data,'$.closed')=0`).bind(user,id).first();
+    if(!row)ghFail('gh_missing',404);
+    const {remove}=input;
+    if(remove!==undefined&&(typeof remove!=='boolean'||row.scope!=='room'))ghFail('gh_invalid');
+    if(hours!==undefined){
+      if(row.scope==='support')ghFail('gh_invalid');
+      // Reviewers are the owner's to remove, never each other's to stop.
+      if(await reviewer83(env,row.target))ghFail('gh_forbidden',403);
+    }
+    const [done]=await db.batch([db.prepare(`UPDATE g72_items SET updated_at=?2,
       data=json_set(json_remove(data,'$.copy','$.thread'),'$.closed',1,'$.answer',?3,'$.reviewer',?1)
       WHERE ${where} AND id=?4 AND json_extract(data,'$.closed')=0 RETURNING id`)
-      .bind(user,now,answer,id).first();
-    if(!result)ghFail('gh_missing',404);
+      .bind(user,now,answer,id), ...(hours===undefined?[]:suspendCase86(db,user,id,hours,now)),
+      ...(row.scope==='room'?roomDecision87(db,row,remove===true):[])]);
+    if(!done.results.length)ghFail('gh_missing',404);
+    await reviewersPulse84(env,null,[row.actor,...(hours===undefined?[]:[row.target])]);
     return ghReply({ok:true});
   }
   if(task==='revoke'&&!queue){

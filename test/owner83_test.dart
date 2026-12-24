@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,7 +24,95 @@ class _Site {
   final writes = <Json>[], staff = <Json>[], log = <Json>[];
   final bool owner, busy;
   Json? notice;
-  bool paused = false;
+  bool paused = false, groupStopped = false;
+
+  /// Everything said in the one open group, oldest first.
+  late final talk = [
+    for (var i = 0; i < 95; i++)
+      {
+        'id': 'line-$i',
+        'actor': _member,
+        'body': 'سطر رقم $i من الكلام',
+        'at': DateTime.utc(2026, 4, 8, 16, i).toIso8601String(),
+        if (i == 30) ...{'hidden': true, 'reported': true},
+      },
+  ];
+  final asked = <Json>[];
+
+  int _time(Json line) =>
+      DateTime.parse(line['at'] as String).millisecondsSinceEpoch;
+
+  Json help(Json q) => q['task'] == 'read'
+      ? {
+          'ok': true,
+          'scope': 'room',
+          'reason': 'abuse',
+          'closed': false,
+          'what': 'line',
+          'room': 'كتاب أو فيلم',
+          'whole': {'room': 'group-1', 'line': 'line-30'},
+          'thread': [
+            {
+              'who': 'reported',
+              'at': '2026-04-08T16:30:00Z',
+              'text': 'سطر رقم 30 من الكلام',
+              'hit': true,
+            },
+          ],
+        }
+      : {
+          'ok': true,
+          'items': [
+            if (busy)
+              {
+                'id': 'ticket-1',
+                'scope': 'room',
+                'reason': 'abuse',
+                'closed': false,
+                'at': '2026-04-08T16:40:00Z',
+              },
+          ],
+        };
+
+  Json watch(Json q) {
+    asked.add(q);
+    expect(q['viewer'], world.viewer);
+    if (q['op'] == 'remove') {
+      expect(q['watch'], isTrue);
+      talk.removeWhere((l) => l['id'] == q['id']);
+      return {'ok': true};
+    }
+    expect(q['op'], 'watch');
+    final spot = talk.indexWhere((l) => l['id'] == q['line']);
+    var from = math.max(0, talk.length - 40), to = talk.length;
+    if (q['before'] case final int time) {
+      to = talk.indexWhere((l) => _time(l) >= time);
+      from = math.max(0, to - 40);
+    } else if (q['after'] case final int time) {
+      from = talk.indexWhere((l) => _time(l) > time);
+      to = math.min(talk.length, from + 40);
+    } else if (spot >= 0) {
+      from = math.max(0, spot - 19);
+      to = math.min(talk.length, spot + 21);
+    }
+    return {
+      'ok': true,
+      'total': talk.length,
+      'lines': talk.sublist(from, to),
+      'faces': [
+        {
+          'id': _member,
+          'avatar': 2,
+          'name': 'ورق 100200',
+          'created_at': '2026-03-01T07:00:00Z',
+        },
+      ],
+      if (q['after'] == null) 'before': from > 0 ? _time(talk[from]) : null,
+      if (q['before'] == null)
+        'after': to < talk.length ? _time(talk[to - 1]) : null,
+    };
+  }
+
   int hold = 3;
 
   String get now => DateTime.now().toUtc().toIso8601String();
@@ -95,16 +184,33 @@ class _Site {
         'notice': ?notice,
       },
       'staff': staff,
+      'groups': {
+        'count': busy ? 1 : 0,
+        'items': [
+          if (busy)
+            {
+              'id': 'group-1',
+              'name': 'كتاب أو فيلم',
+              'people': 12,
+              'lines': 40,
+              if (groupStopped) 'stopped': true,
+            },
+        ],
+      },
       'start': {'posts': busy ? 9 : 1, 'members': busy ? 39 : 0},
       'log': log.reversed.toList(),
     };
   }
 
   Future<http.Response> handle(http.Request request) async {
+    if (request.url.path == '/api/groups') {
+      final q = jsonDecode(utf8.decode(request.bodyBytes)) as Json;
+      return http.Response.bytes(utf8.encode(jsonEncode(watch(q))), 200);
+    }
     if (request.method == 'POST') {
       final data = jsonDecode(utf8.decode(request.bodyBytes)) as Json;
       if (data['choice'] != 'owner83') {
-        return http.Response('{"ok":true,"items":[]}', 200);
+        return http.Response.bytes(utf8.encode(jsonEncode(help(data))), 200);
       }
       expect(data['viewer'], world.viewer);
       expect(data['offset'], DateTime.now().timeZoneOffset.inMinutes);
@@ -140,6 +246,9 @@ class _Site {
             'what': notice == null ? 'noticeOff' : 'noticeOn',
             'at': now,
           });
+        case 'group':
+          expect(data['group'], 'group-1');
+          groupStopped = data['stopped'] as bool;
         case 'pause':
           paused = data['enabled'] as bool;
         case 'hold':
@@ -362,6 +471,108 @@ void main() {
     await _confirm(t, 'تأكيد');
     expect(site.writes.last['enabled'], false);
     expect(key('owner83-staff-$_member'), findsNothing);
+    await _finish(t);
+  });
+
+  testWidgets('An open group is stopped and brought back', (t) async {
+    final site = _Site(busy: true);
+    await _start(t, site, const Size(390, 844));
+    await _panel(t);
+    await _tap(t, 'owner83-people');
+    await t.dragUntilVisible(find.text('وقّفها'), _page, const Offset(0, -140));
+    await t.pumpAndSettle();
+    expect(find.text('أعضاء 12 · رسايل 40'), findsOneWidget);
+    await t.tap(find.text('وقّفها'));
+    await t.pumpAndSettle();
+    expect(site.groupStopped, isTrue);
+    expect(find.text('متوقفة'), findsOneWidget);
+    await t.tap(find.text('رجّعها'));
+    await t.pumpAndSettle();
+    expect(site.groupStopped, isFalse);
+    await _finish(t);
+  });
+
+  for (final (size, text) in const [
+    (Size(320, 640), 2.0),
+    (Size(390, 844), 1.0),
+    (Size(1280, 860), 1.0),
+  ]) {
+    testWidgets('The owner reads a whole group at ${size.width} and ${text}x', (
+      t,
+    ) async {
+      final site = _Site(busy: true);
+      await _start(t, site, size, text: text);
+      if (size.width > 1000) {
+        await t.tap(key('rail-owner83'));
+        await t.pumpAndSettle();
+      } else {
+        await _panel(t);
+      }
+      await t.ensureVisible(key('owner83-people'));
+      await _tap(t, 'owner83-people');
+      await t.dragUntilVisible(
+        key('panel87-group-1'),
+        _page,
+        const Offset(0, -140),
+      );
+      await t.pumpAndSettle();
+      await t.tap(key('panel87-group-1'));
+      await t.pumpAndSettle();
+      expect(key('watch87'), findsOneWidget);
+      // It opens on the latest words and has nowhere to write.
+      expect(key('watch87-line-94').hitTestable(), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      while (key('watch87-older').evaluate().isNotEmpty) {
+        await t.ensureVisible(key('watch87-older'));
+        await t.pumpAndSettle();
+        await t.tap(key('watch87-older'));
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+      }
+      for (var i = 0; i < 95; i++) {
+        expect(key('watch87-line-$i'), findsOneWidget, reason: '$i');
+      }
+      expect(site.asked.map((q) => q['op']).toSet(), {'watch'});
+      await _finish(t);
+    });
+  }
+
+  testWidgets('A report opens the whole talk around the reported words', (
+    t,
+  ) async {
+    final site = _Site(busy: true);
+    await _start(t, site, const Size(390, 844));
+    await _panel(t);
+    await _tap(t, 'owner83-review');
+    await t.tap(find.text('بلاغات الرسايل والمجموعات'));
+    await t.pumpAndSettle();
+    await t.tap(key('help75-item-ticket-1'));
+    await t.pumpAndSettle();
+    await t.ensureVisible(key('help87-whole'));
+    await t.pumpAndSettle();
+    await t.tap(key('help87-whole'));
+    await t.pumpAndSettle();
+    expect(site.asked.single['line'], 'line-30');
+    expect(key('watch87-line-30').hitTestable(), findsOneWidget);
+    expect(find.text('الرسالة المُبلّغ عنها'), findsOneWidget);
+    expect(find.text('مخفية لحد القرار'), findsOneWidget);
+    // Newer words join below without moving what is being read.
+    await t.ensureVisible(key('watch87-newer'));
+    await t.pumpAndSettle();
+    final spot = t.getTopLeft(key('watch87-line-50'));
+    await t.tap(key('watch87-newer'));
+    await t.pumpAndSettle();
+    expect(key('watch87-line-90'), findsOneWidget);
+    expect((t.getTopLeft(key('watch87-line-50')) - spot).distance, lessThan(2));
+    // Removing asks first.
+    await t.ensureVisible(key('watch87-remove-line-30'));
+    await t.pumpAndSettle();
+    await t.tap(key('watch87-remove-line-30'));
+    await t.pumpAndSettle();
+    expect(site.talk, hasLength(95));
+    await _confirm(t, 'حذف');
+    expect(site.talk, hasLength(94));
+    expect(key('watch87-line-30'), findsNothing);
     await _finish(t);
   });
 

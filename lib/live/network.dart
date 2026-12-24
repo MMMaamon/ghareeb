@@ -1,10 +1,12 @@
 import 'dart:ui' as ui75 show ImageByteFormat;
+import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:qr/qr.dart' as qr75;
 import 'image75_stub.dart' if (dart.library.js_interop) 'image75_web.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart' show kReleaseMode, mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -47,6 +49,7 @@ import '../identity/expression.dart';
 import '../identity/character_line.dart';
 import '../identity/character_scene.dart';
 import '../identity/display_alias.dart';
+import '../identity/look.dart';
 import '../identity/welcome.dart' show WelcomeFrame;
 import '../impact/impact.dart';
 import '../l10n/app_localizations.dart';
@@ -70,6 +73,8 @@ import 'nav_stub.dart' if (dart.library.js_interop) 'nav_web.dart';
 
 import 'vault_stub.dart' if (dart.library.js_interop) 'vault_web.dart';
 import 'send_stub.dart' if (dart.library.js_interop) 'send_web.dart';
+import 'file_stub.dart' if (dart.library.js_interop) 'file_web.dart';
+import 'version86.dart';
 import 'site_mode.dart';
 
 part 'translated_text.dart';
@@ -179,6 +184,11 @@ part 'thread.dart';
 part 'composer.dart';
 part 'chat.dart';
 part 'care_offer.dart';
+part 'design86.dart';
+part 'ready86.dart';
+part 'groups87.dart';
+part 'room87.dart';
+part 'watch87.dart';
 
 class LiveNetwork extends ConsumerStatefulWidget {
   const LiveNetwork({super.key});
@@ -262,7 +272,9 @@ class _WelcomeNetworkState extends ConsumerState<_WelcomeNetwork> {
   Widget build(BuildContext context) {
     final s = ref.watch(liveProvider);
     final c = Theme.of(context).colorScheme;
-    final signed = s.signedIn;
+    // The form already asked. Do not flash the older page in between.
+    final joining = ref.read(liveProvider.notifier)._joining;
+    final signed = s.signedIn && !joining;
     final primary = TextStyle(
       fontSize: 16,
       height: 1.6,
@@ -397,7 +409,7 @@ class _WelcomeNetworkState extends ConsumerState<_WelcomeNetwork> {
               onPressed: () => ref.read(liveProvider.notifier).refresh(),
               child: Text(context.tr('إعادة المحاولة')),
             ),
-          ] else if (!s.loaded)
+          ] else if (!s.loaded || joining)
             const Center(
               child: Padding(
                 padding: EdgeInsets.all(12),

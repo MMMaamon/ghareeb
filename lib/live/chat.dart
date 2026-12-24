@@ -94,7 +94,10 @@ abstract class _DirectState<W extends ConsumerStatefulWidget>
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     inBackground = lifecycle != null && lifecycle != AppLifecycleState.resumed;
     WidgetsBinding.instance.addObserver(this);
-    _timer = Timer.periodic(Duration(seconds: peer == null ? 12 : 5), (_) {
+    // The live stream reports new messages. Ask often only without it.
+    _timer = Timer.periodic(Duration(seconds: peer == null ? 12 : 5), (timer) {
+      final live = ref.read(liveProvider.notifier)._pulse.live;
+      if (live && timer.tick % 6 != 0) return;
       if (!loading && !writing && current) unawaited(load(page: before));
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -272,7 +275,16 @@ class _LiveInboxState extends _DirectState<_LiveInbox> {
                         ),
                       ],
                     ),
-                    if (_readCommunity72(ref))
+                    if (_groupsOn87(ref))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 14, top: 4),
+                        child: _GroupsDoor87(
+                          back: () async {
+                            if (current) await load();
+                          },
+                        ),
+                      )
+                    else if (_readCommunity72(ref))
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12, top: 4),
                         child: FilledButton.tonalIcon(

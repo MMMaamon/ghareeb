@@ -20,6 +20,7 @@ class _AccountClient extends http.BaseClient {
           '/api/direct',
           '/api/events',
           '/api/push',
+          '/api/groups',
           '/api/account',
         }.contains(request.url.path);
     if (!allowed) throw const CommunityError('gh_forbidden');
@@ -76,6 +77,8 @@ Future<void> _shareResource(
         context,
         kind == 'person'
             ? context.tr('اتنسخ رابط شخصيتك.')
+            : kind == 'group'
+            ? context.tr('اتنسخ لينك المجموعة. ابعته للي تحب يدخلها.')
             : context.tr('اتنسخ رابط المشاركة.'),
       );
     }

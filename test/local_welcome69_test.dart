@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghareeb/data/repository.dart';
 import 'package:ghareeb/identity/avatar.dart';
+import 'package:ghareeb/identity/look.dart';
 import 'package:ghareeb/live/network.dart';
 import 'package:ghareeb/local/world.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -89,7 +90,7 @@ void main() {
       final original = LiveState.fromJson(world.snapshot()).me!;
       void change(String member, Object? index) =>
           world.mutate({'op': 'avatar69', 'viewer': member, 'avatar': index});
-      for (final value in [-1, 8, '1', null, 1.2]) {
+      for (final value in [-1, Look.count, '1', null, 1.2]) {
         expect(() => change(viewer, value), throwsA(isA<CommunityError>()));
       }
       expect(() => change(other, 3), throwsA(isA<CommunityError>()));

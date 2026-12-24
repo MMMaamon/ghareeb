@@ -29,14 +29,14 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
   final _repeatFocus = FocusNode();
   final _codeFocus = FocusNode();
   // Someone following a friend's question is most likely new here.
-  late _LoginMode _mode =
-      ref.read(_pending75).scenario == null && ref.read(_pending75).quiz == null
+  late _LoginMode _mode = ref.read(_pending75).empty
       ? _LoginMode.login
       : _LoginMode.register;
   bool get _register => _mode == _LoginMode.register;
   bool get _recover => _mode == _LoginMode.recover;
   bool get _newPassword => _mode != _LoginMode.login;
   bool _showInvite75 = false;
+  bool _adult = false;
   bool _keep = false;
   bool _stay = false;
   bool _sending = false;
@@ -44,6 +44,16 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
   bool _showRepeat = false;
   bool _showCode = false;
   String? _issue;
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(_playground) != null) return;
+    if (inviteCode86(ref.read(liveLocationProvider)) case final code?) {
+      _invite75.text = code;
+      _mode = _LoginMode.register;
+    }
+  }
 
   @override
   void dispose() {
@@ -109,8 +119,14 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
       _invalid('length', _passwordFocus);
       return;
     }
-    if (_newPassword && _repeat.text != password) {
+    // A new member can look at what they typed. Replacing a lost password
+    // also closes other sessions, so that one is still typed twice.
+    if (_recover && _repeat.text != password) {
       _invalid('repeat', _repeatFocus);
+      return;
+    }
+    if (_register && !_adult) {
+      setState(() => _issue = 'adult');
       return;
     }
     FocusScope.of(context).unfocus();
@@ -138,6 +154,7 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
           keepLegacy: _keep,
           invite75: _register ? _invite75.text.trim() : '',
           stay: _stay,
+          joinAs: _register ? math.Random().nextInt(Look.figures) : null,
         );
       }
       if (!mounted) return;
@@ -167,7 +184,7 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
   }
 
   String? _message() => switch (_issue) {
-    null || 'name' || 'length' || 'repeat' || 'code' => null,
+    null || 'name' || 'length' || 'repeat' || 'code' || 'adult' => null,
     'gh_taken' when _register => context.tr(
       'اسم الدخول ده مستخدم. اختار اسم تاني.',
     ),
@@ -381,8 +398,10 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
           ],
           _secretField(busy),
           if (_newPassword) ...[
-            const SizedBox(height: 14),
-            _secretField(busy, repeat: true),
+            if (_recover) ...[
+              const SizedBox(height: 14),
+              _secretField(busy, repeat: true),
+            ],
             const SizedBox(height: 10),
             Text(
               _recover
@@ -395,6 +414,29 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
               style: secondary,
             ),
           ],
+          if (_register)
+            CheckboxListTile(
+              key: const ValueKey('live-adult'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: _adult,
+              isError: _issue == 'adult',
+              onChanged: busy
+                  ? null
+                  : (on) => setState(() {
+                      _adult = on == true;
+                      if (_adult && _issue == 'adult') _issue = null;
+                    }),
+              title: Text(
+                context.tr('عمري ١٨ سنة أو أكتر، وهحافظ على خصوصية الناس.'),
+              ),
+              subtitle: _issue == 'adult'
+                  ? Text(
+                      context.tr('غريب للبالغين بس. علّم هنا عشان تكمّل.'),
+                      style: TextStyle(color: colors.error),
+                    )
+                  : null,
+            ),
           if (!_recover && ref.watch(_playground) == null)
             CheckboxListTile(
               key: const ValueKey('live-stay'),

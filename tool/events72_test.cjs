@@ -25,7 +25,8 @@ async function observe(t,client) {
   const expect = (...kinds) => {
     // Compare entire frames. No public member ids, event subjects, device
     // information, credentials or fragments of private messages can ride along.
-    assert.deepEqual(frames.splice(0),kinds.map(k=>'data: '+k+'\n\n'));
+    // A keepalive comment carries nothing and follows its own pace.
+    assert.deepEqual(frames.splice(0).filter(frame=>frame!==': keepalive\n\n'),kinds.map(k=>'data: '+k+'\n\n'));
   };
   await flush();
   expect('ready');
@@ -34,7 +35,7 @@ async function observe(t,client) {
 
 function clock(t) {
   t.mock.timers.enable({apis:['setTimeout']});
-  return async()=>{ t.mock.timers.tick(1000); await flush(); };
+  return async()=>{ t.mock.timers.tick(2000); await flush(); };
 }
 
 test('Events require a same-origin session for that viewer and end on revocation', async t=>{

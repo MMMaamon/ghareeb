@@ -192,7 +192,7 @@ Future<_Api> _launch(
       for (final asset in manifest.listAssets().where(
         (x) =>
             x.startsWith('branding/characters/') ||
-            (x.startsWith('branding/') && x.endsWith('.jpg')),
+            (x.startsWith('branding/') && RegExp(r'\.(jpg|webp)$').hasMatch(x)),
       )) {
         if (!context.mounted) return;
         await precacheImage(AssetImage(asset), context);
@@ -295,7 +295,7 @@ void main() {
     expect(key('register75-code'), findsNothing);
     await t.enterText(key('live-username'), 'invite_only');
     await t.enterText(key('live-password'), 'ordinaryStrongTest');
-    await t.enterText(key('live-repeat'), 'ordinaryStrongTest');
+    await _press(t, 'live-adult');
     await _press(t, 'live-register');
     expect(api.auth, isFalse);
     expect(key('register75-code'), findsOneWidget);
@@ -324,10 +324,13 @@ void main() {
       await _press(t, 'live-toggle-register');
       await type('username', 'unavailable');
       await type('password', 'ordinaryStrongTest');
-      await type('repeat', 'mistypedpassword');
+      // One password with a way to look at it, and the age on the same page.
+      expect(key('live-repeat'), findsNothing);
       await _press(t, 'live-register');
       expect(api.writes, 1);
-      await type('repeat', 'ordinaryStrongTest');
+      expect(find.textContaining('غريب للبالغين بس'), findsOneWidget);
+      await _press(t, 'live-adult');
+      expect(find.textContaining('غريب للبالغين بس'), findsNothing);
       await _press(t, 'live-register');
       expect(key('live-login-error'), findsOneWidget);
       await type('username', 'نور ٤٣');
@@ -338,9 +341,9 @@ void main() {
       await _press(t, 'live-reveal-code');
       await _press(t, 'live-code-saved');
       await _press(t, 'live-code-done');
-      expect(key('live-join'), findsOneWidget);
-      await _press(t, 'live-adult');
-      await _press(t, 'live-join');
+      // Nothing else to fill in: the member lands on the home page.
+      expect(key('live-join'), findsNothing);
+      expect(api.chosen, inInclusiveRange(0, 7));
       await _press(t, 'live-tab-4');
       await _press(t, 'live-logout');
       expect(key('live-signin'), findsOneWidget);

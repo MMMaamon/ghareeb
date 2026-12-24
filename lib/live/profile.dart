@@ -1190,7 +1190,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
             children: [
               Row(
                 children: [
-                  if (revealed)
+                  if (revealed || self)
                     PersonaAvatar(index: member.avatar, size: 60)
                   else
                     const SizedBox(
@@ -1270,8 +1270,17 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                 runSpacing: 6,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
+                  if (self && _community72(ref))
+                    FilledButton.icon(
+                      key: const ValueKey('live-profile-design'),
+                      onPressed: () {
+                        if (active && self) _openDesign86(context);
+                      },
+                      icon: const Icon(Icons.brush_outlined, size: 19),
+                      label: Text(context.tr('صمّم شخصيتك')),
+                    ),
                   if (self)
-                    FilledButton(
+                    FilledButton.tonal(
                       key: const ValueKey('live-profile-invite'),
                       onPressed: () {
                         if (active && self) _shareMember(context, person);

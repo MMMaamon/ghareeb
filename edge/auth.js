@@ -56,10 +56,11 @@ async function gaClose(db,id,verifier) {
     const check=await db.prepare(`SELECT
       EXISTS(SELECT 1 FROM g47_entries WHERE author_id=?)
       OR EXISTS(SELECT 1 FROM g47_reports WHERE actor=?)
+      OR EXISTS(SELECT 1 FROM g87_lines WHERE author=?)
       OR EXISTS(SELECT 1 FROM g47_direct_reports WHERE actor=?)
       OR EXISTS(SELECT 1 FROM g47_direct d WHERE (sender=? OR recipient=?) AND
         (body IS NOT NULL OR EXISTS (SELECT 1 FROM g47_direct_reports r WHERE r.message=d.id)))
-      AS busy`).bind(m,m,m,m,m).first();
+      AS busy`).bind(m,m,m,m,m,m).first();
     if(check?.busy)ghFail('gh_not_empty',409);
     if(typeof erase72==='function'){
       const evidence=await db.prepare("SELECT 1 FROM g72_items WHERE (kind='safetyCase' OR (kind='roundFlag' AND json_extract(data,'$.reason')<>'hide')) AND (actor=? OR target=?)").bind(m,m).first();
@@ -70,7 +71,7 @@ async function gaClose(db,id,verifier) {
         VALUES('account-guard',CASE WHEN EXISTS(SELECT 1 FROM g48_accounts
           WHERE id=? AND verifier=?) THEN 1 ELSE NULL END)
         ON CONFLICT(id) DO UPDATE SET version=excluded.version`).bind(id,verifier),
-        ...await erase72(db,me));
+        ...await erase72(db,me), ...roomErase87(db,m));
     }
     ops.push(
       remove('DELETE FROM g47_direct WHERE (sender=? OR recipient=?) AND body IS NULL',m,m),
@@ -205,6 +206,7 @@ async function gaExit75(request,env,row,data) {
       ON CONFLICT(id) DO UPDATE SET version=excluded.version`,row.id,row.verifier,m,fingerprint,Date.now()),
     ...eraseBallots81(db,m),
     ...c.statements(),
+    ...roomErase87(db,m),
     sql(`INSERT INTO g47_members(id,account_key,avatar,tag,created_at)
       SELECT ?,?,0,MIN(0,COALESCE(MIN(tag),0))-1,0 FROM g47_members`,ref,ref),
     sql('DELETE FROM g47_blocks WHERE actor=? OR target=?',m,m),
@@ -236,7 +238,7 @@ async function gaExit75(request,env,row,data) {
       SELECT 'reports75/'||(created_at/86400000)||'/'||scope||'/'||
         json_extract(data,'$.reason')||'/'||CASE WHEN actor=? THEN 'sent' ELSE 'received' END,
         COUNT(*) FROM g72_items WHERE kind='support75' AND (actor=? OR target=?)
-        AND scope IN ('direct','group','support')
+        AND scope IN ('direct','group','support','room')
         AND json_extract(data,'$.reason') IN ('technical','idea','privacy','minor','abuse','spam')
       GROUP BY 1 ON CONFLICT(id) DO UPDATE SET version=version+excluded.version`,m,m,m),
     sql(`UPDATE g72_items SET data=json_remove(data,'$.reviewer')
@@ -283,14 +285,19 @@ async function gaAccount(request,env) {
   if(!/^[a-z0-9_\u0621-\u063a\u0641-\u064a\u0660-\u0669\u06f0-\u06f9]{4,24}$/.test(name)) ghFail('gh_invalid');
   const secret=await gaSecret(env);
   const ip=request.headers.get('CF-Connecting-IP');
-  if(ip) await gaThrottle(db,secret,recovering?'recovery-network':'network',ip,600000,recovering?30:80,now);
+  // One mobile address can stand for thousands of people. This limit only
+  // stops floods. Guessing one person's password is limited further down.
+  if(ip) await gaThrottle(db,secret,recovering?'recovery-network':'network',ip,600000,recovering?60:400,now);
   const login=await gaKey(secret,'login/v1',name);
   if (recovering) return gaRecover(db,secret,login,data,now,ip);
   if (!gaCredential(data.password)) ghFail('gh_invalid');
   if(data.op==='register') {
-    if(ip) await gaThrottle(db,secret,'create',ip,3600000,10,now);
+    // Friends invited together often share a network. The invitation already
+    // limits how many can join, so only strangers count against the address.
+    const invited=typeof invited86==='function' && await invited86(env,secret,data.invite75,now);
+    if(ip) await gaThrottle(db,secret,invited?'create-invited':'create',ip,3600000,invited?200:20,now);
     const vault=await gaVault(secret,login,data.vault,data.password);
-    if(typeof enroll73==='function')await enroll73(db,secret,request,name,now);
+    if(!invited && typeof enroll73==='function')await enroll73(db,secret,request,name,now);
     let id;
     if(data.keepLegacy===true) {
       const legacy=await gaLegacy(request,db);
@@ -350,6 +357,11 @@ async function gaAccount(request,env) {
   return ghReply({ok:true});
 }
 async function ghApi(request,env,path,execution) {
+  if(typeof watched86!=='function')return routeApi86(request,env,path,execution);
+  return watched86(env,execution,path.split('/').pop()+' '+request.method,
+    scope=>routeApi86(request,scope,path,execution));
+}
+async function routeApi86(request,env,path,execution) {
   try {
     ghOrigin(request);
     if(path==='/api/account') return await gaAccount(request,env);
@@ -357,6 +369,7 @@ async function ghApi(request,env,path,execution) {
       GHAREEB_PEPPER:env.GHAREEB_PEPPER, GHAREEB_WEBPUSH:env.GHAREEB_WEBPUSH,execution };
     if(path==='/api/push' && typeof pushAPI73==='function')return await pushAPI73(request,scope);
     if(path==='/api/events'&&typeof events72==='function')return await events72(request,scope);
+    if(path==='/api/groups')return await groups87(request,scope);
     if(!scope.accountKey && path==='/api/community' && request.method==='GET'){
       const previous=await gaLegacy(request,env.DB);
       if(previous)return ghReply({signedIn:false, previousName:ghAliases[previous.avatar]+' '+previous.tag});

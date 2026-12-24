@@ -36,6 +36,7 @@ class _OwnerPanel83 extends ConsumerStatefulWidget {
 class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
   _OwnerTab83 tab = _OwnerTab83.overview;
   final notice = TextEditingController(), link = TextEditingController();
+  final _healthCard = GlobalKey();
   Json? data;
   bool busy = false;
   String? error;
@@ -269,6 +270,14 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
     );
   }
 
+  Future<void> copyNow() async {
+    final done = await showPageDialog<bool>(
+      context: context,
+      builder: (_) => _Backup86(widget.owner),
+    );
+    if (done == true && mounted) await run('view');
+  }
+
   // Overview
 
   List<Widget> overview(Json view, bool wide, bool enabled) {
@@ -310,6 +319,8 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
         ),
         child: _Figures83(figures),
       ),
+      if (view['health'] case final Json health)
+        _Health86(health, key: _healthCard, backup: enabled ? copyNow : null),
       if (spoken)
         _Card83(
           title: context.tr('مشاركات وردود كل يوم'),
@@ -361,6 +372,36 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
           0,
           () => open(_OwnerTab83.settings),
         ),
+      if (view['health'] case final Json health) ...[
+        if ((health['faults'] as Json)['today'] != 0)
+          (
+            'faults',
+            context.tr('الموقع فيه أعطال'),
+            context.tr('التفاصيل في «حالة الموقع».'),
+            (health['faults'] as Json)['today'] as int,
+            () {
+              final card = _healthCard.currentContext;
+              if (card == null) return;
+              Scrollable.ensureVisible(
+                card,
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 260),
+              );
+            },
+          ),
+        // Before anybody has joined there is little to lose.
+        if (((view['figures'] as Json)['totals'] as Json)['members'] as int >
+                1 &&
+            _copyDue86(health))
+          (
+            'copy',
+            context.tr('نزّل نسخة احتياطية'),
+            context.tr('عدّى أكتر من أسبوع على آخر نسخة عندك.'),
+            0,
+            () => unawaited(copyNow()),
+          ),
+      ],
       if (a['reports'] != 0)
         (
           'reports',
@@ -457,10 +498,6 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
     final start = view['start'] as Json;
     final posts = start['posts'] as int, members = start['members'] as int;
     final staff = (view['staff'] as List).length;
-    final today = dailyRound75(
-      DateTime.now(),
-      arabic: displayMessages.code == 'ar',
-    );
     final items = [
       (
         'write',
@@ -474,7 +511,7 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
         context.tr('ادعي أول 5 أشخاص تعرفهم'),
         members,
         5,
-        () => _send82(context, today),
+        () => open(_OwnerTab83.people),
       ),
       (
         'staff',
@@ -617,7 +654,7 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
             inbox(
               'private',
               Icons.forum_outlined,
-              context.tr('بلاغات الرسايل الخاصة'),
+              context.tr('بلاغات الرسايل والمجموعات'),
               context.tr('مفيش بلاغات مفتوحة'),
             ),
             const Divider(height: 1),
@@ -733,6 +770,30 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
           ],
         ),
       ),
+      if (view['suspended'] case final List<dynamic> rows when rows.isNotEmpty)
+        _SuspendedList86(
+          rows.cast<Json>(),
+          enabled ? (row) => run('lift', {'id': row['id']}) : null,
+        ),
+      if (view['groups'] case final Json groups
+          when (groups['count'] as int) > 0)
+        _GroupPanel87(
+          groups,
+          read: (row) async {
+            await _openWatch87(
+              context,
+              row['id'] as String,
+              row['name'] as String,
+            );
+            if (mounted) await run('view');
+          },
+          change: enabled
+              ? (row) => run('group', {
+                  'group': row['id'],
+                  'stopped': row['stopped'] != true,
+                })
+              : null,
+        ),
       _Launch75(widget.owner, retention: retention),
       Text(
         context.tr('الإجمالي: أعضاء {0}، مواقف {1}، ردود {2}', [
@@ -915,6 +976,10 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
     'keep' => context.tr('تثبيت القرار'),
     'close' => context.tr('إغلاق البلاغ'),
     'pause' => context.tr('إخفاء وإيقاف مؤقت'),
+    'suspend' => context.tr('إيقاف حساب بعد بلاغ'),
+    'groupStop' => context.tr('إيقاف مجموعة'),
+    'groupOpen' => context.tr('رجوع مجموعة'),
+    'lift' => context.tr('رجوع حساب موقوف'),
     _ => context.tr('إخفاء للجميع'),
   };
 
@@ -1137,7 +1202,7 @@ class _Card83 extends StatelessWidget {
                     ),
                   ),
                 ),
-                ?trailing,
+                if (trailing case final extra?) extra,
               ],
             ),
             const SizedBox(height: 10),

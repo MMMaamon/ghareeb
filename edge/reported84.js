@@ -6,10 +6,13 @@
 // instead of trusting pasted text. The key is used once and never stored. The
 // words are removed when the case is closed or the reporter takes them back.
 const threadMax84 = 21;
-const openHelp84 = `kind='support75' AND json_extract(data,'$.closed')=0 AND actor<>?1
-  AND (target IS NULL OR target<>?1) AND NOT EXISTS (SELECT 1 FROM g47_blocks b
+const blockedHelp84 = `NOT EXISTS (SELECT 1 FROM g47_blocks b
     WHERE (b.actor=?1 AND b.target IN (g72_items.actor,g72_items.target))
       OR (b.target=?1 AND b.actor IN (g72_items.actor,g72_items.target)))`;
+// Which requests a reviewer may read and answer. Never one of their own. A
+// block with either side also bars an appointed reviewer, and never the site
+// [owner]: blocking them must not be a way to keep a report from being read.
+const helpAccess84 = owner => `actor<>?1 AND (target IS NULL OR target<>?1)${owner ? '' : ' AND ' + blockedHelp84}`;
 
 const hexBytes84 = value => Uint8Array.from(value.match(/../g), v => parseInt(v, 16));
 
@@ -100,21 +103,21 @@ async function thread84(rows, keys, user, target, message) {
 }
 
 /** Open private reports and requests this reviewer may decide. */
-async function helpWaiting84(db, me) {
+async function helpWaiting84(db, me, owner) {
   return db.prepare(`SELECT COUNT(CASE WHEN scope='support' THEN 1 END) AS support,
       MIN(CASE WHEN scope='support' THEN created_at END) AS supportSince,
       COUNT(CASE WHEN scope<>'support' THEN 1 END) AS private,
       MIN(CASE WHEN scope<>'support' THEN created_at END) AS privateSince
-    FROM g72_items WHERE ${openHelp84}`).bind(me).first();
+    FROM g72_items WHERE kind='support75' AND json_extract(data,'$.closed')=0 AND ${helpAccess84(owner)}`).bind(me).first();
 }
 
 /** Marks the reviewers' pages without naming the case. */
-async function reviewersPulse84(env, user) {
+async function reviewersPulse84(env, user, others = []) {
   const admins = (env.GHAREEB_ADMIN_MEMBER_ID || '').split(',').map(s => s.trim()).filter(Boolean);
   if (!admins.length) return;
   const { results } = await env.DB.prepare(`SELECT id FROM g72_items WHERE kind='staff83'
     AND json_extract(data,'$.by')=?`).bind(admins[0]).all();
-  const reviewers = new Set([...admins, ...results.map(r => r.id)]);
+  const reviewers = new Set([...admins, ...results.map(r => r.id), ...others]);
   reviewers.delete(user);
   await socialPulse72(env.DB, reviewers, false);
 }

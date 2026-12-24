@@ -194,17 +194,11 @@ void main() {
 
         await t.enterText(key('live-username'), 'first_friend');
         await t.enterText(key('live-password'), 'ordinaryStrongTest');
-        await t.enterText(key('live-repeat'), 'ordinaryStrongTest');
+        await _tap(t, 'live-adult');
         await _tap(t, 'live-register');
         await _tap(t, 'live-reveal-code');
         await _tap(t, 'live-code-saved');
         await _tap(t, 'live-code-done');
-        expect(
-          find.textContaining('اختيارك «${round.choices[2]}» مستنيك'),
-          findsOneWidget,
-        );
-        await _tap(t, 'live-adult');
-        await _tap(t, 'live-join');
 
         // The same question opens with the choice marked, not submitted.
         expect(key('place69'), findsOneWidget);
@@ -259,10 +253,10 @@ void main() {
   testWidgets('Empty places name a next step and hide empty tools', (t) async {
     final api = _Server();
     await _launch(t, api);
-    for (final tab in ['live-following', 'feed-waiting69']) {
-      await _tap(t, tab);
-      expect(key('invite82'), findsOneWidget, reason: tab);
-    }
+    // A newcomer has one feed. Tabs arrive with the first follow or post.
+    expect(key('live-following'), findsNothing);
+    expect(key('live-feed-options'), findsNothing);
+    expect(key('invite82'), findsOneWidget);
     await _tap(t, 'nav-discover67');
     expect(key('discover67-reason-all'), findsNothing);
     expect(key('discover67-waiting'), findsNothing);
@@ -283,5 +277,32 @@ void main() {
     await _launch(t, _Server(posts: 6), size: const Size(390, 6000));
     expect(key('invite82'), findsNothing);
     await _finish(t);
+  });
+
+  testWidgets('An invitation link fills its own code in', (t) async {
+    await _launch(
+      t,
+      _Server(signed: false),
+      link: '/?invite=abcdef0123456789abcdef01',
+    );
+    final code = key('register75-code');
+    if (code.evaluate().isEmpty) {
+      await t.scrollUntilVisible(
+        code,
+        160,
+        scrollable: find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            )
+            .last,
+      );
+    }
+    expect(
+      t.widget<TextField>(code).controller!.text,
+      'abcdef0123456789abcdef01',
+    );
+    await t.pumpWidget(const SizedBox.shrink());
+    await t.pump();
+    expect(t.takeException(), isNull);
   });
 }

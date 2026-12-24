@@ -97,6 +97,8 @@ void main() {
       expect(scenarioFocus75(Uri.parse(scenarioLink75('work'))), 'work');
       for (final link in [
         '/?scenario=custom',
+        '/q/custom',
+        '/q/work?post=me',
         '/?scenario=work&scenario=trust',
         '/?scenario=work&person=p',
         '/?post=me&scenario=friend',

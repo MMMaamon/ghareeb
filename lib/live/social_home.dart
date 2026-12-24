@@ -800,7 +800,12 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
     final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (home) ...[
+        // A newcomer has a single feed to read. Tabs arrive with the first
+        // follow or post.
+        if (home &&
+            !(beforeFirst &&
+                s.following.isEmpty &&
+                !b.entries.values.any((e) => e.authorId == me.id))) ...[
           _FeedTabs69(
             active: missed
                 ? _FeedMode.following
@@ -812,6 +817,8 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
           ),
           SizedBox(height: showStories ? 6 : 4),
         ],
+        if (home && enhanced && s.safety67['paused'] == true)
+          const _PausedLine86(),
         if (home && enhanced && s.site83.isNotEmpty) _SiteNotice83(s.site83),
         if (!bookmarks &&
             !advice &&
@@ -835,7 +842,8 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             ),
             const SizedBox(height: 8),
           ],
-          if (showStories && (!cold || s.picks.isNotEmpty)) ...[
+          // An empty strip only asks for something else to understand.
+          if (showStories && _anyStories86(s)) ...[
             _StoryStrip(state: s, hidden: hidden),
             const SizedBox(height: 7),
           ],
@@ -2115,6 +2123,19 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
               onTap: () => _openOwner83(context),
             ),
           ListTile(
+            key: const ValueKey('account-design86'),
+            leading: const Icon(Icons.brush_outlined),
+            title: Text(context.tr('صمّم شخصيتك')),
+            onTap: () => _openDesign86(context),
+          ),
+          if (!_anyStories86(s))
+            ListTile(
+              key: const ValueKey('account-daily86'),
+              leading: const Icon(Icons.schedule_rounded),
+              title: Text(context.tr('حكاية النهارده')),
+              onTap: () => _openDay86(context, me.id),
+            ),
+          ListTile(
             key: const ValueKey('account-saved81'),
             leading: const Icon(Icons.bookmark_outline_rounded),
             title: Text(context.tr('المحفوظات')),
@@ -2131,9 +2152,12 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
           ),
           ListTile(
             key: const ValueKey('account-groups67'),
-            leading: const Icon(Icons.forum_outlined),
-            title: Text(context.tr('مجموعاتي')),
-            onTap: () => _openTies67(context, rooms: true),
+            leading: Badge(
+              isLabelVisible: _groupNews87(s) > 0,
+              child: const Icon(Icons.forum_outlined),
+            ),
+            title: Text(context.tr('المجموعات')),
+            onTap: () => _openGroups87(context),
           ),
           ListTile(
             key: const ValueKey('account-safety67'),
@@ -2143,7 +2167,9 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
               child: const Icon(Icons.shield_outlined),
             ),
             title: Text(context.tr('مركز الأمان')),
-            subtitle: _held81(s.safety67)
+            subtitle: s.safety67['paused'] == true
+                ? Text(context.tr('حسابك متوقف مؤقتًا'))
+                : _held81(s.safety67)
                 ? Text(context.tr('قرار على مشاركتك'))
                 : null,
             onTap: () => _openSafety67(context),
@@ -2186,6 +2212,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             ),
             onTap: s.busy ? null : () => showReplaceCode(context, ref),
           ),
+        if (game == null) const _Mine86(),
         const _LookTile85(),
         const LanguageButton(),
         if (game == null) ...[

@@ -47,6 +47,8 @@ class LiveState {
     this.place69 = const {},
     this.post69 = const {},
     this.site83 = const {},
+    this.look86 = const {},
+    this.rooms87 = const {},
     this.seenAt,
   });
   final String? previousName;
@@ -59,7 +61,10 @@ class LiveState {
   final Map<String, Json> watch71;
   final List<Json> activity;
   final List<Json> opinionInvites;
-  final Json ties67, safety67, daily67, place69, post69, site83;
+  final Json ties67, safety67, daily67, place69, post69, site83, look86;
+
+  /// What waits in open groups. It travels beside the feed and never moves it.
+  final Json rooms87;
   final List<StoryPick> picks;
   final Set<String> pickSources;
   final DateTime? seenAt;
@@ -116,6 +121,8 @@ class LiveState {
       place69: places,
       post69: data['post69'] as Json? ?? const {},
       site83: data['site83'] as Json? ?? const {},
+      look86: data['look86'] as Json? ?? const {},
+      rooms87: data['rooms'] as Json? ?? const {},
       board: board,
       picks: List.unmodifiable(
         (data['picks'] as List? ?? [])
@@ -156,35 +163,38 @@ class LiveState {
       seenAt: DateTime.tryParse(data['seenAt'] as String? ?? ''),
     );
   }
-  LiveState status({bool busy = false, String? error}) => LiveState(
-    previousName: previousName,
-    recoveryCode: recoveryCode,
-    loaded: loaded,
-    signedIn: signedIn,
-    extended72: extended72,
-    board: board,
-    picks: picks,
-    pickSources: pickSources,
-    following: following,
-    saved: saved,
-    later: later,
-    watched: watched,
-    watch71: watch71,
-    hasUnreadDirect: hasUnreadDirect,
-    mutual: mutual,
-    activity: activity,
-    opinionInvites: opinionInvites,
-    ties67: ties67,
-    safety67: safety67,
-    daily67: daily67,
-    place69: place69,
-    post69: post69,
-    site83: site83,
-    seenAt: seenAt,
-    busy: busy,
-    offline: error != null,
-    error: error,
-  );
+  LiveState status({bool busy = false, String? error, Json? rooms}) =>
+      LiveState(
+        previousName: previousName,
+        recoveryCode: recoveryCode,
+        loaded: loaded,
+        signedIn: signedIn,
+        extended72: extended72,
+        board: board,
+        picks: picks,
+        pickSources: pickSources,
+        following: following,
+        saved: saved,
+        later: later,
+        watched: watched,
+        watch71: watch71,
+        hasUnreadDirect: hasUnreadDirect,
+        mutual: mutual,
+        activity: activity,
+        opinionInvites: opinionInvites,
+        ties67: ties67,
+        safety67: safety67,
+        daily67: daily67,
+        place69: place69,
+        post69: post69,
+        site83: site83,
+        look86: look86,
+        rooms87: rooms ?? rooms87,
+        seenAt: seenAt,
+        busy: busy,
+        offline: error != null,
+        error: error,
+      );
 }
 
 final liveProvider = NotifierProvider<LiveController, LiveState>(
@@ -202,6 +212,17 @@ class LiveController extends Notifier<LiveState> {
   final _visit74 = _ForegroundVisit74();
   bool _visible = true;
   int _request = 0;
+
+  /// The drawing to start with, once the new member has kept their code.
+  int? _joinAs;
+  bool _joining = false;
+
+  String? get _signedMember86 =>
+      ref.mounted && ref.read(_playground) == null ? state.me?.id : null;
+
+  /// What the server last sent, in its own words. While it still holds, the
+  /// server answers with one short line instead of the whole community.
+  String? _tide;
   final _uri = Uri.base.resolve('/api/community');
   Map<String, String> _focus = const {};
   Map<String, String> get focus => _focus;
@@ -235,6 +256,7 @@ class LiveController extends Notifier<LiveState> {
     final client = ref.read(liveHttpProvider);
     _pulse.stop(signOut: true);
     _visit74.reset();
+    _tide = null;
     _keys = keys;
     final game = ref.read(_playground);
     if (game != null && game.client == client) game.unlocked = keys;
@@ -266,6 +288,7 @@ class LiveController extends Notifier<LiveState> {
     String invite75 = '',
     String? recoveryCode,
     bool stay = false,
+    int? joinAs,
   }) async {
     if (state.busy ||
         state.signedIn ||
@@ -351,6 +374,7 @@ class LiveController extends Notifier<LiveState> {
         if (!ref.mounted) return;
       }
       if (register) {
+        _joinAs = joinAs;
         state = LiveState(
           loaded: true,
           signedIn: true,
@@ -369,8 +393,23 @@ class LiveController extends Notifier<LiveState> {
 
   Future<void> confirmRecovery() async {
     if (state.recoveryCode == null) return;
+    final avatar = _joinAs;
+    _joinAs = null;
+    _joining = avatar != null;
     state = const LiveState();
     await refresh();
+    if (!ref.mounted || avatar == null) return;
+    try {
+      // An account that kept its earlier persona already belongs to someone.
+      if (state.signedIn && state.me == null && !state.busy) {
+        await send('join', {'avatar': avatar, 'adult': true});
+      }
+    } catch (_) {
+      /* The page for choosing a drawing asks again. */
+    }
+    if (!ref.mounted) return;
+    _joining = false;
+    if (state.me == null) state = state.status();
   }
 
   Future<String> rotateCode(String username, String password) async {
@@ -436,6 +475,7 @@ class LiveController extends Notifier<LiveState> {
       if (_keys == null && readTabSession() != null) setTabSession(null);
     }
     _focus = liveFocus(ref.read(liveLocationProvider));
+    if (game == null) _watchFaults86(this);
     scheduleMicrotask(() => refresh());
     return const LiveState();
   }
@@ -445,7 +485,7 @@ class LiveController extends Notifier<LiveState> {
     _visible = visible;
     _timer?.cancel();
     if (!visible && !_pulse.alerts.value) _pulse.stop();
-    if (visible) unawaited(refresh());
+    if (visible) unawaited(_look());
   }
 
   void _schedule() {
@@ -465,7 +505,17 @@ class LiveController extends Notifier<LiveState> {
     } else {
       _pulse.stop();
     }
-    _timer = Timer(Duration(seconds: state.offline ? 24 : 12), refresh);
+    // A working live stream reports changes itself. The timer is the fallback.
+    _timer = Timer(
+      Duration(
+        seconds: state.offline
+            ? 24
+            : _pulse.live
+            ? 30
+            : 12,
+      ),
+      _look,
+    );
   }
 
   Future<Json> _requestJson([Json? payload, bool auth = false]) async {
@@ -478,7 +528,10 @@ class LiveController extends Notifier<LiveState> {
         await (payload == null
                 ? client.get(
                     query.isEmpty ? _uri : _uri.replace(queryParameters: query),
-                    headers: {'Accept': 'application/json'},
+                    headers: {
+                      'Accept': 'application/json',
+                      if (_tide case final tide?) 'X-Ghareeb-Tide': tide,
+                    },
                   )
                 : client.post(
                     auth ? _uri.resolve('/api/account') : _uri,
@@ -497,13 +550,62 @@ class LiveController extends Notifier<LiveState> {
     return data;
   }
 
-  Future<void> refresh() async {
+  /// One request about open groups. They have their own address, so nothing
+  /// said in a group ever makes this page read the whole community.
+  Future<Json> groups(Json fields) async {
+    final viewer = state.me?.id;
+    if (viewer == null || ref.read(_playground) != null) {
+      throw const CommunityError('gh_session');
+    }
+    final result = await ref
+        .read(liveHttpProvider)
+        .post(
+          _uri.resolve('/api/groups'),
+          headers: {'Content-Type': 'application/json', 'X-Ghareeb': '1'},
+          body: utf8.encode(jsonEncode({...fields, 'viewer': viewer})),
+        )
+        .timeout(const Duration(seconds: 14));
+    final data = jsonDecode(utf8.decode(result.bodyBytes)) as Json;
+    if (result.statusCode != 200 || data['ok'] != true) {
+      throw CommunityError(data['error'] as String? ?? 'gh_network');
+    }
+    if (!ref.mounted || state.me?.id != viewer) {
+      throw const CommunityError('gh_session');
+    }
+    return data;
+  }
+
+  /// Brings one persona into view, as a link to it does.
+  Future<void> meet(String member) async {
+    _focus = {'person': member};
+    await refresh();
+  }
+
+  /// Always reads the community again: after saving, and when a person asks.
+  Future<void> refresh() {
+    _tide = null;
+    return _look();
+  }
+
+  /// Reads the community only if something changed since the last reading.
+  Future<void> _look() async {
     if (!ref.mounted || state.busy || state.recoveryCode != null) return;
     final rev = ++_request;
     try {
       final data = await _requestJson();
       if (!ref.mounted || rev != _request) return;
+      if (data['same'] == true) {
+        final rooms = data['rooms'] as Json? ?? const {};
+        if (state.offline ||
+            state.error != null ||
+            !mapEquals(rooms, state.rooms87)) {
+          state = state.status(rooms: rooms);
+        }
+        _visit74.observe(this, state);
+        return;
+      }
       if (data['signedIn'] != true) _session(null);
+      _tide = data['tide'] as String?;
       final next = LiveState.fromJson(data);
       _pulse.received(state, next);
       state = next;
@@ -517,6 +619,7 @@ class LiveController extends Notifier<LiveState> {
         _session(null);
         state = const LiveState(loaded: true);
       } else if (code == 'gh_suspended' || code == 'gh_forbidden') {
+        _tide = null;
         state = LiveState(loaded: true, offline: true, error: code);
       } else {
         state = state.status(error: code);
@@ -590,8 +693,13 @@ String _liveError(String? code) => switch (code) {
   ),
   'gh_paused' => tr('النشر والتواصل متوقّفين مؤقتًا. راجع مركز الأمان.'),
   'gh_closed' => tr('النشر العام متوقف مؤقتًا من إدارة غريب. كلامك لسه مكانه.'),
+  'gh_look' => tr('شكلك اتغيّر من قريب. هيرجع يتغيّر بعد ما الأسبوع يخلص.'),
   'gh_slow' => tr('استنّى شوية قبل ما تبعت تاني.'),
   'gh_limit' => tr('وصلت لحدّ المشاركة مؤقتًا. جرّب بعد شوية.'),
+  'gh_room_out' => tr('اللي بيديروا المجموعة دي قفلوا دخولك ليها.'),
+  'gh_room_full' => tr('المجموعة كملت. جرّب مجموعة تانية.'),
+  'gh_room_limit' => tr('تقدر تدير ٣ مجموعات وتدخل لحد ٣٠. سيب واحدة الأول.'),
+  'gh_room_stopped' => tr('المجموعة دي متوقفة من إدارة غريب.'),
   _ => errorText(CommunityError(code ?? 'gh_network')),
 };
 

@@ -37,12 +37,14 @@ class CharacterLine extends StatelessWidget {
   Widget build(BuildContext context) {
     assert(examples.length == neutralAliases.length);
     final c = Theme.of(context).colorScheme;
-    final line = context.tr(examples[index]);
+    final line = context.tr(examples[index % examples.length]);
     final label = context.tr('جملة من غريب');
     final small =
         MediaQuery.sizeOf(context).width < 360 ||
         MediaQuery.textScalerOf(context).scale(15) > 18;
-    final alias = showAlias ? context.tr(neutralAliases[index]) : null;
+    final alias = showAlias
+        ? context.tr(neutralAliases[index % neutralAliases.length])
+        : null;
     final motion = !MediaQuery.disableAnimationsOf(context);
     return Semantics(
       key: const ValueKey('character-sample'),

@@ -17,18 +17,26 @@ VoidCallback _watchPulse72(WidgetRef ref, VoidCallback onChange) {
 class _Pulse72 {
   final direct = ValueNotifier(0);
   final alerts = ValueNotifier(false);
+
+  /// Moves when the open group does.
+  final room = ValueNotifier(0);
+  String? _room, _token;
   String? _owner;
   Timer? _retry, _merge;
   _AccountClient? _stream;
   bool _disposed = false;
   int _failures = 0;
+
+  /// The stream answered and has not failed since.
+  bool live = false;
   void stop({bool signOut = false}) {
     _retry?.cancel();
     _retry = null;
     _merge?.cancel();
     _stream?.close();
     _stream = null;
-    _owner = null;
+    _owner = _token = null;
+    live = false;
     if (signOut && !_disposed) alerts.value = false;
   }
 
@@ -36,7 +44,23 @@ class _Pulse72 {
     _disposed = true;
     stop();
     direct.dispose();
+    room.dispose();
     alerts.dispose();
+  }
+
+  /// Listens to one group while its page is open. The stream is opened again
+  /// with its number, and the server checks the membership on every look.
+  void follow(LiveController controller, String? id) {
+    if (_disposed || _room == id) return;
+    _room = id;
+    final owner = _owner, token = _token;
+    if (owner == null || token == null) return;
+    _retry?.cancel();
+    _retry = null;
+    final old = _stream;
+    _stream = null;
+    old?.close();
+    unawaited(_open(controller, owner, token));
   }
 
   void sync(LiveController controller, String owner, String token) {
@@ -45,6 +69,7 @@ class _Pulse72 {
     }
     stop(signOut: _owner != null && _owner != owner);
     _owner = owner;
+    _token = token;
     unawaited(_open(controller, owner, token));
   }
 
@@ -61,7 +86,7 @@ class _Pulse72 {
       if (chat) direct.value++;
       if (_merge?.isActive ?? false) return;
       _merge = Timer(const Duration(milliseconds: 100), () {
-        if (!_disposed && _owner == owner) unawaited(controller.refresh());
+        if (!_disposed && _owner == owner) unawaited(controller._look());
       });
     }
 
@@ -71,11 +96,12 @@ class _Pulse72 {
         ..headers.addAll({
           'Accept': 'text/event-stream',
           'X-Ghareeb-Viewer': owner,
+          if (_room case final id?) 'X-Ghareeb-Room': id,
         });
       final res = await client.send(req).timeout(const Duration(seconds: 12));
       if (!valid()) return;
       if (res.statusCode == 401 || res.statusCode == 403) {
-        unawaited(controller.refresh());
+        unawaited(controller._look());
         return;
       }
       if (res.statusCode != 200 ||
@@ -91,15 +117,18 @@ class _Pulse72 {
               .timeout(const Duration(seconds: 16))) {
         if (!valid()) return;
         if (line == 'data: revoked') {
-          unawaited(controller.refresh());
+          unawaited(controller._look());
           return;
         }
         if (line == 'data: ready') {
           _failures = 0;
-          started = true;
+          started = live = true;
           update(true);
+          if (_room != null) room.value++;
         } else if (line == 'data: feed' || line == 'data: direct') {
           update(line == 'data: direct');
+        } else if (line == 'data: room') {
+          room.value++;
         }
       }
     } catch (_) {
@@ -108,7 +137,10 @@ class _Pulse72 {
       client.close();
       if (valid()) {
         _stream = null;
-        if (!started) _failures = math.min(5, _failures + 1);
+        if (!started) {
+          _failures = math.min(5, _failures + 1);
+          live = false;
+        }
         _retry = Timer(
           Duration(milliseconds: started ? 500 : 700 * (1 << _failures)),
           () {

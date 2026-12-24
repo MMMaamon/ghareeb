@@ -275,7 +275,7 @@ async function tiesView72(c) {
   const avatars = new Map(c.rows.filter(r => r.kind === 'dailyAvatar').map(r => [r.actor, r.data.avatar]));
   function decorate(profile) {
     const avatar = avatars.get(profile.id);
-    if (Number.isInteger(avatar) && avatar >= 0 && avatar < ghAliases.length) {
+    if (isLook86(avatar)) {
       profile.alias_avatar ??= profile.avatar;
       profile.avatar = avatar;
     }
@@ -337,14 +337,14 @@ async function tiesView72(c) {
   notes.sort((a, b) => b.start - a.start);
   feed.ties67 = {peers, rooms, pending};
   feed.daily67 = {notes, muted: [...muted], topics};
+  const look = ownLook86(c);
+  if (look) feed.look86 = look;
 }
 
 function dailyAction72(c, input) {
   const me = c.me;
   if (input.op === 'avatar69') {
-    if (!Number.isInteger(input.avatar) || input.avatar < 0 ||
-        input.avatar >= ghAliases.length) ghFail('gh_invalid');
-    c.save({kind: 'dailyAvatar', id: me, actor: me, data: {avatar: input.avatar}});
+    saveLook86(c, input.avatar);
     return;
   }
   if (input.task === 'post' || input.task === 'delete') {
