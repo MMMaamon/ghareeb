@@ -68,11 +68,21 @@ async function helpAPI75(env,me,input,now) {
   }
   if(task==='resolve'&&queue){
     const answer=ghText(input.answer,500);
-    const result=await db.prepare(`UPDATE g72_items SET updated_at=?2,
+    const hours=input.suspend;
+    if(hours!==undefined && !suspendHours86.includes(hours))ghFail('gh_invalid');
+    const row=await db.prepare(`SELECT actor,target,scope FROM g72_items WHERE ${where} AND id=?`).bind(user,id).first();
+    if(!row)ghFail('gh_missing',404);
+    if(hours!==undefined){
+      if(row.scope==='support')ghFail('gh_invalid');
+      // Reviewers are the owner's to remove, never each other's to stop.
+      if(await reviewer83(env,row.target))ghFail('gh_forbidden',403);
+    }
+    const [done]=await db.batch([db.prepare(`UPDATE g72_items SET updated_at=?2,
       data=json_set(json_remove(data,'$.copy','$.thread'),'$.closed',1,'$.answer',?3,'$.reviewer',?1)
       WHERE ${where} AND id=?4 AND json_extract(data,'$.closed')=0 RETURNING id`)
-      .bind(user,now,answer,id).first();
-    if(!result)ghFail('gh_missing',404);
+      .bind(user,now,answer,id), ...(hours===undefined?[]:suspendCase86(db,user,id,hours,now))]);
+    if(!done.results.length)ghFail('gh_missing',404);
+    await reviewersPulse84(env,null,[row.actor,...(hours===undefined?[]:[row.target])]);
     return ghReply({ok:true});
   }
   if(task==='revoke'&&!queue){

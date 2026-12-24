@@ -94,7 +94,10 @@ abstract class _DirectState<W extends ConsumerStatefulWidget>
     final lifecycle = WidgetsBinding.instance.lifecycleState;
     inBackground = lifecycle != null && lifecycle != AppLifecycleState.resumed;
     WidgetsBinding.instance.addObserver(this);
-    _timer = Timer.periodic(Duration(seconds: peer == null ? 12 : 5), (_) {
+    // The live stream reports new messages. Ask often only without it.
+    _timer = Timer.periodic(Duration(seconds: peer == null ? 12 : 5), (timer) {
+      final live = ref.read(liveProvider.notifier)._pulse.live;
+      if (live && timer.tick % 6 != 0) return;
       if (!loading && !writing && current) unawaited(load(page: before));
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {

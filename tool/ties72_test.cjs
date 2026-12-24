@@ -135,7 +135,7 @@ test('daily notes expire, mute and topics stay private, avatar changes retain th
   const { member, db } = await fixture(t);
   const a = await member('daily_one', 3), b = await member('daily_two', 1);
   const original = (await a.board()).me;
-  await a.submit({ op: 'avatar69', avatar: 8 }, 400);
+  await a.submit({ op: 'avatar69', avatar: 8 * 13 * 6 * 8 }, 400);
   await a.submit({ op: 'avatar69', avatar: 2 });
   const note = { body: 'اتعلمت أسمع من غير ما أقاطع' };
   await daily(a, 'post', { body: 'كلمني على @foo' }, 400);

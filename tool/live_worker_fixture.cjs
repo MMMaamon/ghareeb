@@ -22,7 +22,7 @@ let workerModule;
 function loadWorker() {
   const code = process.env.GH_WORKER_FILE
     ? readFileSync(process.env.GH_WORKER_FILE, 'utf8')
-    : ['social.js', 'chat.js', 'auth.js', 'rounds72.js', 'ties72.js', 'extra72.js', 'safety72.js', 'simple81.js', 'owner83.js', 'hub72.js', 'events72.js', 'defense73.js', 'help75.js', 'reported84.js', 'launch75.js', 'push73.js', 'index.js'].map(name =>
+    : ['social.js', 'chat.js', 'auth.js', 'rounds72.js', 'ties72.js', 'extra72.js', 'safety72.js', 'simple81.js', 'owner83.js', 'hub72.js', 'events72.js', 'tide86.js', 'ready86.js', 'character86.js', 'defense73.js', 'help75.js', 'reported84.js', 'launch75.js', 'push73.js', 'index.js'].map(name =>
         readFileSync(join(__dirname, '..', 'edge', name), 'utf8')
           .replace(/^export (?=async function (?:social|chat)\()/gm, '')
       ).join('\n');
@@ -169,6 +169,13 @@ async function fixture(t) {
       },
       get code() { return recoveryCode; },
       board, submit, direct, read,
+      // For the owner's backup alone, whose rows keep their sealed columns.
+      async raw(payload, status = 200) {
+        const response = await request('/api/community', { method: 'POST', body: JSON.stringify({ viewer: id, ...payload }),
+          headers: { origin, 'Content-Type': 'application/json', 'X-Ghareeb': '1', 'X-Ghareeb-Session': session } });
+        assert.equal(response.status, status);
+        return response.json();
+      },
       async sealGroup(room, message) {
         const { body, id: line, reply } = message;
         assert.ok(room.members.includes(id) && !room.invited);

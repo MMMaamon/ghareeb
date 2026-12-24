@@ -269,6 +269,9 @@ async function mutateOnce72(env,me,input,now,repeated) {
   if(op==='safety67' && input.choice==='launch75')return launchAPI75(env,me,input,now);
   if(op==='safety67' && input.choice==='owner83')return ownerAPI83(env,me,input,now);
   if(op==='safety67' && input.choice==='help75')return helpAPI75(env,me,input,now);
+  if(op==='safety67' && input.choice==='backup86')return backup86(env,me,input,now);
+  if(op==='safety67' && input.choice==='mine86')return mine86(env,me,now);
+  if(op==='safety67' && input.choice==='fault86')return clientFault86(env,me,input,now);
   if(op==='safety67' && input.choice==='visit'){
     await acknowledgeVisit74(env,user,input,now);
     return ghReply({ok:true});
@@ -386,6 +389,7 @@ async function mutateOnce72(env,me,input,now,repeated) {
       (op==='safety67' && input.choice==='inspect')){
     c.notify.clear();c.notify.add(user);
   }
+  if(broadcast&&published&&input.parent)for(const id of await concerned86(db,published))c.notify.add(id);
   await socialPulse72(db,c.notify,broadcast);
   if(typeof pushSocial73==='function')await pushSocial73(env,c,input,published);
   const care=typeof defenseFields73==='function'&&defenseFields73(input).some(ghNeedsCare);

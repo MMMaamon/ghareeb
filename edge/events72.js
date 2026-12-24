@@ -1,13 +1,11 @@
 // Authenticated invalidations only. The client always fetches a fresh,
 // access-controlled projection. No messages, member ids or tokens in frames.
 async function socialPulse72(db,notify,broadcast) {
-  if(broadcast) {
-    await db.prepare("INSERT INTO g72_versions(id,version) VALUES('public',1) ON CONFLICT(id) DO UPDATE SET version=version+1").run();
-  }else{
-    await db.prepare(`INSERT INTO g72_signals(member,social)
-      SELECT id,? FROM g47_members WHERE id IN (SELECT value FROM json_each(?))
-      ON CONFLICT(member) DO UPDATE SET social=excluded.social`).bind(crypto.randomUUID(),JSON.stringify([...notify])).run();
-  }
+  const steps=[db.prepare(`INSERT INTO g72_signals(member,social)
+    SELECT id,? FROM g47_members WHERE id IN (SELECT value FROM json_each(?))
+    ON CONFLICT(member) DO UPDATE SET social=excluded.social`).bind(crypto.randomUUID(),JSON.stringify([...notify]))];
+  if(broadcast)steps.push(db.prepare("INSERT INTO g72_versions(id,version) VALUES('public',1) ON CONFLICT(id) DO UPDATE SET version=version+1"));
+  await db.batch(steps);
 }
 async function directPulse72(db,actor,p) {
   const ids=new Set([actor]);
@@ -25,6 +23,8 @@ async function directPulse72(db,actor,p) {
     SELECT id,? FROM g47_members WHERE id IN (SELECT value FROM json_each(?))
     ON CONFLICT(member) DO UPDATE SET direct=excluded.direct`).bind(crypto.randomUUID(),JSON.stringify([...ids])).run();
 }
+// Every open tab repeats this small query, so its pace is a standing cost.
+const pulseEvery86=2000, pulseTicks86=14;
 async function events72(request,env) {
   ghRead(request);
   if(!env.accountKey)ghFail('gh_login',401);
@@ -52,12 +52,12 @@ async function events72(request,env) {
           if(next.v!==last.v||next.social!==last.social)send('feed');
           if(next.direct!==last.direct)send('direct');
           last=next;
-          if(++ticks>=24){out.close();return;}
-          if(ticks%8===0)out.enqueue(encoder.encode(': keepalive\n\n'));
-          timer=setTimeout(tick,1000);
+          if(++ticks>=pulseTicks86){out.close();return;}
+          if(ticks%4===0)out.enqueue(encoder.encode(': keepalive\n\n'));
+          timer=setTimeout(tick,pulseEvery86);
         }catch(_){if(!closed)out.close();}
       }
-      timer=setTimeout(tick,1000);
+      timer=setTimeout(tick,pulseEvery86);
     },cancel(){closed=true;clearTimeout(timer);}
   });
   return new Response(stream,{headers:{'Content-Type':'text/event-stream; charset=utf-8','Cache-Control':'no-store, no-transform','X-Content-Type-Options':'nosniff','X-Accel-Buffering':'no'}});

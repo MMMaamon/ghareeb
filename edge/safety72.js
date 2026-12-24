@@ -330,7 +330,7 @@ async function reviewMetrics73(c,items) {
     for (const action of row.data.history) {
       const {choice,at}=action;
       if (choice==='appeal') continue;
-      audit.push({choice,at,...(choice==='pause'?{hours:action.hours || 24}:{})});
+      audit.push({choice,at,...(['pause','suspend'].includes(choice)?{hours:action.hours || 24}:{})});
     }
   }
   stats.paused=paused.size;
@@ -452,6 +452,7 @@ async function safetyView72(c) {
       view.cases.push({...row,mine:!!item.reportedByMe});
     }
   }
+  if(typeof ownSuspension86==='function')view.cases.unshift(...ownSuspension86(c));
   if (view.admin) {
     const {list,summary}=await reviewPage73(c,items);
     view.review73={...summary,stats:await reviewMetrics73(c,items)};

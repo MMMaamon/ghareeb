@@ -150,16 +150,19 @@ async function ownerView83(env, me, now, input) {
   if (![7, 30].includes(days) || !Number.isSafeInteger(offset) || Math.abs(offset) > 840) ghFail('gh_invalid');
   const c = await context72(env, me, now);
   const db = env.DB, site = site83(c.rows, c.me);
+  wearLooks86(c);
   const items = await safetyReports72(c);
   const flagged = new Set(items.filter(r => ['referred', 'held', 'appealed'].includes(r.phase)).map(r => r.key));
-  const [figures, waiting, help, launch, own] = await Promise.all([
+  const [figures, waiting, help, launch, own, health] = await Promise.all([
     figures83(db, now, days, offset), waiting83(c, flagged),
     helpWaiting84(db, c.me),
     db.prepare(`SELECT EXISTS(SELECT 1 FROM g72_items WHERE kind='gate75' AND actor=?1) AS gated,
-      (SELECT COUNT(*) FROM g72_items WHERE kind='invite75' AND actor=?1 AND updated_at>?2) AS available`)
+      (SELECT COALESCE(SUM(COALESCE(json_extract(data,'$.left'),1)),0) FROM g72_items
+        WHERE kind='invite75' AND actor=?1 AND updated_at>?2) AS available`)
       .bind(c.me, now).first(),
     db.prepare(`SELECT COUNT(*) AS n FROM g47_entries e WHERE author_id=? AND parent_id IS NULL AND ${seen83('e')}`)
       .bind(c.me).first(),
+    health86(db, now),
   ]);
   const stats = await reviewMetrics73(c, items);
   const mine = items.filter(item => safetyQueue72(c, item));
@@ -174,6 +177,7 @@ async function ownerView83(env, me, now, input) {
     site: { gated: !!launch.gated, codes: launch.available, paused: site.paused === true, hold: site.hold ?? holdReports81,
       ...(site.notice?.until > now ? { notice: { text: site.notice.text, at: site.notice.at, until: ghDate(site.notice.until) } } : {}) },
     staff: staff.map(r => ({ ...c.members.get(r.actor), since: ghDate(r.created_at) })),
+    health, suspended: suspended86(c),
     start: { posts: own.n, members: figures.totals.members - 1 },
     log: ownerLog83(c, site) });
 }
@@ -228,10 +232,16 @@ async function ownerAPI83(env, me, input, now) {
       entry = { what: input.enabled ? 'staffOn' : 'staffOff', name: c.members.get(member)?.name ?? null };
       c.notify.add(member);
       everyone = false;
+    } else if (action === 'lift') {
+      // The case keeps its own history, so the log needs no second line.
+      lift86(c, input.id);
+      everyone = false;
     } else ghFail('gh_invalid');
     if (same) return ownerView83(env, me, now, { days: input.days83, offset: input.offset });
-    site.log = [{ ...entry, at: now }, ...(site.log || [])].slice(0, logMax83);
-    c.save({ kind: 'site83', id: 'site', actor: c.me, data: site });
+    if (entry) {
+      site.log = [{ ...entry, at: now }, ...(site.log || [])].slice(0, logMax83);
+      c.save({ kind: 'site83', id: 'site', actor: c.me, data: site });
+    }
     try { await c.commit(); }
     catch (error) {
       if (!(error instanceof GhRequestError) || error.message !== 'gh_busy' || attempt >= 5) throw error;

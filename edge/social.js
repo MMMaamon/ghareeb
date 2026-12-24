@@ -41,7 +41,10 @@ function ghFailure(error) {
   if (error instanceof GhRequestError) {
     return ghReply({ error: error.message }, error.status);
   }
-  return ghReply({ error: 'gh_store' }, 503);
+  const response = ghReply({ error: 'gh_store' }, 503);
+  // Kept beside the reply for the owner's fault list. The member never sees it.
+  response.fault86 = error;
+  return response;
 }
 
 function ghOrigin(request) {
@@ -1113,7 +1116,13 @@ export async function social(request, env) {
         return ghReply({ signedIn: false });
       }
       const me = await ghActor(request, env);
-      if(typeof context72==='function')return ghReply(me?await feed72(env,me,new URL(request.url).searchParams):{signedIn:true,me:null,extended72:true});
+      if(typeof context72==='function'){
+        if(!me)return ghReply({signedIn:true,me:null,extended72:true});
+        // Taken before the read, so a write that lands in between is seen next.
+        const {same,tide}=await readTide86(request,env,me,Date.now());
+        if(same)return ghReply({signedIn:true,same:true});
+        return ghReply({...await feed72(env,me,new URL(request.url).searchParams),tide});
+      }
       return ghReply(me ? await ghSnapshot(db, me, new URL(request.url).searchParams) : { signedIn: true, me: null });
     }
     const input = await ghPayload(request,typeof context72==='function'&&!!env.accountKey);

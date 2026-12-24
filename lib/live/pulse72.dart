@@ -22,6 +22,9 @@ class _Pulse72 {
   _AccountClient? _stream;
   bool _disposed = false;
   int _failures = 0;
+
+  /// The stream answered and has not failed since.
+  bool live = false;
   void stop({bool signOut = false}) {
     _retry?.cancel();
     _retry = null;
@@ -29,6 +32,7 @@ class _Pulse72 {
     _stream?.close();
     _stream = null;
     _owner = null;
+    live = false;
     if (signOut && !_disposed) alerts.value = false;
   }
 
@@ -61,7 +65,7 @@ class _Pulse72 {
       if (chat) direct.value++;
       if (_merge?.isActive ?? false) return;
       _merge = Timer(const Duration(milliseconds: 100), () {
-        if (!_disposed && _owner == owner) unawaited(controller.refresh());
+        if (!_disposed && _owner == owner) unawaited(controller._look());
       });
     }
 
@@ -75,7 +79,7 @@ class _Pulse72 {
       final res = await client.send(req).timeout(const Duration(seconds: 12));
       if (!valid()) return;
       if (res.statusCode == 401 || res.statusCode == 403) {
-        unawaited(controller.refresh());
+        unawaited(controller._look());
         return;
       }
       if (res.statusCode != 200 ||
@@ -91,12 +95,12 @@ class _Pulse72 {
               .timeout(const Duration(seconds: 16))) {
         if (!valid()) return;
         if (line == 'data: revoked') {
-          unawaited(controller.refresh());
+          unawaited(controller._look());
           return;
         }
         if (line == 'data: ready') {
           _failures = 0;
-          started = true;
+          started = live = true;
           update(true);
         } else if (line == 'data: feed' || line == 'data: direct') {
           update(line == 'data: direct');
@@ -108,7 +112,10 @@ class _Pulse72 {
       client.close();
       if (valid()) {
         _stream = null;
-        if (!started) _failures = math.min(5, _failures + 1);
+        if (!started) {
+          _failures = math.min(5, _failures + 1);
+          live = false;
+        }
         _retry = Timer(
           Duration(milliseconds: started ? 500 : 700 * (1 << _failures)),
           () {

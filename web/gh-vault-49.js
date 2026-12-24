@@ -183,6 +183,45 @@
     }
   }
 
+  // The owner's copy of the whole site, for keeping somewhere else. It is
+  // useless without the password, which never leaves this page.
+  const packed = async (data, Stream) => new Uint8Array(await new Response(
+    new Blob([data]).stream().pipeThrough(new Stream('gzip'))).arrayBuffer());
+  async function archiveKey(password, salt) {
+    const pw = await crypto.subtle.importKey('raw', encoder.encode(text(password, 12, 128)),
+      'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 600000},
+      pw, aes, false, ['encrypt', 'decrypt']);
+  }
+  globalThis.ghArchive86 = async (password, content) => {
+    try {
+      const salt = random(16), iv = random(12), made = new Date().toISOString();
+      const cipher = new Uint8Array(await crypto.subtle.encrypt(
+        {name: 'AES-GCM', iv, additionalData: context('archive', made), tagLength: 128},
+        await archiveKey(password, salt), await packed(content, CompressionStream)));
+      let body = '';
+      for (let i = 0; i < cipher.length; i += 24576) {
+        body += btoa(String.fromCharCode(...cipher.subarray(i, i + 24576)));
+      }
+      return JSON.stringify({ghareeb: 'backup-1', made, salt: hex(salt), iv: hex(iv)}) + '\n' + body + '\n';
+    } catch {
+      throw new Error('gh_vault');
+    }
+  };
+  globalThis.ghUnarchive86 = async (password, file) => {
+    try {
+      const [head, body] = file.split('\n');
+      const {ghareeb, made, salt, iv} = JSON.parse(head);
+      check(ghareeb === 'backup-1');
+      const plain = await crypto.subtle.decrypt(
+        {name: 'AES-GCM', iv: bytes(iv, 12), additionalData: context('archive', made), tagLength: 128},
+        await archiveKey(password, bytes(salt, 16)), Uint8Array.from(atob(body), c => c.charCodeAt(0)));
+      return decoder.decode(await packed(plain, DecompressionStream));
+    } catch {
+      throw new Error('gh_vault');
+    }
+  };
+
   globalThis.ghVault49 = async encoded => {
     try {
       check(typeof encoded === 'string' && encoded.length <= 32768);

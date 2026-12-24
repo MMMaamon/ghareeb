@@ -109,12 +109,12 @@ async function helpWaiting84(db, me) {
 }
 
 /** Marks the reviewers' pages without naming the case. */
-async function reviewersPulse84(env, user) {
+async function reviewersPulse84(env, user, others = []) {
   const admins = (env.GHAREEB_ADMIN_MEMBER_ID || '').split(',').map(s => s.trim()).filter(Boolean);
   if (!admins.length) return;
   const { results } = await env.DB.prepare(`SELECT id FROM g72_items WHERE kind='staff83'
     AND json_extract(data,'$.by')=?`).bind(admins[0]).all();
-  const reviewers = new Set([...admins, ...results.map(r => r.id)]);
+  const reviewers = new Set([...admins, ...results.map(r => r.id), ...others]);
   reviewers.delete(user);
   await socialPulse72(env.DB, reviewers, false);
 }

@@ -283,14 +283,19 @@ async function gaAccount(request,env) {
   if(!/^[a-z0-9_\u0621-\u063a\u0641-\u064a\u0660-\u0669\u06f0-\u06f9]{4,24}$/.test(name)) ghFail('gh_invalid');
   const secret=await gaSecret(env);
   const ip=request.headers.get('CF-Connecting-IP');
-  if(ip) await gaThrottle(db,secret,recovering?'recovery-network':'network',ip,600000,recovering?30:80,now);
+  // One mobile address can stand for thousands of people. This limit only
+  // stops floods. Guessing one person's password is limited further down.
+  if(ip) await gaThrottle(db,secret,recovering?'recovery-network':'network',ip,600000,recovering?60:400,now);
   const login=await gaKey(secret,'login/v1',name);
   if (recovering) return gaRecover(db,secret,login,data,now,ip);
   if (!gaCredential(data.password)) ghFail('gh_invalid');
   if(data.op==='register') {
-    if(ip) await gaThrottle(db,secret,'create',ip,3600000,10,now);
+    // Friends invited together often share a network. The invitation already
+    // limits how many can join, so only strangers count against the address.
+    const invited=typeof invited86==='function' && await invited86(env,secret,data.invite75,now);
+    if(ip) await gaThrottle(db,secret,invited?'create-invited':'create',ip,3600000,invited?200:20,now);
     const vault=await gaVault(secret,login,data.vault,data.password);
-    if(typeof enroll73==='function')await enroll73(db,secret,request,name,now);
+    if(!invited && typeof enroll73==='function')await enroll73(db,secret,request,name,now);
     let id;
     if(data.keepLegacy===true) {
       const legacy=await gaLegacy(request,db);
@@ -350,6 +355,11 @@ async function gaAccount(request,env) {
   return ghReply({ok:true});
 }
 async function ghApi(request,env,path,execution) {
+  if(typeof watched86!=='function')return routeApi86(request,env,path,execution);
+  return watched86(env,execution,path.split('/').pop()+' '+request.method,
+    scope=>routeApi86(request,scope,path,execution));
+}
+async function routeApi86(request,env,path,execution) {
   try {
     ghOrigin(request);
     if(path==='/api/account') return await gaAccount(request,env);

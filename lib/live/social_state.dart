@@ -202,6 +202,10 @@ class LiveController extends Notifier<LiveState> {
   final _visit74 = _ForegroundVisit74();
   bool _visible = true;
   int _request = 0;
+
+  /// What the server last sent, in its own words. While it still holds, the
+  /// server answers with one short line instead of the whole community.
+  String? _tide;
   final _uri = Uri.base.resolve('/api/community');
   Map<String, String> _focus = const {};
   Map<String, String> get focus => _focus;
@@ -235,6 +239,7 @@ class LiveController extends Notifier<LiveState> {
     final client = ref.read(liveHttpProvider);
     _pulse.stop(signOut: true);
     _visit74.reset();
+    _tide = null;
     _keys = keys;
     final game = ref.read(_playground);
     if (game != null && game.client == client) game.unlocked = keys;
@@ -445,7 +450,7 @@ class LiveController extends Notifier<LiveState> {
     _visible = visible;
     _timer?.cancel();
     if (!visible && !_pulse.alerts.value) _pulse.stop();
-    if (visible) unawaited(refresh());
+    if (visible) unawaited(_look());
   }
 
   void _schedule() {
@@ -465,7 +470,17 @@ class LiveController extends Notifier<LiveState> {
     } else {
       _pulse.stop();
     }
-    _timer = Timer(Duration(seconds: state.offline ? 24 : 12), refresh);
+    // A working live stream reports changes itself. The timer is the fallback.
+    _timer = Timer(
+      Duration(
+        seconds: state.offline
+            ? 24
+            : _pulse.live
+            ? 30
+            : 12,
+      ),
+      _look,
+    );
   }
 
   Future<Json> _requestJson([Json? payload, bool auth = false]) async {
@@ -478,7 +493,10 @@ class LiveController extends Notifier<LiveState> {
         await (payload == null
                 ? client.get(
                     query.isEmpty ? _uri : _uri.replace(queryParameters: query),
-                    headers: {'Accept': 'application/json'},
+                    headers: {
+                      'Accept': 'application/json',
+                      'X-Ghareeb-Tide': ?_tide,
+                    },
                   )
                 : client.post(
                     auth ? _uri.resolve('/api/account') : _uri,
@@ -497,13 +515,26 @@ class LiveController extends Notifier<LiveState> {
     return data;
   }
 
-  Future<void> refresh() async {
+  /// Always reads the community again: after saving, and when a person asks.
+  Future<void> refresh() {
+    _tide = null;
+    return _look();
+  }
+
+  /// Reads the community only if something changed since the last reading.
+  Future<void> _look() async {
     if (!ref.mounted || state.busy || state.recoveryCode != null) return;
     final rev = ++_request;
     try {
       final data = await _requestJson();
       if (!ref.mounted || rev != _request) return;
+      if (data['same'] == true) {
+        if (state.offline || state.error != null) state = state.status();
+        _visit74.observe(this, state);
+        return;
+      }
       if (data['signedIn'] != true) _session(null);
+      _tide = data['tide'] as String?;
       final next = LiveState.fromJson(data);
       _pulse.received(state, next);
       state = next;
@@ -517,6 +548,7 @@ class LiveController extends Notifier<LiveState> {
         _session(null);
         state = const LiveState(loaded: true);
       } else if (code == 'gh_suspended' || code == 'gh_forbidden') {
+        _tide = null;
         state = LiveState(loaded: true, offline: true, error: code);
       } else {
         state = state.status(error: code);
