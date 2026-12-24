@@ -21,6 +21,13 @@ Future<void> _open(WidgetTester t, String name) async {
   await t.pumpAndSettle();
 }
 
+/// Conversations are one of the sections behind the options button.
+Future<void> _talks(WidgetTester t) async {
+  await _open(t, 'live-feed-options');
+  await _open(t, 'live-select-dialogues');
+  expect(key('feed-talks71').hitTestable(), findsOneWidget);
+}
+
 Future<(LocalWorld, LocalWorld)> _mount(
   WidgetTester t, {
   Size size = const Size(390, 844),
@@ -113,7 +120,7 @@ void main() {
         final middle = replies.singleWhere((e) => e.id == last.replyTo);
         final peer = board.members[middle.authorId]!;
         final owner = board.members[first.authorId]!;
-        await _open(t, 'feed-talks71');
+        await _talks(t);
         await _open(t, 'talks71-person-${first.id}');
         expect(key('spotlight-open-${first.id}'), findsOneWidget);
         expect(key('after78-line-${middle.id}'), findsNothing);
@@ -186,8 +193,8 @@ void main() {
       expect(first.authorId, last.authorId);
       expect(middle.replyTo, first.id);
       expect(middle.authorId, isNot(first.authorId));
-      expect(key('feed-talks71').hitTestable(), findsOneWidget);
-      await _open(t, 'feed-talks71');
+      expect(key('feed-talks71'), findsNothing);
+      await _talks(t);
       expect(key('live-dialogue-card-${last.id}'), findsOneWidget);
       for (final item in [first, middle, last]) {
         expect(key('live-dialogue-turn-${item.id}'), findsOneWidget);
@@ -265,7 +272,7 @@ void main() {
     final sibling = post(peer, 'كملنا الكلام وإحنا بنمشي للمحطة.', other.id);
     await control.refresh();
     await t.pumpAndSettle();
-    await _open(t, 'feed-talks71');
+    await _talks(t);
     expect(key('live-dialogue-card-$sibling'), findsOneWidget);
     expect(key('live-dialogue-turn-$fromMe'), findsNothing);
     final direct = post(peer, 'حسّيت إنه لسه حابب يكمل كلامه.', fromMe);

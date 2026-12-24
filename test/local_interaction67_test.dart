@@ -129,7 +129,10 @@ void main() {
       );
       t.state<ScrollableState>(feed.first).position.jumpTo(0);
       await t.pumpAndSettle();
-      await _press(t, 'ideas67');
+      // The same list opens from the plus button. Phones have only that one.
+      final phone = size.width < 600;
+      expect(key('ideas67'), phone ? findsNothing : findsOneWidget);
+      await _press(t, phone ? 'nav-publish67' : 'ideas67');
       await saveReview(t, 'local-post-starts-$variant');
       await _press(t, 'post-start-vent');
       expect(key('writing-cue'), findsOneWidget);

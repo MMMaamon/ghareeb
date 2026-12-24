@@ -245,16 +245,30 @@ class _DesignState86 extends ConsumerState<_Design86> {
           for (final value in _Part86.values)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 6),
-              child: ChoiceChip(
-                key: ValueKey('design86-${value.name}'),
-                showCheckmark: false,
-                selected: part == value,
-                label: Text(title(value)),
-                labelStyle: TextStyle(
-                  color: part == value ? c.onPrimaryContainer : c.onSurface,
-                  fontWeight: part == value ? FontWeight.w700 : FontWeight.w500,
+              child: Builder(
+                builder: (context) => ChoiceChip(
+                  key: ValueKey('design86-${value.name}'),
+                  showCheckmark: false,
+                  selected: part == value,
+                  label: Text(title(value)),
+                  labelStyle: TextStyle(
+                    color: part == value ? c.onPrimaryContainer : c.onSurface,
+                    fontWeight: part == value
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                  ),
+                  onSelected: (_) {
+                    setState(() => part = value);
+                    // A chip cut by a narrow screen comes fully into view.
+                    Scrollable.ensureVisible(
+                      context,
+                      alignment: .5,
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 180),
+                    );
+                  },
                 ),
-                onSelected: (_) => setState(() => part = value),
               ),
             ),
         ],

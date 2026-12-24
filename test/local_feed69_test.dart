@@ -94,15 +94,19 @@ void main() {
         // writing stays a single action.
         expect(key('welcome-home69'), findsNothing);
         expect(key('feed-discover69'), findsNothing);
-        for (final id in ['live-all', 'live-following', 'feed-waiting69']) {
+        for (final id in ['live-all', 'live-following']) {
           expect(key(id), findsOneWidget);
         }
+        expect(key('feed-waiting69'), findsNothing);
         expect(find.textContaining('هوصّله وفي طريق الرجوع'), findsNothing);
         for (final m in board.members.values.where((m) => m.id != w.viewer)) {
           expect(find.textContaining(m.name), findsNothing);
         }
         await saveReview(t, 'local-foryou69-$variant');
-        await _open(t, 'feed-waiting69');
+        await _open(t, 'live-feed-options');
+        await _open(t, 'live-select-advice');
+        // The open section keeps a tab, so there is always a way back.
+        expect(key('feed-waiting69'), findsOneWidget);
         expect(key('place-home69'), findsNothing);
         expect(key('live-card-${board.threads.first.id}'), findsNothing);
         expect(key('live-card-${board.threads[1].id}'), findsOneWidget);
