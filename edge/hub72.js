@@ -322,7 +322,7 @@ async function mutateOnce72(env,me,input,now,repeated) {
       if(removing){
         if(!c.members.has(member))ghFail('gh_missing',404);
         tiesRevoke72(c,member,op==='block');
-        if(op==='block')for(const step of roomBlock87(db,user,member))c.write(step);
+        if(op==='block')for(const step of [...roomBlock87(db,user,member),meetBlock88(db,user,member)])c.write(step);
         extraPrune72(c,input);
       }
       c.notify.add(member);

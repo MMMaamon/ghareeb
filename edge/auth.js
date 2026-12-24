@@ -71,7 +71,7 @@ async function gaClose(db,id,verifier) {
         VALUES('account-guard',CASE WHEN EXISTS(SELECT 1 FROM g48_accounts
           WHERE id=? AND verifier=?) THEN 1 ELSE NULL END)
         ON CONFLICT(id) DO UPDATE SET version=excluded.version`).bind(id,verifier),
-        ...await erase72(db,me), ...roomErase87(db,m));
+        ...await erase72(db,me), ...roomErase87(db,m), ...meetErase88(db,m));
     }
     ops.push(
       remove('DELETE FROM g47_direct WHERE (sender=? OR recipient=?) AND body IS NULL',m,m),
@@ -207,6 +207,7 @@ async function gaExit75(request,env,row,data) {
     ...eraseBallots81(db,m),
     ...c.statements(),
     ...roomErase87(db,m),
+    ...meetErase88(db,m),
     sql(`INSERT INTO g47_members(id,account_key,avatar,tag,created_at)
       SELECT ?,?,0,MIN(0,COALESCE(MIN(tag),0))-1,0 FROM g47_members`,ref,ref),
     sql('DELETE FROM g47_blocks WHERE actor=? OR target=?',m,m),
@@ -238,7 +239,7 @@ async function gaExit75(request,env,row,data) {
       SELECT 'reports75/'||(created_at/86400000)||'/'||scope||'/'||
         json_extract(data,'$.reason')||'/'||CASE WHEN actor=? THEN 'sent' ELSE 'received' END,
         COUNT(*) FROM g72_items WHERE kind='support75' AND (actor=? OR target=?)
-        AND scope IN ('direct','group','support','room')
+        AND scope IN ('direct','group','support','room','meet')
         AND json_extract(data,'$.reason') IN ('technical','idea','privacy','minor','abuse','spam')
       GROUP BY 1 ON CONFLICT(id) DO UPDATE SET version=version+excluded.version`,m,m,m),
     sql(`UPDATE g72_items SET data=json_remove(data,'$.reviewer')
@@ -370,6 +371,7 @@ async function routeApi86(request,env,path,execution) {
     if(path==='/api/push' && typeof pushAPI73==='function')return await pushAPI73(request,scope);
     if(path==='/api/events'&&typeof events72==='function')return await events72(request,scope);
     if(path==='/api/groups')return await groups87(request,scope);
+    if(path==='/api/meet')return await meets88(request,scope);
     if(!scope.accountKey && path==='/api/community' && request.method==='GET'){
       const previous=await gaLegacy(request,env.DB);
       if(previous)return ghReply({signedIn:false, previousName:ghAliases[previous.avatar]+' '+previous.tag});

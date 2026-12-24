@@ -1,0 +1,242 @@
+// Tonight's stranger: the page never gets an answer before the guess, one
+// person a day, and nobody is met who did not open their card.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const { fixture, credentials } = require('./live_worker_fixture.cjs');
+
+const day = 86400000;
+const api = (u, op, more = {}, status) => u.meet({ op, ...more }, status);
+const home = u => api(u, 'home', { offset: 120 });
+const start = (u, status) => api(u, 'start', { offset: 120 }, status);
+const help = (u, task, more = {}, status = 200) => u.submit({ op: 'safety67', choice: 'help75', task, ...more }, status);
+const scenes = ['official001', 'official002', 'official003', 'official004'];
+
+/** A member with an open card: vote n % 3 on each situation. */
+async function card(u, { why, count = 3, votes = i => i % 3 } = {}) {
+  for (let i = 0; i < count; i++) {
+    await api(u, 'pick', { scene: scenes[i], vote: votes(i), ...(why ? { why: why + ' ' + scenes[i].at(-1) } : {}) });
+  }
+  return (await api(u, 'open', { enabled: true })).card;
+}
+async function play(u, meet, choose = () => ({ mine: 0, guess: 0 })) {
+  for (let round = meet.step; round < meet.of; round++) {
+    meet = (await api(u, 'play', { meet: meet.id, round, ...choose(meet) })).meet;
+  }
+  return meet;
+}
+function skip(ms) {
+  let now = Date.now() + ms;
+  Date.now.mock.mockImplementation(() => now++);
+}
+
+test('A stranger appears one answer at a time, and only after the guess', async t => {
+  const f = await fixture(t);
+  const host = await f.member('fog_host'), guest = await f.member('fog_guest');
+  await host.submit({ op: 'avatar69', avatar: 5 + 8 * (3 + 13 * (2 + 6 * 4)) });
+  assert.equal((await home(guest)).ready, false);
+  await start(guest, 404);
+  assert.equal((await card(host, { why: 'عشان كده أريح للكل' })).picks.length, 3);
+  assert.equal((await home(guest)).ready, true);
+
+  let { meet } = await start(guest);
+  const secret = JSON.stringify(meet);
+  for (const word of [host.id, 'عشان', 'truth', 'person', 'avatar']) assert.ok(!secret.includes(word), word);
+  assert.deepEqual([meet.step, meet.of, meet.look, meet.rounds], [0, 3, {}, []]);
+  // Opening it again changes nothing.
+  assert.equal((await start(guest)).meet.id, meet.id);
+  assert.equal((await home(guest)).meet.scene, meet.scene);
+
+  const truth = scene => scenes.indexOf(scene) % 3;
+  const first = meet.scene;
+  await api(guest, 'play', { meet: meet.id, round: 1, mine: 0, guess: 0 }, 409);
+  await api(guest, 'play', { meet: meet.id, round: 0, mine: 3, guess: 0 }, 400);
+  await api(host, 'play', { meet: meet.id, round: 0, mine: 0, guess: 0 }, 404);
+  ({ meet } = await api(guest, 'play', { meet: meet.id, round: 0, mine: 1, guess: truth(first) }));
+  assert.equal(meet.rounds[0].truth, truth(first));
+  assert.equal(meet.rounds[0].why, 'عشان كده أريح للكل ' + first.at(-1));
+  assert.deepEqual(meet.look, { sky: 2 });
+  assert.equal(meet.hits, 1);
+  // A repeated tap gets the same page. A different guess is too late.
+  assert.equal((await api(guest, 'play', { meet: meet.id, round: 0, mine: 1, guess: truth(first) })).meet.step, 1);
+  await api(guest, 'play', { meet: meet.id, round: 0, mine: 1, guess: (truth(first) + 1) % 3 }, 409);
+
+  const second = meet.scene;
+  ({ meet } = await api(guest, 'play', { meet: meet.id, round: 1, mine: truth(second), guess: (truth(second) + 1) % 3 }));
+  assert.deepEqual(meet.look, { sky: 2, figure: 5, scene: 2 });
+  assert.ok(!JSON.stringify(meet).includes(host.id));
+  assert.deepEqual([meet.hits, meet.same], [1, first === 'official002' ? 2 : 1]);
+  meet = await play(guest, meet);
+  assert.equal(meet.done, true);
+  assert.equal(meet.person.id, host.id);
+  assert.equal(meet.rounds.length, 3);
+  assert.equal((await home(guest)).meet.id, meet.id, 'the day keeps its stranger');
+
+  // The other side sees the same rounds, and who came.
+  const [came] = (await api(host, 'list', { who: 'came' })).people;
+  assert.equal(came.person.id, guest.id);
+  assert.deepEqual([came.hits, came.of, came.fresh], [meet.hits, 3, true]);
+  const theirs = (await api(host, 'one', { meet: meet.id })).meet;
+  assert.equal(theirs.side, 'host');
+  assert.deepEqual(theirs.rounds.map(r => r.mine), meet.rounds.map(r => r.mine));
+  const stranger = await f.member('fog_other');
+  await api(stranger, 'one', { meet: meet.id }, 404);
+});
+
+test('One stranger a day, never the same one twice, and the least met come first', async t => {
+  const f = await fixture(t);
+  const guest = await f.member('day_guest'), hosts = [];
+  for (const n of ['a', 'b', 'c', 'd']) { hosts.push(await f.member('day_' + n)); await card(hosts.at(-1)); }
+  const seen = [];
+  for (let i = 0; i < 3; i++) {
+    const { meet } = await start(guest);
+    const done = await play(guest, meet);
+    seen.push(done.person.id);
+    assert.equal((await start(guest)).meet.id, meet.id);
+    skip(day);
+  }
+  assert.equal(new Set(seen).size, 3);
+  // Somebody already followed is not a stranger.
+  const last = hosts.find(h => !seen.includes(h.id));
+  await guest.follow(last);
+  assert.equal((await home(guest)).ready, false);
+  await start(guest, 404);
+
+  // The least met host gets the next visitor.
+  const other = await f.member('day_other');
+  assert.equal((await play(other, (await start(other)).meet)).person.id, last.id);
+  // Moving the clock does not collect people.
+  await api(other, 'start', { offset: 841 }, 400);
+  for (const offset of [-840, 840, -840, 840]) {
+    let result;
+    try { result = await api(other, 'start', { offset }); } catch { continue; }
+    if (!result.meet.done) await play(other, result.meet);
+  }
+  assert.ok((await f.db.prepare('SELECT COUNT(*) AS n FROM g88_meets WHERE guest=?').bind(other.id).first()).n <= 2);
+});
+
+test('A meeting left halfway waits for its visitor', async t => {
+  const f = await fixture(t);
+  const guest = await f.member('half_guest');
+  for (const n of ['a', 'b']) await card(await f.member('half_' + n));
+  let { meet } = await start(guest);
+  ({ meet } = await api(guest, 'play', { meet: meet.id, round: 0, mine: 0, guess: 0 }));
+  skip(3 * day);
+  assert.equal((await home(guest)).meet.id, meet.id);
+  assert.equal((await start(guest)).meet.step, 1);
+  await play(guest, meet);
+  skip(day);
+  assert.notEqual((await start(guest)).meet.id, meet.id);
+});
+
+test('A card belongs to its owner: closed by default, three answers at least', async t => {
+  const f = await fixture(t);
+  const a = await f.member('own_a'), b = await f.member('own_b');
+  assert.deepEqual((await home(a)).card, { open: false, met: 0, picks: [] });
+  await api(a, 'open', { enabled: true }, 409);
+  for (const bad of [{ scene: 'official999', vote: 0 }, { scene: 'toString', vote: 0 }, { scene: scenes[0], vote: 3 },
+    { scene: scenes[0], vote: 1, why: 'x'.repeat(141) }, { scene: scenes[0], vote: 1, why: 'كلمني على 01012345678' }]) {
+    await api(a, 'pick', bad, 400);
+  }
+  await card(a, { why: 'عشان مايزعلش' });
+  assert.equal((await home(b)).ready, true);
+  // Visiting fills the visitor's own card, and leaves it closed.
+  const meet = await play(b, (await start(b)).meet, () => ({ mine: 2, guess: 1 }));
+  const mine = (await home(b)).card;
+  assert.equal(mine.open, false);
+  assert.deepEqual(mine.picks.map(p => p.vote), [2, 2, 2]);
+  assert.equal((await home(a)).ready, false, 'a closed card is never offered');
+  // A reason leaves with the answer it explained.
+  const [round] = meet.rounds;
+  assert.ok(round.why);
+  await api(a, 'pick', { scene: round.scene, vote: (round.truth + 1) % 3 });
+  assert.equal((await api(b, 'one', { meet: meet.id })).meet.rounds[0].why, undefined);
+  assert.equal((await api(b, 'one', { meet: meet.id })).meet.rounds[0].truth, round.truth);
+  // Removing too much closes the card again.
+  const { card: left } = await api(a, 'pick', { scene: scenes[1], vote: null });
+  assert.deepEqual([left.open, left.picks.length], [false, 2]);
+});
+
+test('One question, one answer, and words that can be taken back or reported', async t => {
+  const f = await fixture(t);
+  const boss = await f.member('ask_boss');
+  f.admin(boss.id);
+  const host = await f.member('ask_host'), guest = await f.member('ask_guest');
+  await card(host, { why: 'سبب مؤذي في الكارت' });
+  let { meet } = await start(guest);
+  await api(guest, 'ask', { meet: meet.id, round: 0, kind: 0 }, 404);
+  meet = await play(guest, meet);
+  assert.deepEqual((await host.board()).meets, { asked: 0, told: 0, came: 1 });
+  await api(host, 'ask', { meet: meet.id, round: 0, kind: 0 }, 404);
+  await api(host, 'reply', { meet: meet.id, body: 'محدش سألني' }, 404);
+  await api(guest, 'ask', { meet: meet.id, round: 0, kind: 3 }, 400);
+  await api(guest, 'ask', { meet: meet.id, round: 1, kind: 0 });
+  await api(guest, 'ask', { meet: meet.id, round: 1, kind: 0 });
+  await api(guest, 'ask', { meet: meet.id, round: 2, kind: 0 }, 409);
+  assert.equal((await host.board()).meets.asked, 1);
+  await api(host, 'reply', { meet: meet.id, body: 'ابعتلي على 01012345678' }, 400);
+  await api(host, 'reply', { meet: meet.id, body: 'حصلتلي قبل كده وندمت إني سكتّ.' });
+  assert.equal((await host.board()).meets, undefined);
+  assert.deepEqual((await guest.board()).meets, { asked: 0, told: 1, came: 0 });
+  assert.equal((await api(guest, 'list', { who: 'met' })).people[0].fresh, true);
+  assert.equal((await api(guest, 'one', { meet: meet.id })).meet.ask.answer, 'حصلتلي قبل كده وندمت إني سكتّ.');
+  assert.equal((await guest.board()).meets, undefined);
+  await api(host, 'reply', { meet: meet.id, body: null });
+  assert.equal((await api(guest, 'one', { meet: meet.id })).meet.ask.answer, undefined);
+  await api(host, 'reply', { meet: meet.id, body: 'ردّ مؤذي للي سأل' });
+
+  // Reported words leave the reporter at once and the site when removed.
+  const answer = randomUUID(), why = randomUUID();
+  await api(host, 'report', { meet: meet.id, id: randomUUID(), part: 'answer', reason: 'abuse' }, 404);
+  await api(guest, 'report', { meet: meet.id, id: answer, part: 'answer', reason: 'abuse' });
+  await api(guest, 'report', { meet: meet.id, id: why, part: 0, reason: 'abuse' });
+  const seen = (await api(guest, 'one', { meet: meet.id })).meet;
+  assert.equal(seen.ask.answer, undefined);
+  assert.equal(seen.rounds[0].why, undefined);
+  assert.ok(seen.rounds[1].why);
+  assert.equal((await boss.board()).safety67.help84, 2);
+  const item = await help(boss, 'read', { id: answer, queue: true });
+  assert.deepEqual([item.scope, item.what, item.thread[0].text], ['meet', 'answer', 'ردّ مؤذي للي سأل']);
+  for (const u of [host, guest]) assert.ok(!JSON.stringify(item).includes(u.id));
+  for (const id of [answer, why]) await help(boss, 'resolve', { id, queue: true, answer: 'شكرًا، شلناها.', remove: true });
+  assert.equal((await f.db.prepare('SELECT answer FROM g88_meets').first()).answer, null);
+  assert.equal((await home(host)).card.picks.filter(p => p.why).length, 2);
+});
+
+test('A block, a suspension and a closed account all end it cleanly', async t => {
+  const f = await fixture(t);
+  const boss = await f.member('end_boss');
+  f.admin(boss.id);
+  const login = credentials('end_host'), host = f.client();
+  await host.account('register', login);
+  await host.join(1);
+  const guest = await f.member('end_guest'), other = await f.member('end_other');
+  await card(host);
+  await card(other);
+  const met = await play(guest, (await start(guest)).meet);
+  const first = met.person.id === host.id ? host : other, second = first === host ? other : host;
+  await first.block(guest);
+  assert.equal((await api(guest, 'list', { who: 'met' })).people.length, 0);
+  assert.equal((await api(first, 'list', { who: 'came' })).people.length, 0);
+  await api(guest, 'one', { meet: met.id }, 404);
+  // The block also keeps them apart from then on.
+  skip(day);
+  const { meet } = await start(guest);
+  assert.equal((await play(guest, meet)).person.id, second.id);
+
+  const third = await f.member('end_third');
+  await f.db.prepare(`INSERT INTO g72_items(kind,id,actor,target,data,created_at,updated_at)
+    VALUES('safetyCase','stop',?1,?1,?2,1,1)`).bind(second.id, JSON.stringify({ status: 'hidden', until: Date.now() + day, history: [] })).run();
+  assert.notEqual((await play(third, (await start(third)).meet)).person.id, second.id);
+  await f.db.prepare("DELETE FROM g72_items WHERE id='stop'").run();
+
+  const backup = await boss.raw({ op: 'safety67', choice: 'backup86', action: 'page', table: 'g88_picks', after: 0 });
+  assert.ok(backup.rows.length >= 6);
+  const { file } = await host.submit({ op: 'safety67', choice: 'mine86' });
+  assert.equal(file.my_card.length, 3);
+  await host.account('closeAccount', login);
+  for (const table of ['g88_cards', 'g88_picks']) {
+    assert.equal((await f.db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE member=?`).bind(host.id).first()).n, 0, table);
+  }
+  assert.equal((await f.db.prepare('SELECT COUNT(*) AS n FROM g88_meets WHERE host=?1 OR guest=?1').bind(host.id).first()).n, 0);
+});

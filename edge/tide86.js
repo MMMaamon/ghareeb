@@ -11,10 +11,10 @@ const tideSlot86 = 10 * 60000;
 const tideCalm86 = 90000;
 
 async function readTide86(request, env, me, now) {
-  const [signals, news] = await env.DB.batch([env.DB.prepare(`SELECT
+  const [signals, news, meets] = await env.DB.batch([env.DB.prepare(`SELECT
     (SELECT version FROM g72_versions WHERE id='public') AS open,
     (SELECT social FROM g72_signals WHERE member=?1) AS social,
-    (SELECT direct FROM g72_signals WHERE member=?1) AS direct`).bind(me.id), roomNews87(env.DB, me.id)]);
+    (SELECT direct FROM g72_signals WHERE member=?1) AS direct`).bind(me.id), roomNews87(env.DB, me.id), meetNews88(env.DB, me.id)]);
   const row = signals.results[0], { fresh, asked } = news.results[0];
   const url = new URL(request.url);
   const slot = Math.floor((now + parseInt(me.id.slice(0, 6), 16) % tideSlot86) / tideSlot86);
@@ -28,7 +28,8 @@ async function readTide86(request, env, me, now) {
     (heldOpen === open || (age >= 0 && age < tideCalm86));
   // Open groups are busier than anything else here. Their mark travels beside
   // the tide, so a new message there never makes a tab read the feed again.
-  return { same, tide: [open, now, own].join('|'), rooms: fresh || asked ? { rooms: { fresh, asked } } : {} };
+  return { same, tide: [open, now, own].join('|'), rooms: { ...(fresh || asked ? { rooms: { fresh, asked } } : {}),
+    ...(Object.values(meets.results[0]).some(Boolean) ? { meets: meets.results[0] } : {}) } };
 }
 
 // People whose own conversation a public entry belongs to. They hear about it

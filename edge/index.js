@@ -99,7 +99,7 @@ async function serveApp(request, assets, url) {
 export default {
   async fetch(request, env, execution) {
     const url = new URL(request.url);
-    if (['/api/account','/api/community','/api/direct','/api/events','/api/push','/api/groups'].includes(url.pathname)) {
+    if (['/api/account','/api/community','/api/direct','/api/events','/api/push','/api/groups','/api/meet'].includes(url.pathname)) {
       return ghApi(request,env,url.pathname,execution);
     }
     if (/^\/q\//.test(url.pathname) && ['GET','HEAD'].includes(request.method)) return preview86(url);
