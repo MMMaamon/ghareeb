@@ -1,6 +1,6 @@
 // A member designs their own ghost from drawn parts. The idea of Ghareeb sets
 // the limits: nobody uploads, writes or draws anything, and no part hints at a
-// name, face, gender, country, faith or team. The numbered alias never changes,
+// name, face, country, faith or team, or whether a member is a man or a woman. The numbered alias never changes,
 // so a new look cannot hide who wrote something or imitate someone else.
 //
 // The four choices share one number with the figure, which stays the remainder

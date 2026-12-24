@@ -12,6 +12,9 @@ String scenarioLink75(String id) {
 }
 
 String? scenarioFocus75(Uri uri) {
+  if (uri.pathSegments case ['q', final id] when !uri.hasQuery) {
+    return placeRounds69.containsKey(id) ? id : null;
+  }
   final q = uri.queryParametersAll;
   if (uri.fragment.startsWith('guess=') ||
       q.containsKey('post') ||

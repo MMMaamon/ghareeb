@@ -800,8 +800,12 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
     final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Somebody who follows no one yet has a single feed to read.
-        if (home && !(beforeFirst && s.following.isEmpty)) ...[
+        // A newcomer has a single feed to read. Tabs arrive with the first
+        // follow or post.
+        if (home &&
+            !(beforeFirst &&
+                s.following.isEmpty &&
+                !b.entries.values.any((e) => e.authorId == me.id))) ...[
           _FeedTabs69(
             active: missed
                 ? _FeedMode.following
@@ -813,6 +817,8 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
           ),
           SizedBox(height: showStories ? 6 : 4),
         ],
+        if (home && enhanced && s.safety67['paused'] == true)
+          const _PausedLine86(),
         if (home && enhanced && s.site83.isNotEmpty) _SiteNotice83(s.site83),
         if (!bookmarks &&
             !advice &&
@@ -2158,7 +2164,9 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
               child: const Icon(Icons.shield_outlined),
             ),
             title: Text(context.tr('مركز الأمان')),
-            subtitle: _held81(s.safety67)
+            subtitle: s.safety67['paused'] == true
+                ? Text(context.tr('حسابك متوقف مؤقتًا'))
+                : _held81(s.safety67)
                 ? Text(context.tr('قرار على مشاركتك'))
                 : null,
             onTap: () => _openSafety67(context),

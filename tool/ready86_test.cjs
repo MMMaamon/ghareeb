@@ -76,6 +76,22 @@ test('Closing a private report can stop the account, everywhere it speaks', asyn
   await a.direct(b, 'send', { id: randomUUID(), body: 'آسف على الكلام اللي قلته' });
 });
 
+test('Two reports on one person stop one account, brought back by one decision', async t => {
+  const f = await fixture(t);
+  const { owner, a, b, id } = await reported(f);
+  const again = randomUUID(), message = randomUUID();
+  await a.direct(b, 'send', { id: message, body: 'كلام مؤذي تاني في رسالة خاصة' });
+  await help(b, 'create', { id: again, scope: 'direct', reason: 'abuse', message, peer: a.id });
+  await help(owner, 'resolve', { id, queue: true, answer: 'اتراجع', suspend: 168 });
+  await help(owner, 'resolve', { id: again, queue: true, answer: 'اتراجع', suspend: 24 });
+  const { suspended } = await panel(owner);
+  assert.equal(suspended.length, 1);
+  assert.ok(Date.parse(suspended[0].until) > Date.now() + 6 * 86400000);
+  assert.equal((await a.board()).safety67.cases.filter(x => x.post === 'account').length, 1);
+  assert.equal((await panel(owner, 'lift', { id: suspended[0].id })).suspended.length, 0);
+  assert.equal((await a.board()).safety67.paused, false);
+});
+
 test('A reviewer cannot stop the owner or another reviewer', async t => {
   const f = await fixture(t);
   const { owner, a, b, id } = await reported(f);

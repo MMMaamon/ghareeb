@@ -330,7 +330,34 @@ void main() {
     await t.pumpAndSettle();
     await _tap(t, find.text('ردّ واقفل البلاغ'));
     expect(site.reports.single['answer'], 'اتراجع البلاغ. شكرًا.');
+    // Nobody is stopped unless the reviewer says so.
+    expect(site.reports.single.containsKey('suspend'), isFalse);
     expect(find.text('مش هسيبك'), findsNothing);
+    await _finish(t);
+  });
+
+  testWidgets('A reviewer stops the reported account for a chosen time', (
+    t,
+  ) async {
+    final site = _Site(reviewer: true);
+    await _start(t, site, const Size(390, 844));
+    await t.tap(key('live-tab-4'));
+    await t.pumpAndSettle();
+    await _tap(t, key('account-safety67'));
+    await _tap(t, key('manage75-help'));
+    await _tap(t, key('help75-queue-true'));
+    await _tap(t, key('help75-item-$_ticket'));
+    await t.scrollUntilVisible(
+      key('help75-text'),
+      140,
+      scrollable: find.byType(Scrollable).hitTestable().first,
+    );
+    await t.enterText(key('help75-text'), 'شكرًا، وقفنا الحساب.');
+    await t.pumpAndSettle();
+    await _tap(t, key('suspend86-168'));
+    expect(find.textContaining('مش هيقدر ينشر'), findsOneWidget);
+    await _tap(t, find.text('ردّ واقفل البلاغ'));
+    expect(site.reports.single['suspend'], 168);
     await _finish(t);
   });
 }

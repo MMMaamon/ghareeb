@@ -78,6 +78,55 @@ class _Suspend86 extends StatelessWidget {
   );
 }
 
+/// A stopped member learns it on the first page, not from a refused post.
+class _PausedLine86 extends StatelessWidget {
+  const _PausedLine86();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Paper(
+        key: const ValueKey('paused86'),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.pause_circle_outline_rounded,
+              color: c.primary,
+              size: 22,
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr('حسابك متوقف مؤقتًا'),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    context.tr('القراءة والدعم شغّالين. النشر والرسائل لأ.'),
+                    style: TextStyle(color: c.onSurfaceVariant, height: 1.6),
+                  ),
+                  TextButton(
+                    key: const ValueKey('paused86-why'),
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                    onPressed: () => _openSafety67(context),
+                    child: Text(context.tr('اعرف السبب والمدة')),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// What a suspended member reads about their own account.
 class _Stopped86 extends StatelessWidget {
   const _Stopped86(this.row);
@@ -169,7 +218,7 @@ class _SuspendedList86 extends StatelessWidget {
 
 /// Faults, today's use of the database and the last copy, in plain words.
 class _Health86 extends StatelessWidget {
-  const _Health86(this.health, {required this.backup});
+  const _Health86(this.health, {super.key, required this.backup});
   final Json health;
   final VoidCallback? backup;
 

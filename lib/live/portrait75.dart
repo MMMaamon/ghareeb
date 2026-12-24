@@ -56,6 +56,13 @@ class _ProfileLinks75 extends ConsumerWidget {
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
+          if (self)
+            FilledButton.icon(
+              key: const ValueKey('profile-design86'),
+              onPressed: () => _openDesign86(context),
+              icon: const Icon(Icons.brush_outlined, size: 19),
+              label: Text(context.tr('صمّم شخصيتك')),
+            ),
           FilledButton.tonal(
             key: const ValueKey('portrait-proof75'),
             onPressed: () => open(false),

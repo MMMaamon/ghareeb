@@ -111,10 +111,17 @@ void main() {
         expect(find.text(placeRounds69['friend']!.prompt), findsOneWidget);
         final count = key('place-home70-count');
         expect(count, findsOneWidget);
-        await _open(t, 'place-home70-prev');
-        expect(find.text(placeRounds69['street']!.prompt), findsOneWidget);
-        await _open(t, 'place-home70-next');
-        await _open(t, 'place-home70-next');
+        if (size.width >= 600) {
+          await _open(t, 'place-home70-prev');
+          expect(find.text(placeRounds69['street']!.prompt), findsOneWidget);
+          await _open(t, 'place-home70-next');
+          await _open(t, 'place-home70-next');
+        } else {
+          // A phone turns the page with a swipe and keeps two buttons fewer.
+          expect(key('place-home70-next'), findsNothing);
+          await t.drag(key('place-home69'), const Offset(100, 0));
+          await t.pumpAndSettle();
+        }
         expect(find.text(placeRounds69['work']!.prompt), findsOneWidget);
         final id = _ask(peer, _prompt);
         await control.refresh();
@@ -196,6 +203,8 @@ void main() {
         return id;
       }
 
+      await control.send('follow', {'member': peer.viewer, 'enabled': true});
+      await t.pumpAndSettle();
       await _open(t, 'live-following');
       await _open(t, 'missed70');
       expect(key('missed70-latest-${first.id}'), findsOneWidget);

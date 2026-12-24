@@ -6,8 +6,12 @@ import 'package:flutter/material.dart';
 /// figure, which stays the remainder of eight, so every older place that reads
 /// an avatar keeps finding the same figure. The server checks the same ranges.
 ///
-/// Each part is drawn here. None of them hints at a name, face, gender,
-/// country, faith or team, and there is no way to add one from outside.
+/// Each part is drawn here. None of them hints at a name, face, country, faith
+/// or team, and there is no way to add one from outside.
+///
+/// Above all, no part says whether a member is a man or a woman. That rules out
+/// flowers, bows, lashes, jewellery, make-up, scarves, beards, ties and sports
+/// caps, and a pink sky beside a pale blue one. Keep new parts to the same test.
 @immutable
 class Look {
   const Look({
@@ -42,7 +46,7 @@ class Look {
   int get code => figure + figures * (sky + skies * (scene + scenes * item));
 
   /// Worn on top of the head, so the figure steps down to make room.
-  bool get tall => item == 3 || item == 4 || item >= 6;
+  bool get tall => item >= 3;
 
   /// The sky on screen, whether chosen or the figure's own.
   int get shownSky => sky == 0 ? figure : sky - 1;
@@ -64,11 +68,11 @@ class Look {
   static const colors = <(Color, Color)>[
     (Color(0xff8062c4), Color(0xff35215d)),
     (Color(0xff608ad2), Color(0xff253961)),
-    (Color(0xffb279b3), Color(0xff522c60)),
+    (Color(0xff9c74b4), Color(0xff44285c)),
     (Color(0xffd4816c), Color(0xff74394e)),
     (Color(0xff53a5a4), Color(0xff154458)),
     (Color(0xff799b84), Color(0xff254745)),
-    (Color(0xffc8748e), Color(0xff672944)),
+    (Color(0xffa95f5f), Color(0xff51242b)),
     (Color(0xff7f81bb), Color(0xff292c53)),
     (Color(0xffc99457), Color(0xff6a3a35)),
     (Color(0xff4a5da3), Color(0xff131936)),
@@ -79,11 +83,11 @@ class Look {
   static const skyNames = [
     'بنفسجي',
     'أزرق',
-    'ليلكي',
+    'برقوقي',
     'مرجاني',
     'فيروزي',
     'أخضر هادي',
-    'وردي غامق',
+    'نبيتي',
     'نيلي',
     'عسلي',
     'أزرق ليلي',
@@ -104,9 +108,9 @@ class Look {
     'سماعات',
     'طاقية صوف',
     'نبتة',
-    'وردة',
+    'لمبة فكرة',
     'مركب ورق',
-    'كاب',
+    'خوذة فضا',
   ];
 }
 
@@ -366,12 +370,12 @@ class ItemPainter extends CustomPainter {
           _beanie(canvas, head.height / k);
         case 7:
           canvas.scale(k, k);
-          _cap(canvas, head.height / k);
+          _helmet(canvas, head.height / k);
         default:
           canvas.translate(0, -head.height);
           canvas.scale(k, k);
           if (item == 4) _sprout(canvas);
-          if (item == 5) _flower(canvas);
+          if (item == 5) _bulb(canvas);
           if (item == 6) _boat(canvas);
       }
     }
@@ -508,10 +512,10 @@ class ItemPainter extends CustomPainter {
         ..cubicTo(-.9, y0 + .12, -.5, y0, 0, y0)
         ..cubicTo(.5, y0, .9, y0 + .12, .88, y1)
         ..close(),
-      _shade(dome, const Color(0xffff9d7e), const Color(0xffa93f50)),
+      _shade(dome, const Color(0xfff6c65b), const Color(0xffb1701f)),
     );
     final rib = Paint()
-      ..color = const Color(0xff7d2b40).withValues(alpha: .26)
+      ..color = const Color(0xff7a4a10).withValues(alpha: .28)
       ..style = PaintingStyle.stroke
       ..strokeWidth = .035;
     for (final x in [-.52, -.2, .2, .52]) {
@@ -525,7 +529,7 @@ class ItemPainter extends CustomPainter {
     final cuff = Rect.fromLTRB(-.96, y1 - .15, .96, y1 + .13);
     canvas.drawRRect(
       RRect.fromRectAndRadius(cuff, const Radius.circular(.13)),
-      _shade(cuff, const Color(0xffffe3cd), const Color(0xffe0a78c)),
+      _shade(cuff, const Color(0xfffff4dc), const Color(0xffd9b98a)),
     );
     final ball = Rect.fromCircle(center: Offset(.02, y0 - .06), radius: .19);
     canvas.drawOval(
@@ -533,48 +537,48 @@ class ItemPainter extends CustomPainter {
       Paint()
         ..shader = const RadialGradient(
           center: Alignment(-.4, -.5),
-          colors: [Color(0xfffff1e4), Color(0xffe0a78c)],
+          colors: [Color(0xfffff8ea), Color(0xffd9b98a)],
         ).createShader(ball),
     );
   }
 
-  void _cap(Canvas canvas, double top) {
-    final y1 = -top + .2, y0 = y1 - .62;
-    final dome = Rect.fromLTRB(-.88, y0, .88, y1);
-    _contact(canvas, Rect.fromLTRB(-.7, y1 - .06, 1.1, y1 + .2));
-    canvas.drawPath(
-      Path()
-        ..moveTo(-.88, y1 + .04)
-        ..cubicTo(-.92, y0 + .1, -.5, y0, 0, y0)
-        ..cubicTo(.52, y0, .9, y0 + .1, .88, y1)
-        ..quadraticBezierTo(0, y1 - .16, -.88, y1 + .04)
-        ..close(),
-      _shade(dome, const Color(0xff7ba7f0), const Color(0xff31508f)),
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(0, y0)
-        ..quadraticBezierTo(.1, (y0 + y1) / 2, .04, y1 - .06),
+  /// A clear dome over the whole head, with the face in plain sight.
+  void _helmet(Canvas canvas, double top) {
+    final ball = Rect.fromLTRB(-1.17, -top - .24, 1.17, 1.04);
+    canvas.drawOval(
+      ball,
       Paint()
-        ..color = const Color(0xff233c73).withValues(alpha: .35)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = .035,
+        ..shader = const RadialGradient(
+          center: Alignment(-.3, -.45),
+          radius: .62,
+          colors: [Color(0x10ffffff), Color(0x24cfe6ff), Color(0x6e9fc8f5)],
+          stops: [0, .72, 1],
+        ).createShader(ball),
     );
-    final peak = Rect.fromLTRB(-.2, y1 - .16, 1.42, y1 + .16);
-    canvas.drawPath(
-      Path()
-        ..moveTo(-.18, y1 - .1)
-        ..quadraticBezierTo(.45, y1 - .2, .88, y1 - .06)
-        ..quadraticBezierTo(1.32, y1 - .06, 1.42, y1 + .04)
-        ..quadraticBezierTo(.75, y1 + .16, -.12, y1 + .06)
-        ..quadraticBezierTo(-.26, y1, -.18, y1 - .1)
-        ..close(),
-      _shade(peak, const Color(0xff567fd0), const Color(0xff243f7c)),
+    canvas.drawOval(
+      ball,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .05
+        ..color = const Color(0xffe4f1ff).withValues(alpha: .85),
+    );
+    final shine = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = .1
+      ..color = Colors.white.withValues(alpha: .9);
+    canvas.drawArc(ball.deflate(.17), 3.55, .55, false, shine);
+    canvas.drawArc(ball.deflate(.17), 4.3, .08, false, shine);
+    final ring = Rect.fromLTRB(-.8, .8, .8, 1.14);
+    _contact(canvas, ring.shift(const Offset(0, .08)));
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(ring, const Radius.circular(.17)),
+      _shade(ring, const Color(0xffdfe5ee), const Color(0xff7f8a9f)),
     );
     canvas.drawCircle(
-      Offset(0, y0 + .01),
-      .06,
-      Paint()..color = const Color(0xffa7c6ff),
+      Offset(.52, ring.center.dy),
+      .075,
+      Paint()..color = const Color(0xffffb347),
     );
   }
 
@@ -620,30 +624,63 @@ class ItemPainter extends CustomPainter {
     leaf(1, 1);
   }
 
-  void _flower(Canvas canvas) {
-    canvas.save();
-    canvas.translate(-.5, .2);
-    _contact(canvas, const Rect.fromLTRB(-.36, -.2, .42, .44));
-    for (var i = 0; i < 5; i++) {
-      canvas.save();
-      canvas.rotate(i * math.pi * 2 / 5 - .2);
-      const petal = Rect.fromLTRB(-.18, -.46, .18, -.04);
-      canvas.drawOval(
-        petal,
-        _shade(petal, const Color(0xffffb7cf), const Color(0xffdd5f8d)),
-      );
-      canvas.restore();
-    }
-    final heart = Rect.fromCircle(center: Offset.zero, radius: .16);
-    canvas.drawOval(
-      heart,
+  /// An idea, lit above the head.
+  void _bulb(Canvas canvas) {
+    canvas.scale(.82, .82);
+    canvas.translate(0, -.42);
+    const center = Offset(0, -.02);
+    canvas.drawCircle(
+      center,
+      .62,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xffffe9a3).withValues(alpha: .75),
+            const Color(0xffffe9a3).withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromCircle(center: center, radius: .62)),
+    );
+    final glass = Path()
+      ..moveTo(-.13, .25)
+      ..cubicTo(-.13, .14, -.32, .08, -.32, -.12)
+      ..cubicTo(-.32, -.32, -.17, -.44, 0, -.44)
+      ..cubicTo(.17, -.44, .32, -.32, .32, -.12)
+      ..cubicTo(.32, .08, .13, .14, .13, .25)
+      ..close();
+    canvas.drawPath(
+      glass,
       Paint()
         ..shader = const RadialGradient(
-          center: Alignment(-.4, -.5),
-          colors: [Color(0xfffff0b8), Color(0xffeeb347)],
-        ).createShader(heart),
+          center: Alignment(-.3, -.35),
+          colors: [Color(0xfffffbe4), Color(0xffffcf4d)],
+        ).createShader(glass.getBounds()),
     );
-    canvas.restore();
+    canvas.drawPath(
+      Path()
+        ..moveTo(-.1, .08)
+        ..lineTo(-.05, -.08)
+        ..lineTo(0, .02)
+        ..lineTo(.05, -.08)
+        ..lineTo(.1, .08),
+      Paint()
+        ..color = const Color(0xffc07a16)
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = .04,
+    );
+    const base = Rect.fromLTRB(-.14, .25, .14, .42);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(base, const Radius.circular(.06)),
+      _shade(base, const Color(0xffc9d0dc), const Color(0xff737d90)),
+    );
+    canvas.drawLine(
+      const Offset(-.13, .33),
+      const Offset(.13, .33),
+      Paint()
+        ..color = const Color(0xff555e70)
+        ..strokeWidth = .025,
+    );
   }
 
   void _boat(Canvas canvas) {

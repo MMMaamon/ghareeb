@@ -178,25 +178,35 @@ function suspendCase86(db, reviewer, ticket, hours, now) {
 
 const accountCase86 = r => r.kind === 'safetyCase' && r.id.startsWith('account:');
 
+// Two reports can stop the same account. It is one account to the owner and to
+// the member, stopped until the later end, and one decision to bring back.
+const stops86 = c => c.rows.filter(r => accountCase86(r) && r.data.until > c.now);
+
 /** Accounts stopped now, for the owner. Any earlier end is the owner's call. */
 function suspended86(c) {
-  return c.rows.filter(r => accountCase86(r) && r.data.until > c.now && ghUuid.test(r.target) && c.members.has(r.target))
-    .sort((a, b) => b.created_at - a.created_at)
+  const latest = new Map();
+  for (const row of stops86(c)) {
+    if (!ghUuid.test(row.target) || !c.members.has(row.target)) continue;
+    if (!(latest.get(row.target)?.data.until >= row.data.until)) latest.set(row.target, row);
+  }
+  return [...latest.values()].sort((a, b) => b.created_at - a.created_at)
     .map(r => ({ ...c.members.get(r.target), id: r.id, until: ghDate(r.data.until), at: ghDate(r.created_at) }));
 }
 
 /** The member's own notice, next to decisions about their posts. */
 function ownSuspension86(c) {
-  return c.rows.filter(r => accountCase86(r) && r.target === c.me && r.data.until > c.now)
+  return stops86(c).filter(r => r.target === c.me).sort((a, b) => b.data.until - a.data.until).slice(0, 1)
     .map(r => ({ post: 'account', reason: 'private', reply: false, status: 'hidden', mine: false,
       date: ghDate(r.created_at), until: ghDate(r.data.until) }));
 }
 
 function lift86(c, id) {
-  const row = c.rows.find(r => accountCase86(r) && r.id === id && r.data.until > c.now);
-  if (!row) ghFail('gh_missing', 404);
-  c.save({ ...row, data: { ...row.data, status: 'restored', until: 0,
-    history: [...row.data.history, { choice: 'lift', by: c.me, at: c.now }] } });
+  const chosen = stops86(c).find(r => r.id === id);
+  if (!chosen) ghFail('gh_missing', 404);
+  for (const row of stops86(c).filter(r => r.target === chosen.target)) {
+    c.save({ ...row, data: { ...row.data, status: 'restored', until: 0,
+      history: [...row.data.history, { choice: 'lift', by: c.me, at: c.now }] } });
+  }
 }
 
 // Everything public the member wrote, and their choices, in one readable file.

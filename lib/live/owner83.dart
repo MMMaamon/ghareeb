@@ -36,6 +36,7 @@ class _OwnerPanel83 extends ConsumerStatefulWidget {
 class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
   _OwnerTab83 tab = _OwnerTab83.overview;
   final notice = TextEditingController(), link = TextEditingController();
+  final _healthCard = GlobalKey();
   Json? data;
   bool busy = false;
   String? error;
@@ -319,7 +320,7 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
         child: _Figures83(figures),
       ),
       if (view['health'] case final Json health)
-        _Health86(health, backup: enabled ? copyNow : null),
+        _Health86(health, key: _healthCard, backup: enabled ? copyNow : null),
       if (spoken)
         _Card83(
           title: context.tr('مشاركات وردود كل يوم'),
@@ -378,7 +379,16 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
             context.tr('الموقع فيه أعطال'),
             context.tr('التفاصيل في «حالة الموقع».'),
             (health['faults'] as Json)['today'] as int,
-            () {},
+            () {
+              final card = _healthCard.currentContext;
+              if (card == null) return;
+              Scrollable.ensureVisible(
+                card,
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 260),
+              );
+            },
           ),
         // Before anybody has joined there is little to lose.
         if (((view['figures'] as Json)['totals'] as Json)['members'] as int >

@@ -81,22 +81,24 @@ class _PlaceFeatureState70 extends State<_PlaceFeature70> {
         next ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
       ),
     );
+    final counter = Text(
+      '$page / $count',
+      key: const ValueKey('place-home70-count'),
+      textDirection: TextDirection.ltr,
+      style: const TextStyle(
+        color: Colors.white,
+        fontWeight: FontWeight.w700,
+        fontSize: 13,
+      ),
+    );
+    // A swipe turns the page on a phone. Nobody using a screen reader or a
+    // mouse should have to find that out.
+    final buttons =
+        MediaQuery.sizeOf(context).width >= 600 ||
+        MediaQuery.accessibleNavigationOf(context);
     final control = Row(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        arrow(false),
-        Text(
-          '$page / $count',
-          key: const ValueKey('place-home70-count'),
-          textDirection: TextDirection.ltr,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.w700,
-            fontSize: 13,
-          ),
-        ),
-        arrow(true),
-      ],
+      children: [arrow(false), counter, arrow(true)],
     );
 
     return LayoutBuilder(
@@ -137,10 +139,7 @@ class _PlaceFeatureState70 extends State<_PlaceFeature70> {
                     const SizedBox(width: 7),
                   ],
                   Expanded(child: title),
-                  // A swipe still turns the page on a phone.
-                  if (rounds.length > 1 &&
-                      MediaQuery.sizeOf(context).width >= 600)
-                    control,
+                  if (rounds.length > 1) buttons ? control : counter,
                 ],
               ),
             Semantics(

@@ -95,7 +95,7 @@ class _DesignState86 extends ConsumerState<_Design86> {
             key: const ValueKey('design86-random'),
             tooltip: context.tr('فاجئني'),
             onPressed: surprise,
-            icon: const Icon(Icons.casino_outlined),
+            icon: const Icon(Icons.shuffle_rounded),
           ),
           IconButton(
             key: const ValueKey('design86-reset'),
@@ -224,7 +224,9 @@ class _DesignState86 extends ConsumerState<_Design86> {
             ),
           ),
           Text(
-            context.tr('لقبك ورقمك ثابتين مهما غيّرت الشكل.'),
+            context.tr(
+              'لقبك ورقمك ثابتين. كل الاختيارات محايدة، ومفيش فيها حاجة توضّح إنت راجل ولا ست.',
+            ),
             textAlign: TextAlign.center,
             style: TextStyle(color: c.onSurfaceVariant, height: 1.5),
           ),
@@ -270,7 +272,7 @@ class _DesignState86 extends ConsumerState<_Design86> {
     return LayoutBuilder(
       builder: (context, box) {
         final scale = MediaQuery.textScalerOf(context).scale(1);
-        final least = value == _Part86.figure ? 76.0 : 78.0 * scale;
+        final least = value == _Part86.figure ? 80.0 : 80.0 * scale;
         final columns = (box.maxWidth / least).floor().clamp(2, 8);
         final width = (box.maxWidth - 8 * (columns - 1)) / columns;
         return Wrap(
@@ -278,16 +280,18 @@ class _DesignState86 extends ConsumerState<_Design86> {
           runSpacing: 12,
           children: [
             for (var i = 0; i < count; i++)
-              SizedBox(width: width, child: _tile(value, i, chosen == i)),
+              SizedBox(
+                width: width,
+                child: _tile(value, i, chosen == i, math.min(84, width - 12)),
+              ),
           ],
         );
       },
     );
   }
 
-  Widget _tile(_Part86 value, int i, bool chosen) {
+  Widget _tile(_Part86 value, int i, bool chosen, double size) {
     final c = Theme.of(context).colorScheme;
-    const size = 62.0;
     final (Look next, String name, Widget art) = switch (value) {
       _Part86.figure => (
         look.copyWith(figure: i),
