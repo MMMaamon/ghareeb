@@ -31,11 +31,16 @@ async function events72(request,env) {
   const me=await ghActor(request,env);
   if(!me||request.headers.get('X-Ghareeb-Viewer')!==me.id)ghFail('gh_session',403);
   const fingerprint=await gaFingerprint(request);
+  // The one group whose page is open. Only a member hears that it moved.
+  const asked=request.headers.get('X-Ghareeb-Room');
+  const room=asked&&ghUuid.test(asked)?asked.toLowerCase():null;
   const query=env.DB.prepare(`SELECT (SELECT version FROM g72_versions WHERE id='public') AS v, s.social,s.direct
+    ${room?`,(SELECT g.version FROM g87_people p CROSS JOIN g87_groups g ON g.id=p.room
+      WHERE p.room=?4 AND p.member=m.id AND p.role IN ${roomIn87}) AS room`:''}
     FROM g47_members m JOIN g48_sessions x ON x.account_id=m.account_key
     LEFT JOIN g72_signals s ON m.id=s.member
-    WHERE m.id=? AND x.fingerprint=? AND x.expires_at>?`);
-  const check=()=>query.bind(me.id,fingerprint,Date.now()).first();
+    WHERE m.id=?1 AND x.fingerprint=?2 AND x.expires_at>?3`);
+  const check=()=>query.bind(me.id,fingerprint,Date.now(),...(room?[room]:[])).first();
   let last=await check(),closed=false,timer;
   if(!last)ghFail('gh_session',403);
   const encoder=new TextEncoder();
@@ -51,6 +56,7 @@ async function events72(request,env) {
           if(!next){send('revoked');out.close();return;}
           if(next.v!==last.v||next.social!==last.social)send('feed');
           if(next.direct!==last.direct)send('direct');
+          if(next.room!==last.room)send('room');
           last=next;
           if(++ticks>=pulseTicks86){out.close();return;}
           if(ticks%4===0)out.enqueue(encoder.encode(': keepalive\n\n'));

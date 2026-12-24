@@ -133,7 +133,7 @@ async function clientFault86(env, me, input, now) {
 // Sign-ins, limits, push subscriptions and live signals are left behind.
 const backupTables86 = ['g48_accounts', 'g47_members', 'g47_entries', 'g47_follows', 'g47_blocks', 'g47_saved',
   'g47_impacts', 'g47_reports', 'g47_direct', 'g47_direct_reports', 'g48_watch', 'g72_items', 'g72_versions',
-  'g72_dm_meta', 'g72_dm_prefs'];
+  'g72_dm_meta', 'g72_dm_prefs', 'g87_groups', 'g87_people', 'g87_lines'];
 
 async function backup86(env, me, input, now) {
   if (launchOwner75(env) !== me.id) ghFail('gh_forbidden', 403);
@@ -214,7 +214,7 @@ function lift86(c, id) {
 async function mine86(env, me, now) {
   const db = env.DB;
   await gaThrottle(db, await gaSecret(env), 'mine86', me.id, ghDay, 10, now);
-  const [entries, items, follows, blocks, saved, impacts, direct] = (await db.batch([
+  const [entries, items, follows, blocks, saved, impacts, direct, groups, said] = (await db.batch([
     db.prepare(`SELECT id,topic,kind,body,intent,parent_id,reply_to,created_at FROM g47_entries
       WHERE author_id=? AND body IS NOT NULL ORDER BY created_at`).bind(me.id),
     db.prepare(`SELECT kind,scope,data,created_at FROM g72_items WHERE actor=? AND kind IN ('roundQuestion','roundAnswer',
@@ -224,8 +224,12 @@ async function mine86(env, me, now) {
     db.prepare('SELECT post,created_at FROM g47_saved WHERE actor=? ORDER BY created_at').bind(me.id),
     db.prepare('SELECT post,kind,created_at FROM g47_impacts WHERE actor=? ORDER BY created_at').bind(me.id),
     db.prepare('SELECT COUNT(CASE WHEN sender=?1 THEN 1 END) AS sent, COUNT(CASE WHEN recipient=?1 THEN 1 END) AS received FROM g47_direct WHERE (sender=?1 OR recipient=?1) AND body IS NOT NULL').bind(me.id),
+    db.prepare(`SELECT g.name,g.about,p.role,p.joined_at AS created_at FROM g87_people p JOIN g87_groups g ON g.id=p.room
+      WHERE p.member=? AND p.role<>'out' ORDER BY p.joined_at`).bind(me.id),
+    db.prepare(`SELECT g.name AS "group",l.body,l.created_at FROM g87_lines l JOIN g87_groups g ON g.id=l.room
+      WHERE l.author=? ORDER BY l.created_at`).bind(me.id),
   ])).map(r => r.results.map(row => row.created_at ? { ...row, created_at: ghDate(row.created_at) } : row));
   return ghReply({ ok: true, file: { app: 'Ghareeb', made: ghDate(now), me: ghProfile(me), entries,
     choices: items.map(r => ({ ...r, data: JSON.parse(r.data) })), follows, blocks, saved, reactions: impacts,
-    private_messages: direct[0] } });
+    open_groups: groups, group_messages: said, private_messages: direct[0] } });
 }

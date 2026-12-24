@@ -64,14 +64,16 @@ async function helpAPI75(env,me,input,now) {
     const data=JSON.parse(row.data);
     return ghReply({ok:true,scope:row.scope,reason:data.reason,closed:!!data.closed,
       ...(data.note?{note:data.note}:{}),...(data.copy?{copy:data.copy}:{}),...(data.thread?{thread:data.thread}:{}),
-      ...(data.answer?{answer:data.answer}:{})});
+      ...(data.answer?{answer:data.answer}:{}),...(data.room?{room:data.room.name,what:data.what}:{})});
   }
   if(task==='resolve'&&queue){
     const answer=ghText(input.answer,500);
     const hours=input.suspend;
     if(hours!==undefined && !suspendHours86.includes(hours))ghFail('gh_invalid');
-    const row=await db.prepare(`SELECT actor,target,scope FROM g72_items WHERE ${where} AND id=?`).bind(user,id).first();
+    const row=await db.prepare(`SELECT actor,target,scope,parent,data FROM g72_items WHERE ${where} AND id=? AND json_extract(data,'$.closed')=0`).bind(user,id).first();
     if(!row)ghFail('gh_missing',404);
+    const {remove}=input;
+    if(remove!==undefined&&(typeof remove!=='boolean'||row.scope!=='room'))ghFail('gh_invalid');
     if(hours!==undefined){
       if(row.scope==='support')ghFail('gh_invalid');
       // Reviewers are the owner's to remove, never each other's to stop.
@@ -80,7 +82,8 @@ async function helpAPI75(env,me,input,now) {
     const [done]=await db.batch([db.prepare(`UPDATE g72_items SET updated_at=?2,
       data=json_set(json_remove(data,'$.copy','$.thread'),'$.closed',1,'$.answer',?3,'$.reviewer',?1)
       WHERE ${where} AND id=?4 AND json_extract(data,'$.closed')=0 RETURNING id`)
-      .bind(user,now,answer,id), ...(hours===undefined?[]:suspendCase86(db,user,id,hours,now))]);
+      .bind(user,now,answer,id), ...(hours===undefined?[]:suspendCase86(db,user,id,hours,now)),
+      ...(row.scope==='room'?roomDecision87(db,row,remove===true):[])]);
     if(!done.results.length)ghFail('gh_missing',404);
     await reviewersPulse84(env,null,[row.actor,...(hours===undefined?[]:[row.target])]);
     return ghReply({ok:true});

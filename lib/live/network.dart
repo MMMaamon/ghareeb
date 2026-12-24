@@ -6,7 +6,7 @@ import 'image75_stub.dart' if (dart.library.js_interop) 'image75_web.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
-import 'package:flutter/foundation.dart' show kReleaseMode;
+import 'package:flutter/foundation.dart' show kReleaseMode, mapEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -186,6 +186,8 @@ part 'chat.dart';
 part 'care_offer.dart';
 part 'design86.dart';
 part 'ready86.dart';
+part 'groups87.dart';
+part 'room87.dart';
 
 class LiveNetwork extends ConsumerStatefulWidget {
   const LiveNetwork({super.key});

@@ -654,7 +654,7 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
             inbox(
               'private',
               Icons.forum_outlined,
-              context.tr('بلاغات الرسايل الخاصة'),
+              context.tr('بلاغات الرسايل والمجموعات'),
               context.tr('مفيش بلاغات مفتوحة'),
             ),
             const Divider(height: 1),
@@ -774,6 +774,17 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
         _SuspendedList86(
           rows.cast<Json>(),
           enabled ? (row) => run('lift', {'id': row['id']}) : null,
+        ),
+      if (view['groups'] case final Json groups
+          when (groups['count'] as int) > 0)
+        _GroupPanel87(
+          groups,
+          enabled
+              ? (row) => run('group', {
+                  'group': row['id'],
+                  'stopped': row['stopped'] != true,
+                })
+              : null,
         ),
       _Launch75(widget.owner, retention: retention),
       Text(
@@ -957,7 +968,9 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
     'keep' => context.tr('تثبيت القرار'),
     'close' => context.tr('إغلاق البلاغ'),
     'pause' => context.tr('إخفاء وإيقاف مؤقت'),
-    'suspend' => context.tr('إيقاف حساب بعد بلاغ خاص'),
+    'suspend' => context.tr('إيقاف حساب بعد بلاغ'),
+    'groupStop' => context.tr('إيقاف مجموعة'),
+    'groupOpen' => context.tr('رجوع مجموعة'),
     'lift' => context.tr('رجوع حساب موقوف'),
     _ => context.tr('إخفاء للجميع'),
   };

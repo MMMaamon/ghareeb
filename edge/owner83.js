@@ -153,7 +153,7 @@ async function ownerView83(env, me, now, input) {
   wearLooks86(c);
   const items = await safetyReports72(c);
   const flagged = new Set(items.filter(r => ['referred', 'held', 'appealed'].includes(r.phase)).map(r => r.key));
-  const [figures, waiting, help, launch, own, health] = await Promise.all([
+  const [figures, waiting, help, launch, own, health, groups] = await Promise.all([
     figures83(db, now, days, offset), waiting83(c, flagged),
     helpWaiting84(db, c.me),
     db.prepare(`SELECT EXISTS(SELECT 1 FROM g72_items WHERE kind='gate75' AND actor=?1) AS gated,
@@ -162,7 +162,7 @@ async function ownerView83(env, me, now, input) {
       .bind(c.me, now).first(),
     db.prepare(`SELECT COUNT(*) AS n FROM g47_entries e WHERE author_id=? AND parent_id IS NULL AND ${seen83('e')}`)
       .bind(c.me).first(),
-    health86(db, now),
+    health86(db, now), roomPanel87(db),
   ]);
   const stats = await reviewMetrics73(c, items);
   const mine = items.filter(item => safetyQueue72(c, item));
@@ -177,7 +177,7 @@ async function ownerView83(env, me, now, input) {
     site: { gated: !!launch.gated, codes: launch.available, paused: site.paused === true, hold: site.hold ?? holdReports81,
       ...(site.notice?.until > now ? { notice: { text: site.notice.text, at: site.notice.at, until: ghDate(site.notice.until) } } : {}) },
     staff: staff.map(r => ({ ...c.members.get(r.actor), since: ghDate(r.created_at) })),
-    health, suspended: suspended86(c),
+    health, groups, suspended: suspended86(c),
     start: { posts: own.n, members: figures.totals.members - 1 },
     log: ownerLog83(c, site) });
 }
@@ -231,6 +231,18 @@ async function ownerAPI83(env, me, input, now) {
       }
       entry = { what: input.enabled ? 'staffOn' : 'staffOff', name: c.members.get(member)?.name ?? null };
       c.notify.add(member);
+      everyone = false;
+    } else if (action === 'group') {
+      // An open group can be stopped without a report. Its members keep what
+      // was said, and nobody can join or write until it is opened again.
+      if (typeof input.stopped !== 'boolean') ghFail('gh_invalid');
+      const id = ghId(input.group);
+      const room = await env.DB.prepare('SELECT name,status FROM g87_groups WHERE id=?').bind(id).first();
+      if (!room) ghFail('gh_missing', 404);
+      same = (room.status === 'stopped') === input.stopped;
+      c.write(env.DB.prepare('UPDATE g87_groups SET status=?,version=version+1 WHERE id=?')
+        .bind(input.stopped ? 'stopped' : 'open', id));
+      entry = { what: input.stopped ? 'groupStop' : 'groupOpen', name: room.name };
       everyone = false;
     } else if (action === 'lift') {
       // The case keeps its own history, so the log needs no second line.

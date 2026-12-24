@@ -1242,7 +1242,8 @@ class _EntryActions extends ConsumerWidget {
               : ctx.tr('تابع من هنا'),
           key: ValueKey('circle-follow-menu-$entryId'),
         ),
-      if (e.parent != null) ?_branchWatchMenu71(ctx, s, e),
+      if (e.parent != null)
+        if (_branchWatchMenu71(ctx, s, e) case final item?) item,
       watch,
       share,
       if (ways.isNotEmpty) ...[

@@ -26,9 +26,12 @@ Json _person(String id, String name) => {
 };
 
 class _Site {
-  _Site({this.count = 12, this.reviewer = false});
+  _Site({this.count = 12, this.reviewer = false, this.what});
   final int count;
   final bool reviewer;
+
+  /// 'line' or 'group' when the open report came from an open group.
+  final String? what;
   final reports = <Json>[];
   final revealed = <String>[];
   int open = 1;
@@ -82,7 +85,7 @@ class _Site {
               if (reviewer && open > 0)
                 {
                   'id': _ticket,
-                  'scope': 'direct',
+                  'scope': what == null ? 'direct' : 'room',
                   'reason': 'abuse',
                   'closed': false,
                   'at': '2026-04-08T16:20:00Z',
@@ -92,7 +95,8 @@ class _Site {
         case 'read':
           return json({
             'ok': true,
-            'scope': 'direct',
+            'scope': what == null ? 'direct' : 'room',
+            if (what != null) ...{'what': what, 'room': 'كتاب أو فيلم'},
             'reason': 'abuse',
             'closed': false,
             'thread': [
@@ -360,4 +364,34 @@ void main() {
     expect(site.reports.single['suspend'], 168);
     await _finish(t);
   });
+
+  for (final what in const ['line', 'group']) {
+    testWidgets('A report from an open group removes the $what if chosen', (
+      t,
+    ) async {
+      final site = _Site(reviewer: true, what: what);
+      await _start(t, site, const Size(390, 844));
+      await t.tap(key('live-tab-4'));
+      await t.pumpAndSettle();
+      await _tap(t, key('account-safety67'));
+      await _tap(t, key('manage75-help'));
+      await _tap(t, key('help75-queue-true'));
+      expect(find.textContaining('بلاغ من مجموعة مفتوحة'), findsOneWidget);
+      await _tap(t, key('help75-item-$_ticket'));
+      expect(find.text('المجموعة: كتاب أو فيلم'), findsOneWidget);
+      await t.scrollUntilVisible(
+        key('help75-text'),
+        140,
+        scrollable: find.byType(Scrollable).hitTestable().first,
+      );
+      await t.enterText(key('help75-text'), 'شكرًا، اتراجع البلاغ.');
+      await t.pumpAndSettle();
+      // Nothing is removed unless the reviewer chooses it.
+      expect(t.widget<CheckboxListTile>(key('help87-remove')).value, isFalse);
+      await _tap(t, key('help87-remove'));
+      await _tap(t, find.text('ردّ واقفل البلاغ'));
+      expect(site.reports.single['remove'], isTrue);
+      await _finish(t);
+    });
+  }
 }

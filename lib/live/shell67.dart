@@ -88,7 +88,7 @@ class _Shell67 extends ConsumerWidget {
       key: ValueKey('live-badge-$i'),
       isLabelVisible:
           (i == 2 && (pending || s.activity.any(s.unread))) ||
-          (i == 3 && s.hasUnreadDirect) ||
+          (i == 3 && (s.hasUnreadDirect || _groupNews87(s) > 0)) ||
           (i == 4 && (pending || review)),
       child: i == 7
           ? PersonaAvatar(index: me.avatar, size: 27)
@@ -161,9 +161,12 @@ class _Shell67 extends ConsumerWidget {
           friends(),
           ListTile(
             key: const ValueKey('groups67'),
-            leading: const Icon(Icons.forum_outlined),
-            title: Text(context.tr('مجموعاتي')),
-            onTap: () => _openTies67(context, rooms: true),
+            leading: Badge(
+              isLabelVisible: _groupNews87(s) > 0,
+              child: const Icon(Icons.forum_outlined),
+            ),
+            title: Text(context.tr('المجموعات')),
+            onTap: () => _openGroups87(context),
           ),
           safety(),
           if (_owner83(s))

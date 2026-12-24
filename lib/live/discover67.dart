@@ -231,6 +231,10 @@ class _Discover67State extends ConsumerState<_Discover67> {
               children: [
                 const _Meet69(),
                 const SizedBox(height: 8),
+                if (_groupsOn87(ref)) ...[
+                  const _GroupsDoor87(),
+                  const SizedBox(height: 10),
+                ],
                 Wrap(
                   crossAxisAlignment: WrapCrossAlignment.center,
                   alignment: WrapAlignment.spaceBetween,

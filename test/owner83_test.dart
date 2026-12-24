@@ -23,7 +23,7 @@ class _Site {
   final writes = <Json>[], staff = <Json>[], log = <Json>[];
   final bool owner, busy;
   Json? notice;
-  bool paused = false;
+  bool paused = false, groupStopped = false;
   int hold = 3;
 
   String get now => DateTime.now().toUtc().toIso8601String();
@@ -95,6 +95,19 @@ class _Site {
         'notice': ?notice,
       },
       'staff': staff,
+      'groups': {
+        'count': busy ? 1 : 0,
+        'items': [
+          if (busy)
+            {
+              'id': 'group-1',
+              'name': 'كتاب أو فيلم',
+              'people': 12,
+              'lines': 40,
+              if (groupStopped) 'stopped': true,
+            },
+        ],
+      },
       'start': {'posts': busy ? 9 : 1, 'members': busy ? 39 : 0},
       'log': log.reversed.toList(),
     };
@@ -140,6 +153,9 @@ class _Site {
             'what': notice == null ? 'noticeOff' : 'noticeOn',
             'at': now,
           });
+        case 'group':
+          expect(data['group'], 'group-1');
+          groupStopped = data['stopped'] as bool;
         case 'pause':
           paused = data['enabled'] as bool;
         case 'hold':
@@ -362,6 +378,24 @@ void main() {
     await _confirm(t, 'تأكيد');
     expect(site.writes.last['enabled'], false);
     expect(key('owner83-staff-$_member'), findsNothing);
+    await _finish(t);
+  });
+
+  testWidgets('An open group is stopped and brought back', (t) async {
+    final site = _Site(busy: true);
+    await _start(t, site, const Size(390, 844));
+    await _panel(t);
+    await _tap(t, 'owner83-people');
+    await t.dragUntilVisible(find.text('وقّفها'), _page, const Offset(0, -140));
+    await t.pumpAndSettle();
+    expect(find.text('أعضاء 12 · رسايل 40'), findsOneWidget);
+    await t.tap(find.text('وقّفها'));
+    await t.pumpAndSettle();
+    expect(site.groupStopped, isTrue);
+    expect(find.text('متوقفة'), findsOneWidget);
+    await t.tap(find.text('رجّعها'));
+    await t.pumpAndSettle();
+    expect(site.groupStopped, isFalse);
     await _finish(t);
   });
 

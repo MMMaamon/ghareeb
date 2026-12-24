@@ -11,6 +11,7 @@ String _helpReason75(BuildContext context, Object? reason) => switch (reason) {
 
 String _helpTopic75(BuildContext context, Object? scope) => switch (scope) {
   'group' => context.tr('بلاغ من مجموعة'),
+  'room' => context.tr('بلاغ من مجموعة مفتوحة'),
   'direct' => context.tr('بلاغ من محادثة خاصة'),
   _ => context.tr('طلب مساعدة'),
 };
@@ -93,6 +94,9 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
   String? id, error;
   int page = 0, epoch = 0;
   int? suspend;
+
+  /// Takes the reported words, or the whole open group, off the site.
+  bool remove = false;
   bool get reporting => widget.peer != null;
 
   /// How many messages go with the report, counting the reported one.
@@ -186,6 +190,7 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
     text.clear();
     composing = false;
     suspend = null;
+    remove = false;
     draftId = _newId();
   }
 
@@ -215,7 +220,12 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
     final next = await call(
       key != null ? 'resolve' : 'create',
       key != null
-          ? {'id': key, 'answer': note, if (suspend != null) 'suspend': suspend}
+          ? {
+              'id': key,
+              'answer': note,
+              if (suspend != null) 'suspend': suspend,
+              if (remove) 'remove': true,
+            }
           : draft(scope, note),
     );
     if (!mounted || next == null || !current()) return;
@@ -289,7 +299,7 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
             reporting
                 ? context.tr('إبلاغ عن الرسالة')
                 : switch (widget.part) {
-                    'private' => context.tr('بلاغات الرسايل الخاصة'),
+                    'private' => context.tr('بلاغات الرسايل والمجموعات'),
                     'support' => context.tr('طلبات الدعم'),
                     _ => context.tr('الدعم والبلاغات'),
                   },
@@ -425,6 +435,11 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
                       children: [
                         title(_helpTopic75(context, item['scope'])),
                         Text(_helpReason75(context, item['reason'])),
+                        if (item['room'] case final String room)
+                          Text(
+                            context.tr('المجموعة: {0}', [room]),
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
                         if (item['note'] case final String note) words(note),
                         if (item['copy'] case final String copy) ...[
                           Text(
@@ -500,6 +515,31 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
                     onChanged: (_) => setState(() {}),
                   ),
                 ],
+                if (responding && item['scope'] == 'room')
+                  CheckboxListTile(
+                    key: const ValueKey('help87-remove'),
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: remove,
+                    title: Text(
+                      item['what'] == 'group'
+                          ? context.tr('وقّف المجموعة')
+                          : context.tr('احذف الرسالة من المجموعة'),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(
+                      item['what'] == 'group'
+                          ? context.tr(
+                              'الأعضاء يقدروا يقروا القديم. محدش يدخل أو يكتب لحد ما المالك يرجّعها.',
+                            )
+                          : context.tr(
+                              'لو سبتها، الرسالة هتفضل ومش هتختفي تاني ببلاغات جديدة.',
+                            ),
+                    ),
+                    onChanged: enabled
+                        ? (value) => setState(() => remove = value == true)
+                        : null,
+                  ),
                 if (responding && item['scope'] != 'support')
                   _Suspend86(
                     hours: suspend,

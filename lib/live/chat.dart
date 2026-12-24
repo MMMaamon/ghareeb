@@ -275,7 +275,16 @@ class _LiveInboxState extends _DirectState<_LiveInbox> {
                         ),
                       ],
                     ),
-                    if (_readCommunity72(ref))
+                    if (_groupsOn87(ref))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 14, top: 4),
+                        child: _GroupsDoor87(
+                          back: () async {
+                            if (current) await load();
+                          },
+                        ),
+                      )
+                    else if (_readCommunity72(ref))
                       Padding(
                         padding: const EdgeInsets.only(bottom: 12, top: 4),
                         child: FilledButton.tonalIcon(

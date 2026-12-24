@@ -2152,9 +2152,12 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
           ),
           ListTile(
             key: const ValueKey('account-groups67'),
-            leading: const Icon(Icons.forum_outlined),
-            title: Text(context.tr('مجموعاتي')),
-            onTap: () => _openTies67(context, rooms: true),
+            leading: Badge(
+              isLabelVisible: _groupNews87(s) > 0,
+              child: const Icon(Icons.forum_outlined),
+            ),
+            title: Text(context.tr('المجموعات')),
+            onTap: () => _openGroups87(context),
           ),
           ListTile(
             key: const ValueKey('account-safety67'),

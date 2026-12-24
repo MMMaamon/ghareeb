@@ -1119,9 +1119,9 @@ export async function social(request, env) {
       if(typeof context72==='function'){
         if(!me)return ghReply({signedIn:true,me:null,extended72:true});
         // Taken before the read, so a write that lands in between is seen next.
-        const {same,tide}=await readTide86(request,env,me,Date.now());
-        if(same)return ghReply({signedIn:true,same:true});
-        return ghReply({...await feed72(env,me,new URL(request.url).searchParams),tide});
+        const {same,tide,rooms}=await readTide86(request,env,me,Date.now());
+        if(same)return ghReply({signedIn:true,same:true,...rooms});
+        return ghReply({...await feed72(env,me,new URL(request.url).searchParams),tide,...rooms});
       }
       return ghReply(me ? await ghSnapshot(db, me, new URL(request.url).searchParams) : { signedIn: true, me: null });
     }
