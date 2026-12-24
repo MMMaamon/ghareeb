@@ -33,6 +33,11 @@ enum AppPalette {
       return base.copyWith(
         primary: accent(dark),
         onPrimary: dark ? base.onPrimary : Colors.white,
+        // The generated light tone is a neon behind whole tiles and messages.
+        primaryContainer: dark
+            ? base.primaryContainer
+            : Color.alphaBlend(_light.withValues(alpha: .13), Colors.white),
+        onPrimaryContainer: dark ? base.onPrimaryContainer : _light,
         surface: dark ? base.surfaceContainer : Colors.white,
         surfaceContainerLow: dark
             ? base.surfaceContainerHigh
