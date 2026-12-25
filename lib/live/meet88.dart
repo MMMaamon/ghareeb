@@ -128,14 +128,27 @@ typedef _Pick88 = ({String scene, int vote, String? why});
 /// Somebody the page knows without asking the server: a friend whose link was
 /// opened, or a drawn example. It follows the same steps as a real meeting.
 class _Local88 {
-  const _Local88({required this.look, required this.picks, this.drawn = false});
+  const _Local88({
+    required this.look,
+    required this.picks,
+    this.drawn = false,
+    this.reply = false,
+  });
   final int look;
   final List<_Pick88> picks;
 
   /// Made up by the team to try the idea, and always said to be.
   final bool drawn;
 
-  Json view(List<int> mine, List<int> guess) {
+  /// The friend already played this visitor's own link.
+  final bool reply;
+
+  /// [known] holds what the member already answered elsewhere, by situation.
+  Json view(
+    List<int> mine,
+    List<int> guess, {
+    Map<String, int> known = const {},
+  }) {
     final step = guess.length, done = step == picks.length;
     final face = Look.of(look);
     int count(List<int> list) => [
@@ -166,6 +179,7 @@ class _Local88 {
           if (step > 0) 'sky': face.shownSky,
           if (step > 1) ...{'figure': face.figure, 'scene': face.scene},
         },
+        if (known[picks[step].scene] case final own?) 'own': own,
       },
       'hits': count(guess),
       'same': count(mine),
@@ -553,6 +567,7 @@ class _Meet88 extends ConsumerStatefulWidget {
 class _MeetState88 extends ConsumerState<_Meet88> {
   final scroll = ScrollController();
   final _mine = <int>[], _guess = <int>[];
+  Map<String, int> _known = const {};
   Json? meet;
   int? mine, guess;
 
@@ -566,10 +581,27 @@ class _MeetState88 extends ConsumerState<_Meet88> {
   void initState() {
     super.initState();
     if (local != null) {
-      meet = local!.view(_mine, _guess);
+      _recall();
+      if (widget.viewer != null) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => unawaited(ref.read(_meetProvider88.notifier).load()),
+        );
+      }
     } else {
       WidgetsBinding.instance.addPostFrameCallback((_) => start());
     }
+  }
+
+  /// A friend who sent a link gets one back about the same situations, and
+  /// should not have to answer them again.
+  void _recall() {
+    final card = ref.read(_meetProvider88)?['card'] as Json?;
+    _known = {
+      for (final p in _tieItems(card?['picks']))
+        p['scene'] as String: p['vote'] as int,
+    };
+    meet = local!.view(_mine, _guess, known: _known);
+    mine = meet!['own'] as int?;
   }
 
   @override
@@ -619,7 +651,7 @@ class _MeetState88 extends ConsumerState<_Meet88> {
     if (local != null) {
       _mine.add(mine!);
       _guess.add(vote);
-      return _learn(local!.view(_mine, _guess));
+      return _learn(local!.view(_mine, _guess, known: _known));
     }
     final control = ref.read(_meetProvider88.notifier);
     try {
@@ -677,6 +709,10 @@ class _MeetState88 extends ConsumerState<_Meet88> {
   Widget build(BuildContext context) {
     final s = ref.watch(liveProvider);
     if (s.me?.id != widget.viewer) return const Scaffold();
+    ref.listen(_meetProvider88, (_, _) {
+      // The card came in after the page. Whoever already began stays put.
+      if (local != null && _mine.isEmpty && mine == null) setState(_recall);
+    });
     final now = meet;
     final size = MediaQuery.sizeOf(context);
     final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
@@ -1283,15 +1319,26 @@ class _Finale88 extends ConsumerWidget {
                 icon: const Icon(Icons.auto_stories_outlined, size: 19),
                 label: Text(context.tr('شوف مواقفه')),
               ),
+              OutlinedButton.icon(
+                key: const ValueKey('meet89-send'),
+                onPressed: () => _sendResult89(context, meet),
+                icon: Icon(
+                  canSend82 ? Icons.ios_share_rounded : Icons.copy_rounded,
+                  size: 19,
+                ),
+                label: Text(
+                  canSend82
+                      ? context.tr('ابعت النتيجة')
+                      : context.tr('انسخ النتيجة'),
+                ),
+              ),
             ],
           ),
           if (card != null && card['open'] != true) ...[
             const SizedBox(height: 18),
             const _YourTurn88(),
           ],
-        ] else if (!signed)
-          _JoinAfter88(local: local!, mine: mine)
-        else ...[
+        ] else ...[
           Text(
             local!.drawn
                 ? context.tr(
@@ -1304,6 +1351,13 @@ class _Finale88 extends ConsumerWidget {
             style: const TextStyle(height: 1.7, fontSize: 16),
           ),
           const SizedBox(height: 16),
+          if (!local!.drawn) ...[
+            _SendBack89(meet: meet, local: local!, mine: mine),
+            const SizedBox(height: 18),
+          ],
+        ],
+        if (local != null && !signed) _JoinAfter88(local: local!, mine: mine),
+        if (local != null && signed) ...[
           if (card != null && card['open'] != true)
             _YourTurn88(local: local, mine: mine)
           else
@@ -1400,23 +1454,36 @@ class _JoinAfter88 extends ConsumerWidget {
   final _Local88 local;
   final List<int> mine;
 
+  /// After a friend's link, answering the friend comes first.
+  Widget _join({
+    required Key key,
+    required ButtonStyle style,
+    required VoidCallback onPressed,
+    required Widget child,
+  }) => local.drawn
+      ? FilledButton(key: key, style: style, onPressed: onPressed, child: child)
+      : FilledButton.tonal(
+          key: key,
+          style: style,
+          onPressed: onPressed,
+          child: child,
+        );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(
-        local.drawn
-            ? context.tr(
-                'كده بالظبط بتقابل عضو حقيقي: غريب واحد كل يوم، وفي الآخر تسأله «ليه؟».',
-              )
-            : context.tr(
-                'اسأله بنفسك اختار كده ليه. وبعدها جرّب العكس: اعمل شخصيتك وابعتله لينكك، وشوف يعرفك ولا لأ.',
-              ),
-        textAlign: TextAlign.center,
-        style: const TextStyle(height: 1.7, fontSize: 16),
-      ),
-      const SizedBox(height: 16),
-      FilledButton(
+      if (!local.drawn) ...[
+        Text(
+          context.tr(
+            'عايز تقابل غريب جديد كل يوم؟ اعمل حساب، وإجاباتك هتبقى على كارتك.',
+          ),
+          textAlign: TextAlign.center,
+          style: const TextStyle(height: 1.7, fontSize: 16),
+        ),
+        const SizedBox(height: 12),
+      ],
+      _join(
         key: const ValueKey('meet88-join'),
         style: FilledButton.styleFrom(minimumSize: const Size(0, 50)),
         onPressed: () {

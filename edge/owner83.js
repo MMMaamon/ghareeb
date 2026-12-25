@@ -153,7 +153,7 @@ async function ownerView83(env, me, now, input) {
   wearLooks86(c);
   const items = await safetyReports72(c);
   const flagged = new Set(items.filter(r => ['referred', 'held', 'appealed'].includes(r.phase)).map(r => r.key));
-  const [figures, waiting, help, launch, own, health, groups] = await Promise.all([
+  const [figures, waiting, help, launch, own, health, groups, strangers] = await Promise.all([
     figures83(db, now, days, offset), waiting83(c, flagged),
     helpWaiting84(db, c.me, true),
     db.prepare(`SELECT EXISTS(SELECT 1 FROM g72_items WHERE kind='gate75' AND actor=?1) AS gated,
@@ -162,7 +162,7 @@ async function ownerView83(env, me, now, input) {
       .bind(c.me, now).first(),
     db.prepare(`SELECT COUNT(*) AS n FROM g47_entries e WHERE author_id=? AND parent_id IS NULL AND ${seen83('e')}`)
       .bind(c.me).first(),
-    health86(db, now), roomPanel87(db),
+    health86(db, now), roomPanel87(db), meetPanel89(db),
   ]);
   const stats = await reviewMetrics73(c, items);
   const mine = items.filter(item => safetyQueue72(c, item));
@@ -177,7 +177,7 @@ async function ownerView83(env, me, now, input) {
     site: { gated: !!launch.gated, codes: launch.available, paused: site.paused === true, hold: site.hold ?? holdReports81,
       ...(site.notice?.until > now ? { notice: { text: site.notice.text, at: site.notice.at, until: ghDate(site.notice.until) } } : {}) },
     staff: staff.map(r => ({ ...c.members.get(r.actor), since: ghDate(r.created_at) })),
-    health, groups, suspended: suspended86(c),
+    health, groups, strangers, suspended: suspended86(c),
     start: { posts: own.n, members: figures.totals.members - 1 },
     log: ownerLog83(c, site) });
 }

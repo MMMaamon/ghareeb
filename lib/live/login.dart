@@ -163,7 +163,7 @@ class _GhareebLoginState extends ConsumerState<_GhareebLogin> {
           keepLegacy: _keep,
           invite75: _register ? _invite75.text.trim() : '',
           stay: _stay,
-          joinAs: _register ? math.Random().nextInt(Look.figures) : null,
+          joinAs: _register ? ref.read(_pending75).figure : null,
         );
       }
       if (!mounted) return;

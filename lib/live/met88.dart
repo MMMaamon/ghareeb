@@ -172,6 +172,10 @@ class _MetState88 extends ConsumerState<_Met88> {
                   ],
                 ),
                 const SizedBox(height: 10),
+                if (came && card != null && card['met'] != 0) ...[
+                  _MirrorDoor89(card),
+                  const SizedBox(height: 12),
+                ],
                 if (failed)
                   TextButton(
                     onPressed: load,
@@ -708,12 +712,38 @@ class _Card88 extends ConsumerStatefulWidget {
 class _CardState88 extends ConsumerState<_Card88> {
   bool busy = false;
 
+  /// Answers from "If you were me" that could join the card in one tap.
+  int earlier = 0;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback(
-      (_) => unawaited(ref.read(_meetProvider88.notifier).load()),
-    );
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(ref.read(_meetProvider88.notifier).load());
+      unawaited(_older());
+    });
+  }
+
+  Future<void> _older() async {
+    try {
+      final reply = await ref.read(_meetProvider88.notifier).ask({
+        'op': 'earlier',
+      });
+      if (mounted) setState(() => earlier = reply['earlier'] as int? ?? 0);
+    } on Object {
+      // Only a shortcut. The card works without it.
+    }
+  }
+
+  Future<void> bring() async {
+    if (busy) return;
+    setState(() => busy = true);
+    final done = await _meetTry88(context, ref, {'op': 'bring'});
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      if (done != null) earlier = 0;
+    });
   }
 
   Future<void> act(Json fields) async {
@@ -817,6 +847,14 @@ class _CardState88 extends ConsumerState<_Card88> {
                         ),
                       ],
                       const SizedBox(height: 16),
+                      if (card['met'] != 0) ...[
+                        _MirrorDoor89(card),
+                        const SizedBox(height: 12),
+                      ],
+                      if (earlier > 0) ...[
+                        _Earlier89(count: earlier, bring: busy ? null : bring),
+                        const SizedBox(height: 12),
+                      ],
                       for (final pick in picks)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 10),
@@ -909,6 +947,48 @@ class _CardState88 extends ConsumerState<_Card88> {
   }
 }
 
+class _Earlier89 extends StatelessWidget {
+  const _Earlier89({required this.count, required this.bring});
+  final int count;
+  final VoidCallback? bring;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Container(
+      key: const ValueKey('earlier89'),
+      padding: const EdgeInsets.fromLTRB(15, 12, 15, 12),
+      decoration: BoxDecoration(
+        color: c.primaryContainer.withValues(alpha: .45),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            context.tr('إجاباتك القديمة في «لو كنت مكاني»: {0}', [
+              _num88(count),
+            ]),
+            style: const TextStyle(height: 1.6, fontWeight: FontWeight.w700),
+          ),
+          Text(
+            context.tr(
+              'اختيارك بس هو اللي بيتنقل، من غير الكلام اللي كتبته هناك.',
+            ),
+            style: TextStyle(color: c.onSurfaceVariant, height: 1.6),
+          ),
+          const SizedBox(height: 8),
+          FilledButton.tonal(
+            key: const ValueKey('earlier89-bring'),
+            onPressed: bring,
+            child: Text(context.tr('حطّهم على الكارت')),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PickSheet88 extends ConsumerStatefulWidget {
   const _PickSheet88({required this.scene, this.pick});
   final String scene;
@@ -942,7 +1022,7 @@ class _PickSheetState88 extends ConsumerState<_PickSheet88> {
         'op': 'pick',
         'scene': widget.scene,
         'vote': vote,
-        if (words.isNotEmpty) 'why': screenDemoText(words),
+        'why': words.isEmpty ? null : screenDemoText(words),
       });
       control.take(reply);
       if (mounted) closePage<void>(context);

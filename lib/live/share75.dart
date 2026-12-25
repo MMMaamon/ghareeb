@@ -63,9 +63,21 @@ List<({String id, int vote})>? challengeFocus75(Uri uri) {
       : null;
 }
 
-/// Three answers and a drawing, for a friend to guess. Like the older game,
-/// all of it is in the part of the link that never reaches a server.
-String meetLink88(int look, List<({String id, int vote})> picks) {
+/// Three answers and a drawing, for a friend to guess. [reply] marks the link
+/// that answers another one, so it is not answered with a third.
+typedef MeetLink88 = ({
+  int look,
+  List<({String id, int vote})> picks,
+  bool reply,
+});
+
+/// Like the older game, all of it is in the part of the link that never
+/// reaches a server.
+String meetLink88(
+  int look,
+  List<({String id, int vote})> picks, {
+  bool reply = false,
+}) {
   if (look < 0 ||
       look >= Look.count ||
       picks.length != 3 ||
@@ -75,12 +87,12 @@ String meetLink88(int look, List<({String id, int vote})> picks) {
       )) {
     throw ArgumentError('meet');
   }
-  return '$_site75#meet=1.$look.${picks.map((p) => "${p.id}-${p.vote}").join(".")}';
+  return '$_site75#meet=${reply ? 2 : 1}.$look.${picks.map((p) => "${p.id}-${p.vote}").join(".")}';
 }
 
-({int look, List<({String id, int vote})> picks})? meetFocus88(Uri uri) {
+MeetLink88? meetFocus88(Uri uri) {
   if (uri.fragment.length > 90 ||
-      !uri.fragment.startsWith('meet=1.') ||
+      !RegExp(r'^meet=[12]\.').hasMatch(uri.fragment) ||
       [
         'person',
         'post',
@@ -105,7 +117,11 @@ String meetLink88(int look, List<({String id, int vote})> picks) {
     result.add((id: pair.first, vote: int.parse(pair.last)));
   }
   return result.map((p) => p.id).toSet().length == 3
-      ? (look: look, picks: List.unmodifiable(result))
+      ? (
+          look: look,
+          picks: List.unmodifiable(result),
+          reply: uri.fragment.startsWith('meet=2'),
+        )
       : null;
 }
 
@@ -129,11 +145,14 @@ class _Pending75 {
       meet = meetFocus88(uri);
 
   /// A friend's three answers, and what this visitor answered to them.
-  ({int look, List<({String id, int vote})> picks})? meet;
+  MeetLink88? meet;
   List<_Pick88>? played;
 
   /// Rings when [played] arrives, so the page moves on to joining.
   final done = ValueNotifier(0);
+
+  /// The ghost a visitor sends back to a friend, and starts with on joining.
+  final figure = math.Random().nextInt(Look.figures);
 
   /// Kept until the member has signed in or joined.
   String? group;
@@ -154,13 +173,11 @@ final _pending75 = Provider<_Pending75>(
   (ref) => _Pending75(ref.watch(liveLocationProvider)),
 );
 
-_Local88 _linked88(({int look, List<({String id, int vote})> picks}) link) =>
-    _Local88(
-      look: link.look,
-      picks: [
-        for (final p in link.picks) (scene: p.id, vote: p.vote, why: null),
-      ],
-    );
+_Local88 _linked88(MeetLink88 link) => _Local88(
+  look: link.look,
+  reply: link.reply,
+  picks: [for (final p in link.picks) (scene: p.id, vote: p.vote, why: null)],
+);
 
 class _Preview75 extends ConsumerWidget {
   const _Preview75();

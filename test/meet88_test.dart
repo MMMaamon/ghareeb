@@ -46,8 +46,9 @@ class _Site {
   bool broken = false;
   Json news = {};
   bool open = false;
-  int met = 0;
+  int met = 0, earlier = 0;
   final picks = <Json>[];
+  Json mirror = {'people': 0, 'of': 0, 'hits': 0, 'scenes': <Json>[]};
 
   // Today's meeting.
   bool started = false;
@@ -203,6 +204,16 @@ class _Site {
         return {'card': card};
       case 'report':
         return {};
+      case 'mirror':
+        return {'mirror': mirror};
+      case 'earlier':
+        return {'earlier': earlier};
+      case 'bring':
+        for (var i = 0; i < earlier; i++) {
+          picks.add({'scene': 'official00${i + 1}', 'vote': 0});
+        }
+        earlier = 0;
+        return {'card': card};
     }
     throw StateError('Unexpected ${q['op']}');
   }
@@ -399,6 +410,7 @@ void main() {
   testWidgets('The fog lifts one answer at a time, after each guess', (
     t,
   ) async {
+    _watchClipboard();
     final site = _Site();
     await _start(t, site);
     expect(key('stranger88'), findsOneWidget);
@@ -442,6 +454,11 @@ void main() {
     expect(find.text('توقّعت ١ من ٣ · اتفقتوا في ١'), findsOneWidget);
     // The first surprise is the one offered to ask about.
     expect(t.widget<ChoiceChip>(key('ask88-round-0')).selected, isTrue);
+    // What is sent spoils nothing: no nickname, no situation, no answer.
+    await _tap(t, key('meet89-send'));
+    expect(_clip, startsWith('غريب النهارده 👻🌫️🌫️\n'));
+    expect(Uri.parse(_clip!.split('\n').last).hasFragment, isFalse);
+    expect(_clip, isNot(contains('أفق')));
     await _tap(t, key('ask88-round-2'));
     await _tap(t, key('ask88-kind-0'));
     expect(site.did('ask').single, containsPair('round', 2));
@@ -661,6 +678,13 @@ void main() {
     ]);
     final back = meetFocus88(Uri.parse(link))!;
     expect(back.look, 77);
+    expect(back.reply, isFalse);
+    final answer = meetLink88(77, [
+      (id: 'work', vote: 1),
+      (id: 'friend', vote: 0),
+      (id: 'trust', vote: 2),
+    ], reply: true);
+    expect(meetFocus88(Uri.parse(answer))!.reply, isTrue);
     expect(back.picks.map((p) => '${p.id}-${p.vote}'), [
       'work-1',
       'friend-0',
@@ -672,7 +696,7 @@ void main() {
       '#meet=1.77.work-3.friend-0.trust-2',
       '#meet=1.77.work-1.friend-0.nobody-2',
       '#meet=1.${Look.count}.work-1.friend-0.trust-2',
-      '#meet=2.77.work-1.friend-0.trust-2',
+      '#meet=3.77.work-1.friend-0.trust-2',
       '?person=x#meet=1.77.work-1.friend-0.trust-2',
     ]) {
       expect(meetFocus88(Uri.parse('$_base$wrong')), isNull, reason: wrong);
@@ -688,6 +712,7 @@ void main() {
     testWidgets(
       'A friend’s link is played before joining at ${size.width}×$scale',
       (t) async {
+        _watchClipboard();
         final site = _Site(signed: false);
         await _start(
           t,
@@ -709,6 +734,18 @@ void main() {
         }
         expect(find.text('ده صاحبك اللي بعتلك اللينك'), findsOneWidget);
         expect(_fog(t).look, _look);
+        // The result goes back with a link made of the answers just given.
+        await _tap(t, key('back89-send'));
+        final lines = _clip!.split('\n');
+        expect(lines.first, 'عرفتك في ١ من ٣ 👻🌫️🌫️');
+        final sent = meetFocus88(Uri.parse(lines.last))!;
+        expect(sent.reply, isTrue);
+        expect(sent.look, lessThan(Look.figures));
+        expect(sent.picks.map((p) => '${p.id}-${p.vote}'), [
+          'work-0',
+          'friend-1',
+          'trust-2',
+        ]);
         await _tap(t, key('meet88-join'));
         expect(key('meet88'), findsNothing);
         await _see(t, key('guest88-next'));
@@ -749,6 +786,174 @@ void main() {
     // Kept, and still closed until the new member opens it.
     expect(site.did('open'), isEmpty);
     expect(key('card88'), findsOneWidget);
+    await _finish(t);
+  });
+
+  testWidgets('A link that comes back is not answered with a third', (t) async {
+    _watchClipboard();
+    final site = _Site()
+      ..open = true
+      ..picks.addAll([
+        {'scene': 'work', 'vote': 2, 'why': 'سبب مكتوب'},
+        {'scene': 'friend', 'vote': 0},
+        {'scene': 'trust', 'vote': 1},
+      ]);
+    await _start(
+      t,
+      site,
+      link: meetLink88(_look, [
+        (id: 'work', vote: 1),
+        (id: 'friend', vote: 0),
+        (id: 'trust', vote: 2),
+      ], reply: true),
+    );
+    expect(key('meet88'), findsOneWidget);
+    // This member's own answers are on their card, so only guesses are asked.
+    for (var i = 0; i < 3; i++) {
+      expect(find.text('وتفتكر هو عمل إيه؟'), findsOneWidget);
+      expect(key('meet88-mine'), findsNothing);
+      await _tap(t, key('meet88-option-1'));
+      await _tap(t, key('meet88-next'));
+    }
+    await _tap(t, key('back89-send'));
+    expect(_clip, startsWith('عرفتك في ١ من ٣ 👻🌫️🌫️\n'));
+    expect(_clip, isNot(contains('#meet')));
+    expect(site.did('play'), isEmpty);
+    expect(site.did('pick'), isEmpty);
+    await _finish(t);
+  });
+
+  for (final (size, scale) in const [
+    (Size(320, 640), 1.0),
+    (Size(320, 640), 2.0),
+    (Size(844, 390), 1.0),
+    (Size(1280, 860), 1.0),
+  ]) {
+    testWidgets(
+      'What strangers expected fits ${size.width}×${size.height} at $scale',
+      (t) async {
+        final site = _Site()
+          ..open = true
+          ..met = 5
+          ..news = {'asked': 1, 'told': 0, 'came': 1}
+          ..picks.addAll([
+            {'scene': 'work', 'vote': 1},
+            {'scene': 'friend', 'vote': 0},
+            {'scene': 'trust', 'vote': 2},
+          ])
+          ..mirror = {
+            'people': 5,
+            'of': 15,
+            'hits': 7,
+            'scenes': [
+              {
+                'scene': 'work',
+                'vote': 1,
+                'people': 5,
+                'guess': [4, 1, 0],
+                'alike': 0,
+              },
+              {
+                'scene': 'friend',
+                'vote': 0,
+                'people': 5,
+                'guess': [5, 0, 0],
+                'alike': 3,
+              },
+              // Too few to call it a surprise.
+              {
+                'scene': 'trust',
+                'vote': 2,
+                'people': 1,
+                'guess': [0, 1, 0],
+                'alike': 1,
+              },
+            ],
+          };
+        await _start(t, site, size: size, scale: scale);
+        // Beside the people who came, as well as on the card.
+        await _tap(t, key('meet88-note'));
+        await _tap(t, key('mirror89-door'));
+        expect(key('mirror89'), findsOneWidget);
+        await _see(t, find.text('توقّعوك صح ٧ من ١٥'));
+        // The member's own drawing, only as clear as the guesses were right.
+        final fog = t.widget<FogScene>(find.byType(FogScene).last).glimpse;
+        expect(fog.look, isNull);
+        await _see(t, key('mirror89-surprise'));
+        final work = placeRounds69['work']!, friend = placeRounds69['friend']!;
+        expect(
+          find.text(
+            '٤ من ٥ افتكروك هتختار «${work.choices[0]}». إنت اخترت «${work.choices[1]}».',
+          ),
+          findsOneWidget,
+        );
+        await _see(t, key('mirror89-plain'));
+        expect(
+          find.text('٥ من ٥ عرفوا إنك هتختار «${friend.choices[0]}».'),
+          findsOneWidget,
+        );
+        await _see(t, key('mirror89-trust'));
+        expect(key('mirror89-trust'), findsOneWidget);
+        expect(t.takeException(), isNull);
+        await _finish(t);
+      },
+    );
+  }
+
+  testWidgets('Too few people say nothing about anyone yet', (t) async {
+    final site = _Site()
+      ..open = true
+      ..met = 2
+      ..picks.addAll([
+        for (final id in _scenes) {'scene': id, 'vote': 1},
+      ]);
+    await _start(t, site);
+    await _tap(t, key('nav-discover67'));
+    await _tap(t, key('met88-door'));
+    await _tap(t, key('card88-door'));
+    await _see(t, key('mirror89-door'));
+    expect(find.text('هتظهر بعد ما ٣ يقابلوك. قابلك ٢.'), findsOneWidget);
+    expect(t.widget<ListTile>(key('mirror89-door')).onTap, isNull);
+    expect(site.did('mirror'), isEmpty);
+    await _finish(t);
+  });
+
+  testWidgets('Older choices join the card in one tap, and only then', (
+    t,
+  ) async {
+    final site = _Site()..earlier = 3;
+    await _start(t, site);
+    await _tap(t, key('nav-discover67'));
+    await _tap(t, key('met88-door'));
+    await _tap(t, key('card88-door'));
+    await _see(t, key('earlier89'));
+    expect(find.text('إجاباتك القديمة في «لو كنت مكاني»: ٣'), findsOneWidget);
+    expect(site.did('bring'), isEmpty);
+    await _tap(t, key('earlier89-bring'));
+    expect(key('earlier89'), findsNothing);
+    expect(site.picks, hasLength(3));
+    // Still closed. Opening it is a separate choice.
+    expect(site.open, isFalse);
+    await _tap(t, key('card88-open'));
+    expect(site.open, isTrue);
+    await _finish(t);
+  });
+
+  testWidgets('Clearing a written reason says so to the server', (t) async {
+    final site = _Site()
+      ..picks.addAll([
+        {'scene': 'work', 'vote': 1, 'why': 'سبب قديم'},
+        {'scene': 'friend', 'vote': 0},
+      ]);
+    await _start(t, site);
+    await _tap(t, key('nav-discover67'));
+    await _tap(t, key('met88-door'));
+    await _tap(t, key('card88-door'));
+    await _tap(t, key('card88-pick-work'));
+    await t.enterText(key('pick88-why'), '');
+    await _tap(t, key('pick88-save'));
+    // Leaving the field out would keep the old words.
+    expect(site.did('pick').single, containsPair('why', null));
     await _finish(t);
   });
 }

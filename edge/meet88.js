@@ -213,6 +213,9 @@ async function meetPick88(env, me, input, now) {
     return;
   }
   if (!isVote88(vote)) ghFail('gh_invalid');
+  // Saying nothing about a reason leaves the one already written for the same
+  // answer. Only null or empty words take it away.
+  const kept = input.why === undefined ? 1 : 0;
   const why = input.why == null || input.why === '' ? null : ghText(input.why, meetWhy88);
   if (why) {
     if (/[\r\n]/.test(why)) ghFail('gh_invalid');
@@ -221,9 +224,65 @@ async function meetPick88(env, me, input, now) {
   }
   const saved = await db.prepare(`INSERT INTO g88_picks(member,scene,vote,why,at) SELECT ?1,?2,?3,?4,?5
     WHERE (SELECT COUNT(*) FROM g88_picks WHERE member=?1 AND scene<>?2)<${meetPicks88}
-    ON CONFLICT(member,scene) DO UPDATE SET vote=excluded.vote,why=excluded.why RETURNING scene`).bind(me, scene, vote, why, now).first();
+    ON CONFLICT(member,scene) DO UPDATE SET vote=excluded.vote,
+      why=CASE WHEN ?6=1 AND vote=excluded.vote THEN why ELSE excluded.why END RETURNING scene`)
+    .bind(me, scene, vote, why, now, kept).first();
   if (!saved) ghFail('gh_meet_full', 409);
 }
+
+// Answers given in "If you were me" before there was a card. They were quiet
+// choices, so only their owner is offered them, and nothing moves by itself.
+async function meetEarlier89(db, me) {
+  const [old, picks] = (await db.batch([
+    db.prepare(`SELECT scope AS scene,COALESCE(json_extract(data,'$.second71.vote'),json_extract(data,'$.vote')) AS vote
+      FROM g72_items WHERE actor=? AND kind IN ('roundAnswer','roundBallot') ORDER BY created_at DESC`).bind(me),
+    db.prepare('SELECT scene FROM g88_picks WHERE member=?').bind(me),
+  ])).map(r => r.results);
+  const used = new Set(picks.map(p => p.scene));
+  return old.filter(p => isScene88(p.scene) && isVote88(p.vote) && !used.has(p.scene)).slice(0, meetPicks88 - used.size);
+}
+
+async function meetBring89(db, me, now) {
+  const found = await meetEarlier89(db, me);
+  if (!found.length) return;
+  await db.prepare(`INSERT INTO g88_picks(member,scene,vote,at)
+    SELECT ?1,json_extract(value,'$.scene'),json_extract(value,'$.vote'),?3 FROM json_each(?2)
+    WHERE (SELECT COUNT(*) FROM g88_picks WHERE member=?1)+json_array_length(?2)<=${meetPicks88}
+    ON CONFLICT(member,scene) DO NOTHING`).bind(me, JSON.stringify(found), now).run();
+}
+
+// How strangers picture a member: what they expected, beside what the member
+// chose. It counts guesses about everyday choices and never rates a person,
+// and it follows the card: an answer that changed or left takes its guesses
+// away with it.
+const mirrorMeets89 = 200;
+async function meetMirror89(db, me) {
+  const [picks, meets] = (await db.batch([
+    db.prepare('SELECT scene,vote FROM g88_picks WHERE member=?').bind(me),
+    db.prepare(`SELECT scenes,truth,mine,guess FROM g88_meets WHERE host=? AND done_at>0
+      ORDER BY done_at DESC LIMIT ${mirrorMeets89}`).bind(me),
+  ])).map(r => r.results);
+  const seen = new Map(picks.map(p => [p.scene, { scene: p.scene, vote: p.vote, people: 0, guess: [0, 0, 0], alike: 0 }]));
+  let of = 0, hits = 0;
+  for (const row of meets) {
+    const [scenes, truth, mine, guess] = [row.scenes, row.truth, row.mine, row.guess].map(v => JSON.parse(v));
+    for (const [i, scene] of scenes.entries()) {
+      of++;
+      if (guess[i] === truth[i]) hits++;
+      const item = seen.get(scene);
+      if (item?.vote !== truth[i]) continue;
+      item.people++;
+      item.guess[guess[i]]++;
+      if (mine[i] === truth[i]) item.alike++;
+    }
+  }
+  return { people: meets.length, of, hits,
+    scenes: [...seen.values()].filter(s => s.people).sort((a, b) => b.people - a.people || (a.scene < b.scene ? -1 : 1)) };
+}
+
+/** Whether the daily stranger is alive, for the owner. The cards know both
+ *  numbers, so counting never walks through people's meetings. */
+const meetPanel89 = db => db.prepare(`SELECT COALESCE(SUM(open),0) AS open,COALESCE(SUM(met),0) AS met FROM g88_cards`).first();
 
 async function meetShow88(env, me, input, now) {
   if (typeof input.enabled !== 'boolean') ghFail('gh_invalid');
@@ -275,11 +334,15 @@ const meetErase88 = (db, me) => [
   db.prepare('DELETE FROM g88_cards WHERE member=?').bind(me),
 ];
 
-/** Small numbers for the mark, sent beside every answer about the feed. */
+/** Small numbers for the mark, sent beside every answer about the feed. A
+ *  popular card may have hundreds of visitors its owner never looked at, so
+ *  each count stops early. */
+const meetSome89 = 30;
+const meetCount89 = where => `(SELECT COUNT(*) FROM (SELECT 1 FROM g88_meets WHERE ${where} LIMIT ${meetSome89}))`;
 const meetNews88 = (db, me) => db.prepare(`SELECT
-  (SELECT COUNT(*) FROM g88_meets WHERE host=?1 AND asked_at IS NOT NULL AND answered_at IS NULL) AS asked,
-  (SELECT COUNT(*) FROM g88_meets WHERE guest=?1 AND answered_at IS NOT NULL AND seen_guest=0) AS told,
-  (SELECT COUNT(*) FROM g88_meets WHERE host=?1 AND done_at IS NOT NULL AND seen_host=0) AS came`).bind(me);
+  ${meetCount89('host=?1 AND asked_at IS NOT NULL AND answered_at IS NULL')} AS asked,
+  ${meetCount89('guest=?1 AND answered_at IS NOT NULL AND seen_guest=0')} AS told,
+  ${meetCount89('host=?1 AND done_at IS NOT NULL AND seen_host=0')} AS came`).bind(me);
 
 async function meets88(request, env) {
   const input = await ghPayload(request);
@@ -313,6 +376,9 @@ async function meets88(request, env) {
     case 'pick': await meetPick88(env, me, input, now); reply = { card: await meetCard88(db, me) }; break;
     case 'open': await meetShow88(env, me, input, now); reply = { card: await meetCard88(db, me) }; break;
     case 'report': await meetReport88(env, me, input, now); break;
+    case 'mirror': reply = { mirror: await meetMirror89(db, me) }; break;
+    case 'earlier': reply = { earlier: (await meetEarlier89(db, me)).length }; break;
+    case 'bring': await meetBring89(db, me, now); reply = { card: await meetCard88(db, me) }; break;
     default: ghFail('gh_invalid');
   }
   return ghReply({ ok: true, ...reply });

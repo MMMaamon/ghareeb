@@ -246,3 +246,75 @@ test('A block, a suspension and a closed account all end it cleanly', async t =>
   }
   assert.equal((await f.db.prepare('SELECT COUNT(*) AS n FROM g88_meets WHERE host=?1 OR guest=?1').bind(host.id).first()).n, 0);
 });
+
+test('A member sees how strangers pictured the answers now on the card', async t => {
+  const f = await fixture(t);
+  const boss = await f.member('mirror_boss');
+  f.admin(boss.id);
+  const host = await f.member('mirror_host');
+  assert.deepEqual((await api(host, 'mirror')).mirror, { people: 0, of: 0, hits: 0, scenes: [] });
+  await card(host, { why: 'سبب مكتوب' });   // votes 0, 1, 2
+  // Four visitors all expect the first choice. Only one of them would do it.
+  for (let i = 0; i < 4; i++) {
+    const guest = await f.member('mirror_' + i);
+    await play(guest, (await start(guest)).meet, () => ({ mine: i ? 1 : 0, guess: 0 }));
+  }
+  // Somebody who stopped halfway has not said enough.
+  const half = await f.member('mirror_half');
+  const { meet } = await start(half);
+  await api(half, 'play', { meet: meet.id, round: 0, mine: 0, guess: 0 });
+
+  const { mirror } = await api(host, 'mirror');
+  assert.deepEqual([mirror.people, mirror.of, mirror.hits], [4, 12, 4]);
+  const at = id => mirror.scenes.find(s => s.scene === id);
+  assert.deepEqual(at(scenes[0]), { scene: scenes[0], vote: 0, people: 4, guess: [4, 0, 0], alike: 1 });
+  assert.deepEqual(at(scenes[1]), { scene: scenes[1], vote: 1, people: 4, guess: [4, 0, 0], alike: 3 });
+  assert.ok(!JSON.stringify(mirror).includes('سبب'));
+  // Guesses about an old answer do not describe the new one.
+  await api(host, 'pick', { scene: scenes[1], vote: 2 });
+  await api(host, 'pick', { scene: scenes[2], vote: null });
+  const later = (await api(host, 'mirror')).mirror;
+  assert.deepEqual(later.scenes.map(s => s.scene), [scenes[0]]);
+  assert.equal(later.people, 4);
+  // The owner learns that people meet, never who.
+  await api(host, 'pick', { scene: scenes[3], vote: 0 });
+  await api(host, 'open', { enabled: true });
+  const panel = (await boss.submit({ op: 'safety67', choice: 'owner83', action: 'view' })).strangers;
+  assert.deepEqual(panel, { open: 1, met: 5 });
+});
+
+test('Earlier choices reach the card only when their owner asks', async t => {
+  const f = await fixture(t);
+  const a = await f.member('early_a'), b = await f.member('early_b');
+  const vote = (u, scenario, value) => u.submit({ op: 'place69', task: 'vote', scenario, vote: value });
+  await vote(a, 'friend', 2);
+  await vote(a, 'official005', 0);
+  await vote(b, 'work', 1);
+  await a.submit({ op: 'place69', task: 'answer', scenario: 'official006', vote: 1, action: 'أسأل الأول قبل ما أقرر', why: 'عشان أفهم الموضوع كويس' });
+  await api(a, 'pick', { scene: 'official005', vote: 1, why: 'غيّرت رأيي' });
+  assert.equal((await api(a, 'earlier')).earlier, 2);
+  assert.equal((await home(a)).card.picks.length, 1, 'nothing moves by itself');
+  const { card: full } = await api(a, 'bring');
+  assert.deepEqual(new Map(full.picks.map(p => [p.scene, p.vote])), new Map([['official005', 1], ['friend', 2], ['official006', 1]]));
+  assert.deepEqual([full.open, full.picks.filter(p => p.why).length], [false, 1]);
+  assert.equal((await api(a, 'earlier')).earlier, 0);
+  await api(a, 'bring');
+
+  // Playing an example again never erases a written reason.
+  const why = async () => (await home(a)).card.picks.find(p => p.scene === 'official005').why;
+  await api(a, 'pick', { scene: 'official005', vote: 1 });
+  assert.equal(await why(), 'غيّرت رأيي');
+  await api(a, 'pick', { scene: 'official005', vote: 1, why: null });
+  assert.equal(await why(), undefined);
+  await api(a, 'pick', { scene: 'official005', vote: 1, why: 'رجعت' });
+  await api(a, 'pick', { scene: 'official005', vote: 2 });
+  assert.equal(await why(), undefined);
+
+  // A card has room for 24.
+  const c = await f.member('early_c');
+  for (let i = 11; i < 34; i++) await api(c, 'pick', { scene: 'official0' + i, vote: 0 });
+  for (const s of ['friend', 'work', 'trust']) await vote(c, s, 0);
+  assert.equal((await api(c, 'earlier')).earlier, 1);
+  assert.equal((await api(c, 'bring')).card.picks.length, 24);
+  assert.equal((await api(c, 'earlier')).earlier, 0);
+});
