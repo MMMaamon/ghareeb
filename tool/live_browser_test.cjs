@@ -292,26 +292,23 @@ async function member(browser, dispatch, subject, trace, { person, guest = false
     await page.bringToFront();
     await tap(/^تحديث$/);
   }
-  async function reveal(other) {
-    const hidden = await see('إظهار اللقب');
-    assert.ok(!hidden.includes(other.name), 'Profile revealed the alias before consent');
-    await tap(/^إظهار اللقب$/);
-    await see(other.name);
+  // A member's page opens with the member: the drawing, the nickname, the words.
+  async function met(other) {
+    const page = await see('المنشورات');
+    assert.ok(page.includes(other.name), 'The page opened without its nickname');
   }
   async function home() {
     await until(() => board?.me, 'member snapshot');
     return see(board.extended72 ? 'إيه الموقف اللي شاغلك؟' : 'احكي موقف عشته');
   }
-  async function follow(fromContribution = false) {
-    const anchored = board.extended72 && fromContribution;
-    if (anchored) await tap(/^تابع مواقفه$/);
+  async function follow() {
     await tap(/^متابعة$/);
-    await see(anchored ? 'بتابع الشخصية دي' : 'إلغاء المتابعة');
+    await see('إلغاء المتابعة');
   }
   async function signOut() {
     await tap(board.extended72 ? row(/^إعدادات الحساب/) : /فتح شخصيتي/);
     if (board.extended72) {
-      await see('شوف مواقفك مع الناس');
+      await see('الصفحة الشخصية');
       if (!await button(/^تسجيل الخروج$/).count()) {
         await page.mouse.move(460, 680);
         await page.mouse.wheel(0, 1300);
@@ -325,21 +322,17 @@ async function member(browser, dispatch, subject, trace, { person, guest = false
     await tap(row(/^تحديث المحادثة$/));
   }
   async function profile(other, fromReply) {
-    await tap(fromReply ? button(/شوف مواقف لنفس الشخص/) : row(/اعرفه من مواقفه/));
-    if (board.extended72) {
-      const before = await see(fromReply ? 'الردّ اللي شدّك' : 'المنشور الأصلي');
-      assert.ok(!before.includes(other.name), 'Alias shown on entry');
-      await see(fromReply ? reply : story);
-      if (!fromReply) {
-        const count = writes.length;
-        await tap(row(/شوف اللي حصل بعدها/));
-        const expanded = await see(reply);
-        assert.ok(!expanded.includes(other.name), 'Continuation exposed the writer');
-        await tap(row(/إخفاء الردود الإضافية/));
-        assert.equal(writes.length, count, 'Opening a public continuation sent a write');
-      }
-    }
-    await reveal(other);
+    await tap(row(new RegExp('^' + other.name)));
+    await met(other);
+    if (fromReply) await tap(row(/^الردود/));
+    await see(fromReply ? reply : story);
+    // What the answers say about a member is one step behind their page.
+    const count = writes.length;
+    await tap(/^اعرفه أكتر$/);
+    await see(fromReply ? 'الردّ اللي شدّك' : 'المنشور الأصلي');
+    await tap(/^رجوع$/);
+    await met(other);
+    assert.equal(writes.length, count, 'Reading about a member sent a write');
   }
   async function open(params = {}) {
     const url = new URL('/', origin);
@@ -443,7 +436,7 @@ async function member(browser, dispatch, subject, trace, { person, guest = false
   await authenticate(true);
   const recoveryCode = await saveCode();
   // The persona is given at once. Its drawing can be designed later.
-  if (person) await see('إظهار اللقب');
+  if (person) await met(person);
   else await home();
   assert.deepEqual(accounts, ['register']);
   await checkSession(true);
@@ -453,7 +446,7 @@ async function member(browser, dispatch, subject, trace, { person, guest = false
   assert.match(board.me.name, /^\S+ \d{6}$/);
   assert.deepEqual(board.posts, []);
   return {
-    page, tap, button, row, type, publish, refresh, profile, reveal, open, see, until, writes, accounts,
+    page, tap, button, row, type, publish, refresh, profile, met, open, see, until, writes, accounts,
     login: () => authenticate(false), checkSession, recover, sent, home, follow, signOut, refreshChat,
     get eventConnections() { return eventConnections; },
     get board() { return board; },
@@ -548,7 +541,7 @@ hostedTest('two hosted Flutter members share a thread, follow one another and ex
   const root = await a.publish(story, false);
   assert.equal(root.parent_id, null);
   await b.refresh();
-  assert.ok(!(await b.see(story)).includes(a.board.me.name));
+  assert.ok((await b.see(story)).includes(a.board.me.name));
   await b.tap(/^حفظ$/);
   await b.see('إزالة من المحفوظات');
   assert.deepEqual(b.board.saved, [root.id]);
@@ -562,14 +555,14 @@ hostedTest('two hosted Flutter members share a thread, follow one another and ex
   const answer = await b.publish(reply, true);
   assert.equal(answer.parent_id, root.id);
   await b.profile(a.board.me, false);
-  await b.follow(true);
+  await b.follow();
   assert.deepEqual(b.board.following, [a.board.me.id]);
   assert.deepEqual(b.board.mutual, []);
-  assert.equal(await b.button(/افتح المحادثة/).count(), 0);
+  assert.equal(await b.button(/^رسالة$/).count(), 0);
   await b.tap(/^رجوع$/);
 
   await a.refresh();
-  assert.ok(!(await a.see(reply)).includes(b.board.me.name));
+  assert.ok((await a.see(reply)).includes(b.board.me.name));
   assert.deepEqual(a.board.saved, []);
   if (a.board.extended72) {
     assert.deepEqual(a.board.my_impacts, {});
@@ -587,13 +580,13 @@ hostedTest('two hosted Flutter members share a thread, follow one another and ex
     await gesture79(a, /ريّحتني/, answer, 'relief');
   }
   await a.tap(/^رجوع$/);
-  t.diagnostic('Post, reply, private bookmark, activity and masked thread verified across accounts.');
+  t.diagnostic('Post, reply, private bookmark, activity and thread verified across accounts.');
 
   await a.profile(b.board.me, true);
-  await a.follow(true);
-  await a.see('افتح المحادثة');
+  await a.follow();
+  await a.see('رسالة');
   assert.deepEqual(a.board.mutual, [b.board.me.id]);
-  await a.tap(/افتح المحادثة/);
+  await a.tap(/^رسالة$/);
   await send(a, privateText);
   await b.refresh();
   assert.ok(!(await b.see(story)).includes(privateText));
@@ -607,7 +600,7 @@ hostedTest('two hosted Flutter members share a thread, follow one another and ex
     t.diagnostic('Both writers received exactly their latest gesture on the correct post or reply.');
   }
   await b.profile(a.board.me, false);
-  await b.tap(/افتح المحادثة/);
+  await b.tap(/^رسالة$/);
   await b.see(privateText);
   assert.ok(b.chat.messages.some(m => !m.mine && a.sent.get(m.id) === m.box));
   if (a.board.extended72) {
@@ -624,14 +617,13 @@ hostedTest('two hosted Flutter members share a thread, follow one another and ex
 
 async function followLinked(actor, peer, mutual) {
   const person = peer.board.me;
-  assert.ok(!(await actor.see('من مواقفه')).includes(person.name));
-  await actor.reveal(person);
+  await actor.met(person);
   assert.deepEqual(actor.board.posts, []);
   await actor.follow();
   assert.deepEqual(actor.board.following, [person.id]);
   assert.deepEqual(actor.board.mutual, mutual ? [person.id] : []);
-  if (mutual) await actor.see('افتح المحادثة');
-  else assert.equal(await actor.button(/افتح المحادثة/).count(), 0);
+  if (mutual) await actor.see('رسالة');
+  else assert.equal(await actor.button(/^رسالة$/).count(), 0);
 }
 
 async function send(actor, text) {
@@ -664,7 +656,7 @@ if (process.env.GH_CONNECTIONS === '1') {
     await followLinked(a, b, true);
     t.diagnostic('Two people with no public posts connected through separate profile links.');
 
-    await a.tap(/افتح المحادثة/);
+    await a.tap(/^رسالة$/);
     await send(a, privateText);
     await a.see('تم الإرسال');
     assert.equal(a.chat.messages.find(m => m.mine).seen, false);
@@ -727,7 +719,7 @@ if (process.env.GH_LIVE_PREVIEW === '1') {
     const visitor = await register('visitor', { person, guest: true });
     const memberId = visitor.board.me.id;
     assert.notEqual(memberId, person.id);
-    await visitor.reveal(person);
+    await visitor.met(person);
     await visitor.tap(/^رجوع$/);
     await visitor.signOut();
     await visitor.see('إنشاء حساب جديد');
@@ -736,13 +728,12 @@ if (process.env.GH_LIVE_PREVIEW === '1') {
     await visitor.open({ person: person.id });
     await visitor.see('إنشاء حساب جديد');
     await visitor.login();
-    await visitor.see('إظهار اللقب');
+    await visitor.met(person);
     assert.equal(visitor.board.me.id, memberId);
     assert.deepEqual(visitor.board.posts, []);
     assert.deepEqual(visitor.writes, ['join']);
     assert.deepEqual(visitor.accounts, ['register', 'logout', 'login']);
     await visitor.checkSession(true);
-    await visitor.reveal(person);
     t.diagnostic('The same invitation resolved before and after login, with no duplicate membership.');
   });
 }

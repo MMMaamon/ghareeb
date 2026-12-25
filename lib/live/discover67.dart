@@ -555,6 +555,14 @@ class _Person67 extends ConsumerWidget {
     final entry = match.entry;
     final member = board.members[entry.authorId]!;
     final c = Theme.of(context).colorScheme;
+    Widget named(String text) => Text(
+      text,
+      style: TextStyle(
+        fontWeight: FontWeight.w800,
+        color: c.primary,
+        fontSize: 16,
+      ),
+    );
     return Material(
       key: ValueKey('discover67-card-${member.id}'),
       color: c.surface,
@@ -569,26 +577,46 @@ class _Person67 extends ConsumerWidget {
           children: [
             Row(
               children: [
-                if (hidden)
-                  const SizedBox(
-                    width: 38,
-                    height: 34,
-                    child: CharacterScene.listen(),
-                  )
-                else
-                  ExcludeSemantics(
-                    child: PersonaAvatar(index: member.avatar, size: 34),
-                  ),
-                const SizedBox(width: 7),
                 Expanded(
-                  child: Text(
-                    hidden ? _pathLabel67(context, match.reason) : member.name,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: c.primary,
-                      fontSize: 16,
-                    ),
-                  ),
+                  child: hidden
+                      ? Row(
+                          children: [
+                            const SizedBox(
+                              width: 38,
+                              height: 34,
+                              child: CharacterScene.listen(),
+                            ),
+                            const SizedBox(width: 7),
+                            Expanded(
+                              child: named(_pathLabel67(context, match.reason)),
+                            ),
+                          ],
+                        )
+                      : Semantics(
+                          container: true,
+                          button: true,
+                          child: InkWell(
+                            key: ValueKey('discover67-profile-${member.id}'),
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () =>
+                                _profile(context, member.id, revealed: true),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 5),
+                              child: Row(
+                                children: [
+                                  ExcludeSemantics(
+                                    child: PersonaAvatar(
+                                      index: member.avatar,
+                                      size: 38,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 9),
+                                  Expanded(child: named(member.name)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                 ),
                 IconButton(
                   key: ValueKey('discover67-dismiss-${member.id}'),
@@ -611,17 +639,17 @@ class _Person67 extends ConsumerWidget {
             _CircleWords(entry, compact: true),
             Wrap(
               spacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                TextButton(
-                  key: ValueKey('discover67-profile-${member.id}'),
-                  onPressed: () =>
-                      _profile(context, member.id, revealed: !hidden),
-                  child: Text(
-                    hidden
-                        ? context.tr('من مواقفه')
-                        : context.tr('الصفحة الشخصية'),
-                  ),
-                ),
+                if (hidden)
+                  TextButton(
+                    key: ValueKey('discover67-profile-${member.id}'),
+                    onPressed: () =>
+                        _profile(context, member.id, revealed: false),
+                    child: Text(context.tr('من مواقفه')),
+                  )
+                else
+                  _CircleQuick(entry, hidden: false),
                 TextButton(
                   key: ValueKey('discover67-thread-${entry.id}'),
                   onPressed: () => _thread(context, entry.id, hidden: hidden),
