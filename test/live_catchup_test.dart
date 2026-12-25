@@ -12,7 +12,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'review_helpers.dart';
-import 'widget_helpers.dart' show key;
+import 'widget_helpers.dart' show key, nameless91;
 
 const _theirReply = 'ولو مش حابب يتكلم دلوقتي، هتعمل إيه؟';
 const _onMyPost = 'كنت في مكانه قبل كده. السؤال على انفراد فرّق معايا.';
@@ -179,7 +179,7 @@ Future<_Conversations> _mount(
       }
     });
   }
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(nameless91);
   final prefs = await SharedPreferences.getInstance();
   final api = _Conversations();
   final client = MockClient(api.handle);

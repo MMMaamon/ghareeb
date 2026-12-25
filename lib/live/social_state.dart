@@ -34,6 +34,7 @@ class LiveState {
     this.pickSources = const {},
     this.following = const {},
     this.mutual = const {},
+    this.talks90 = const {},
     this.saved = const {},
     this.later = const {},
     this.watched = const {},
@@ -49,6 +50,7 @@ class LiveState {
     this.site83 = const {},
     this.look86 = const {},
     this.rooms87 = const {},
+    this.meets88 = const {},
     this.seenAt,
   });
   final String? previousName;
@@ -57,6 +59,10 @@ class LiveState {
   final Community? board;
   final String? error;
   final Set<String> following, mutual, saved, watched, later;
+
+  /// Strangers who met and answered each other. They can write privately
+  /// without following one another.
+  final Set<String> talks90;
   final bool hasUnreadDirect;
   final Map<String, Json> watch71;
   final List<Json> activity;
@@ -65,6 +71,9 @@ class LiveState {
 
   /// What waits in open groups. It travels beside the feed and never moves it.
   final Json rooms87;
+
+  /// First messages waiting for an answer, and answers not read yet.
+  final Json meets88;
   final List<StoryPick> picks;
   final Set<String> pickSources;
   final DateTime? seenAt;
@@ -123,6 +132,7 @@ class LiveState {
       site83: data['site83'] as Json? ?? const {},
       look86: data['look86'] as Json? ?? const {},
       rooms87: data['rooms'] as Json? ?? const {},
+      meets88: data['meets'] as Json? ?? const {},
       board: board,
       picks: List.unmodifiable(
         (data['picks'] as List? ?? [])
@@ -147,6 +157,7 @@ class LiveState {
       watch71: branches,
       hasUnreadDirect: data['hasUnreadDirect'] == true,
       mutual: mutual,
+      talks90: read('talks'),
       activity: List.unmodifiable(
         _checkedActivity70(board, places, branches, data['activity']).where(
           (event) =>
@@ -163,38 +174,44 @@ class LiveState {
       seenAt: DateTime.tryParse(data['seenAt'] as String? ?? ''),
     );
   }
-  LiveState status({bool busy = false, String? error, Json? rooms}) =>
-      LiveState(
-        previousName: previousName,
-        recoveryCode: recoveryCode,
-        loaded: loaded,
-        signedIn: signedIn,
-        extended72: extended72,
-        board: board,
-        picks: picks,
-        pickSources: pickSources,
-        following: following,
-        saved: saved,
-        later: later,
-        watched: watched,
-        watch71: watch71,
-        hasUnreadDirect: hasUnreadDirect,
-        mutual: mutual,
-        activity: activity,
-        opinionInvites: opinionInvites,
-        ties67: ties67,
-        safety67: safety67,
-        daily67: daily67,
-        place69: place69,
-        post69: post69,
-        site83: site83,
-        look86: look86,
-        rooms87: rooms ?? rooms87,
-        seenAt: seenAt,
-        busy: busy,
-        offline: error != null,
-        error: error,
-      );
+  LiveState status({
+    bool busy = false,
+    String? error,
+    Json? rooms,
+    Json? meets,
+  }) => LiveState(
+    previousName: previousName,
+    recoveryCode: recoveryCode,
+    loaded: loaded,
+    signedIn: signedIn,
+    extended72: extended72,
+    board: board,
+    picks: picks,
+    pickSources: pickSources,
+    following: following,
+    saved: saved,
+    later: later,
+    watched: watched,
+    watch71: watch71,
+    hasUnreadDirect: hasUnreadDirect,
+    mutual: mutual,
+    talks90: talks90,
+    activity: activity,
+    opinionInvites: opinionInvites,
+    ties67: ties67,
+    safety67: safety67,
+    daily67: daily67,
+    place69: place69,
+    post69: post69,
+    site83: site83,
+    look86: look86,
+    rooms87: rooms ?? rooms87,
+    meets88: meets ?? meets88,
+    seenAt: seenAt,
+    busy: busy,
+    offline: error != null,
+    error: error,
+  );
 }
 
 final liveProvider = NotifierProvider<LiveController, LiveState>(
@@ -552,7 +569,12 @@ class LiveController extends Notifier<LiveState> {
 
   /// One request about open groups. They have their own address, so nothing
   /// said in a group ever makes this page read the whole community.
-  Future<Json> groups(Json fields) async {
+  Future<Json> groups(Json fields) => _beside('/api/groups', fields);
+
+  /// One request about the day's stranger, for the same reason.
+  Future<Json> strangers(Json fields) => _beside('/api/meet', fields);
+
+  Future<Json> _beside(String path, Json fields) async {
     final viewer = state.me?.id;
     if (viewer == null || ref.read(_playground) != null) {
       throw const CommunityError('gh_session');
@@ -560,7 +582,7 @@ class LiveController extends Notifier<LiveState> {
     final result = await ref
         .read(liveHttpProvider)
         .post(
-          _uri.resolve('/api/groups'),
+          _uri.resolve(path),
           headers: {'Content-Type': 'application/json', 'X-Ghareeb': '1'},
           body: utf8.encode(jsonEncode({...fields, 'viewer': viewer})),
         )
@@ -596,10 +618,12 @@ class LiveController extends Notifier<LiveState> {
       if (!ref.mounted || rev != _request) return;
       if (data['same'] == true) {
         final rooms = data['rooms'] as Json? ?? const {};
+        final meets = data['meets'] as Json? ?? const {};
         if (state.offline ||
             state.error != null ||
-            !mapEquals(rooms, state.rooms87)) {
-          state = state.status(rooms: rooms);
+            !mapEquals(rooms, state.rooms87) ||
+            !mapEquals(meets, state.meets88)) {
+          state = state.status(rooms: rooms, meets: meets);
         }
         _visit74.observe(this, state);
         return;
@@ -696,6 +720,11 @@ String _liveError(String? code) => switch (code) {
   'gh_look' => tr('شكلك اتغيّر من قريب. هيرجع يتغيّر بعد ما الأسبوع يخلص.'),
   'gh_slow' => tr('استنّى شوية قبل ما تبعت تاني.'),
   'gh_limit' => tr('وصلت لحدّ المشاركة مؤقتًا. جرّب بعد شوية.'),
+  'gh_meet_none' => tr('مفيش غريب متاح دلوقتي. جرّب بعد شوية.'),
+  'gh_meet_wait' => tr('قابلت غريب النهارده. الجاي بكرة.'),
+  'gh_meet_answered' => tr('ردّ على رسالتك خلاص. كمّلوا في الرسائل.'),
+  'gh_meet_few' => tr('محتاج ٣ مواقف على الأقل.'),
+  'gh_meet_full' => tr('الكارت بيشيل ٢٤ موقف. شيل واحد الأول.'),
   'gh_room_out' => tr('اللي بيديروا المجموعة دي قفلوا دخولك ليها.'),
   'gh_room_full' => tr('المجموعة كملت. جرّب مجموعة تانية.'),
   'gh_room_limit' => tr('تقدر تدير ٣ مجموعات وتدخل لحد ٣٠. سيب واحدة الأول.'),

@@ -803,6 +803,15 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
         ]),
         style: TextStyle(color: c.onSurfaceVariant),
       ),
+      if (view['strangers'] case final Json strangers)
+        Text(
+          context.tr('غريب النهارده: كروت مفتوحة {0}، مقابلات {1}', [
+            number(strangers['open'] as int),
+            number(strangers['met'] as int),
+          ]),
+          key: const ValueKey('owner89-strangers'),
+          style: TextStyle(color: c.onSurfaceVariant),
+        ),
     ];
   }
 

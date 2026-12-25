@@ -5,7 +5,7 @@ import 'package:ghareeb/local/world.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'review_helpers.dart';
-import 'widget_helpers.dart' show key;
+import 'widget_helpers.dart' show key, nameless91;
 
 Future<void> _tap(WidgetTester t, String id) async {
   final target = key(id);
@@ -41,12 +41,16 @@ void main() {
         addTearDown(t.view.resetPhysicalSize);
         addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
         addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
-        SharedPreferences.setMockInitialValues({});
+        SharedPreferences.setMockInitialValues(nameless91);
         final world = LocalWorld.seeded();
         await t.pumpWidget(
           RepaintBoundary(
             key: const ValueKey('review-screen'),
-            child: LocalPlayground(temporary: true, world: world),
+            child: LocalPlayground(
+              nameless: true,
+              temporary: true,
+              world: world,
+            ),
           ),
         );
         await t.pumpAndSettle();
@@ -67,6 +71,7 @@ void main() {
           await t.pumpAndSettle();
         }
         await _tap(t, 'nav-portrait67');
+        await _tap(t, 'person91-more');
         final selfStory = 'profile-story-${world.viewer}';
         expect(key(selfStory), findsOneWidget);
         expect(find.textContaining('من اختياراتي'), findsNothing);
@@ -74,8 +79,10 @@ void main() {
         await _tap(t, selfStory);
         expect(key('story-add'), findsOneWidget);
         await _tap(t, 'story-manage-back');
-        await t.binding.handlePopRoute();
-        await t.pumpAndSettle();
+        for (var i = 0; i < 2; i++) {
+          await t.binding.handlePopRoute();
+          await t.pumpAndSettle();
+        }
         // With large text the first conversation is outside the lazy
         // viewport. Scroll the feed until its shortcuts have been built.
         await _tap(t, 'nav-discover67');

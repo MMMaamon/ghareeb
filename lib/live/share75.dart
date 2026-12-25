@@ -63,6 +63,68 @@ List<({String id, int vote})>? challengeFocus75(Uri uri) {
       : null;
 }
 
+/// Three answers and a drawing, for a friend to guess. [reply] marks the link
+/// that answers another one, so it is not answered with a third.
+typedef MeetLink88 = ({
+  int look,
+  List<({String id, int vote})> picks,
+  bool reply,
+});
+
+/// Like the older game, all of it is in the part of the link that never
+/// reaches a server.
+String meetLink88(
+  int look,
+  List<({String id, int vote})> picks, {
+  bool reply = false,
+}) {
+  if (look < 0 ||
+      look >= Look.count ||
+      picks.length != 3 ||
+      picks.map((p) => p.id).toSet().length != 3 ||
+      picks.any(
+        (p) => !placeRounds69.containsKey(p.id) || p.vote < 0 || p.vote >= 3,
+      )) {
+    throw ArgumentError('meet');
+  }
+  return '$_site75#meet=${reply ? 2 : 1}.$look.${picks.map((p) => "${p.id}-${p.vote}").join(".")}';
+}
+
+MeetLink88? meetFocus88(Uri uri) {
+  if (uri.fragment.length > 90 ||
+      !RegExp(r'^meet=[12]\.').hasMatch(uri.fragment) ||
+      [
+        'person',
+        'post',
+        'scenario',
+        'group',
+      ].any(uri.queryParametersAll.containsKey)) {
+    return null;
+  }
+  final parts = uri.fragment.substring(7).split('.');
+  final look = parts.length == 4 && RegExp(r'^\d{1,4}$').hasMatch(parts.first)
+      ? int.parse(parts.first)
+      : -1;
+  if (look < 0 || look >= Look.count) return null;
+  final result = <_QuizPick75>[];
+  for (final part in parts.skip(1)) {
+    final pair = part.split('-');
+    if (pair.length != 2 ||
+        !placeRounds69.containsKey(pair.first) ||
+        !const {'0', '1', '2'}.contains(pair.last)) {
+      return null;
+    }
+    result.add((id: pair.first, vote: int.parse(pair.last)));
+  }
+  return result.map((p) => p.id).toSet().length == 3
+      ? (
+          look: look,
+          picks: List.unmodifiable(result),
+          reply: uri.fragment.startsWith('meet=2'),
+        )
+      : null;
+}
+
 /// The number of an open group in a shared link, and nothing else with it.
 String? groupFocus87(Uri uri) {
   final q = uri.queryParametersAll;
@@ -79,11 +141,27 @@ class _Pending75 {
   _Pending75(Uri uri)
     : scenario = scenarioFocus75(uri),
       quiz = challengeFocus75(uri),
-      group = groupFocus87(uri);
+      group = groupFocus87(uri),
+      meet = meetFocus88(uri);
+
+  /// A friend's three answers, and what this visitor answered to them.
+  MeetLink88? meet;
+  List<_Pick88>? played;
+
+  /// Rings when [played] arrives, so the page moves on to joining.
+  final done = ValueNotifier(0);
+
+  /// The ghost a visitor sends back to a friend, and starts with on joining.
+  final figure = math.Random().nextInt(Look.figures);
 
   /// Kept until the member has signed in or joined.
   String? group;
-  bool get empty => scenario == null && quiz == null && group == null;
+  bool get empty =>
+      scenario == null &&
+      quiz == null &&
+      group == null &&
+      meet == null &&
+      played == null;
   String? scenario;
   List<_QuizPick75>? quiz;
 
@@ -95,11 +173,24 @@ final _pending75 = Provider<_Pending75>(
   (ref) => _Pending75(ref.watch(liveLocationProvider)),
 );
 
+_Local88 _linked88(MeetLink88 link) => _Local88(
+  look: link.look,
+  reply: link.reply,
+  picks: [for (final p in link.picks) (scene: p.id, vote: p.vote, why: null)],
+);
+
 class _Preview75 extends ConsumerWidget {
   const _Preview75();
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pending = ref.watch(_pending75);
+    return ListenableBuilder(
+      listenable: pending.done,
+      builder: (context, _) => _show(context, ref, pending),
+    );
+  }
+
+  Widget _show(BuildContext context, WidgetRef ref, _Pending75 pending) {
     final seed = placeRounds69[pending.scenario];
     if (pending.empty) return const SizedBox.shrink();
     if (seed != null) {
@@ -109,6 +200,15 @@ class _Preview75 extends ConsumerWidget {
           id: pending.scenario!,
           signed: ref.watch(liveProvider.select((s) => s.signedIn)),
         ),
+      );
+    }
+    if (pending.meet != null || pending.played != null) {
+      final meet = pending.meet;
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 18),
+        child: pending.played != null || meet == null
+            ? const _Played88()
+            : _GuestMeet88(_linked88(meet)),
       );
     }
     final c = Theme.of(context).colorScheme;
@@ -147,6 +247,8 @@ Future<void> _openInvite75(BuildContext context, WidgetRef ref) async {
   final quiz = pending.quiz;
   final choice = pending.choice;
   final group = pending.group;
+  final meet = pending.meet;
+  final played = pending.played;
   final viewer = ref.read(liveProvider).me?.id;
   if (viewer == null ||
       !_readCommunity72(ref) ||
@@ -158,9 +260,18 @@ Future<void> _openInvite75(BuildContext context, WidgetRef ref) async {
   pending.quiz = null;
   pending.choice = null;
   pending.group = null;
+  pending.meet = null;
+  pending.played = null;
   if (ref.read(_playground) == null) clearSharedRoute();
   if (scenario != null) {
     await _openPlace69(context, scenario: scenario, choice: choice);
+  } else if (meet != null || played != null) {
+    if (ref.read(_playground) != null) return;
+    if (played != null) {
+      await _keepPlayed88(context, ref, played);
+    } else {
+      await _openMeet88(context, local: _linked88(meet!));
+    }
   } else if (group != null) {
     if (ref.read(_playground) == null) {
       await _followGroup87(context, ref, group);

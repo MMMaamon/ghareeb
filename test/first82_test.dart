@@ -213,38 +213,32 @@ void main() {
     );
 
     testWidgets(
-      'An empty community has questions to answer and a friend to bring ${size.width}',
+      'A question waits in Explore, and can be sent on ${size.width}',
       (t) async {
         _watchClipboard();
         final api = _Server();
         await _launch(t, api, size: size, scale: scale);
-        final today = dailyRound75(DateTime.now());
-        expect(key('daily75-first'), findsOneWidget);
-        await _tap(t, 'invite82');
-        // Only the public question and its link leave the app.
-        expect(
-          _clip,
-          'لو كنت مكاني\n${placeRounds69[today]!.prompt}\n${scenarioLink75(today)}',
-        );
-        expect(api.writes, isEmpty);
-        await t.pump(const Duration(seconds: 4));
-        await t.pumpAndSettle();
-
-        await _tap(t, 'round82-$today-1');
+        // An empty home asks for words, not for a choice.
+        expect(key('first91'), findsOneWidget);
+        expect(key('daily75-first'), findsNothing);
+        await _tap(t, 'nav-discover67');
+        await _tap(t, 'questions91-door');
+        await _tap(t, 'intro75-skip');
+        await _tap(t, 'place-home69');
         expect(key('place69'), findsOneWidget);
+        final (id, round) = placeRounds69.entries
+            .map((e) => (e.key, e.value))
+            .firstWhere((e) => find.text(e.$2.prompt).evaluate().isNotEmpty);
+        await _tap(t, 'place-choice69-1');
         expect(api.writes, isEmpty, reason: 'A tap only marks the choice');
         await _tap(t, 'place-vote81');
         expect(api.writes.single['vote'], 1);
-        expect(api.writes.single['scenario'], today);
-        _clip = null;
+        expect(api.writes.single['scenario'], id);
         await _tap(t, 'place-invite82');
-        expect(_clip, endsWith(scenarioLink75(today)));
-        expect(_clip, isNot(contains(placeRounds69[today]!.choices[1])));
+        // Only the public question and its link leave the app.
+        expect(_clip, 'لو كنت مكاني\n${round.prompt}\n${scenarioLink75(id)}');
+        expect(_clip, isNot(contains(round.choices[1])));
         await t.pump(const Duration(seconds: 4));
-        await t.binding.handlePopRoute();
-        await t.pumpAndSettle();
-        expect(key('daily75-open'), findsOneWidget);
-        expect(key('round82-$today-1'), findsNothing);
         await _finish(t);
       },
     );
@@ -256,26 +250,25 @@ void main() {
     // A newcomer has one feed. Tabs arrive with the first follow or post.
     expect(key('live-following'), findsNothing);
     expect(key('live-feed-options'), findsNothing);
-    expect(key('invite82'), findsOneWidget);
+    expect(key('invite91'), findsOneWidget);
     await _tap(t, 'nav-discover67');
     expect(key('discover67-reason-all'), findsNothing);
     expect(key('discover67-waiting'), findsNothing);
     expect(key('discover67-week'), findsNothing);
-    expect(key('invite82'), findsOneWidget);
+    expect(key('invite91'), findsOneWidget);
     expect(api.writes, isEmpty);
     await _finish(t);
   });
 
-  testWidgets('A short feed ends with one question, a full one does not', (
+  testWidgets('A short feed ends with an invitation, a full one does not', (
     t,
   ) async {
     await _launch(t, _Server(posts: 2), size: const Size(390, 2600));
-    expect(key('daily75-first'), findsNothing);
-    expect(key('invite82'), findsOneWidget);
-    expect(key('daily75-more'), findsOneWidget);
+    expect(key('first91'), findsNothing);
+    expect(key('invite91'), findsOneWidget);
     await _finish(t);
     await _launch(t, _Server(posts: 6), size: const Size(390, 6000));
-    expect(key('invite82'), findsNothing);
+    expect(key('invite91'), findsNothing);
     await _finish(t);
   });
 

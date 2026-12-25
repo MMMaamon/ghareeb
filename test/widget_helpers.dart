@@ -8,6 +8,10 @@ import 'package:ghareeb/data/repository.dart';
 import 'package:ghareeb/ghareeb_app.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// A device whose reader chose to read without nicknames. These pages show
+/// only what was said, and must never let a name slip.
+const nameless91 = <String, Object>{'ghareeb.names91': 'hidden'};
+
 /// Exercise the same Arabic glyph metrics and wrapping as the app.
 Future<void> loadFonts() async {
   await (FontLoader('Arabic')

@@ -5,7 +5,7 @@ import 'package:ghareeb/local/world.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'review_helpers.dart';
-import 'widget_helpers.dart' show key;
+import 'widget_helpers.dart' show key, nameless91;
 
 Future<void> _tap(WidgetTester t, String id) async {
   final target = key(id);
@@ -20,11 +20,11 @@ Future<void> _tap(WidgetTester t, String id) async {
 }
 
 Future<void> _mount(WidgetTester t, LocalWorld world) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(nameless91);
   await t.pumpWidget(
     RepaintBoundary(
       key: const ValueKey('review-screen'),
-      child: LocalPlayground(temporary: true, world: world),
+      child: LocalPlayground(nameless: true, temporary: true, world: world),
     ),
   );
   await t.pumpAndSettle();
@@ -68,6 +68,7 @@ void main() {
         final source = w.posts[repair['reply_to']]!;
         final root = w.posts[repair['parent_id']]!;
         await _tap(t, 'nav-portrait67');
+        await _tap(t, 'person91-more');
         await _tap(t, 'portrait-scope-repair');
         for (final (slot, entry) in [
           ('earlier', root),
@@ -106,10 +107,10 @@ void main() {
           await t.pumpAndSettle();
         }
         expect(key('branch-step-$id'), findsOneWidget);
-        await t.binding.handlePopRoute();
-        await t.pumpAndSettle();
-        await t.binding.handlePopRoute();
-        await t.pumpAndSettle();
+        for (var i = 0; i < 3; i++) {
+          await t.binding.handlePopRoute();
+          await t.pumpAndSettle();
+        }
         final booking = w.posts.values.singleWhere(
           (p) => (p['body'] as String).contains('أعزمه إزاي'),
         );
@@ -196,6 +197,7 @@ void main() {
       );
       await _mount(t, w);
       await _tap(t, 'nav-portrait67');
+      await _tap(t, 'person91-more');
       expect(key('portrait-scope-support'), findsNothing);
       expect(key('portrait-scope-impact'), findsNothing);
       expect(key('portrait-scope-repair'), findsNothing);
@@ -214,6 +216,7 @@ void main() {
       );
       await _mount(t, w);
       await _tap(t, 'nav-portrait67');
+      await _tap(t, 'person91-more');
       await _tap(t, 'portrait-scope-support');
       expect(
         find.descendant(
@@ -230,6 +233,7 @@ void main() {
     w.viewer = w.addMember(4);
     await _mount(t, w);
     await _tap(t, 'nav-portrait67');
+    await _tap(t, 'person91-more');
     await _tap(t, 'portrait-start69');
     expect(key('welcome69'), findsOneWidget);
     await _finish(t);
@@ -255,6 +259,7 @@ void main() {
       w.useExample(actor);
       await _mount(t, w);
       await _tap(t, 'nav-portrait67');
+      await _tap(t, 'person91-more');
       await _tap(t, 'portrait-scope-impact');
       expect(key('pinned69-${reply['id']}'), findsOneWidget);
       expect(key('portrait-own-${reply['id']}'), findsOneWidget);

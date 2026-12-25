@@ -1,11 +1,27 @@
 // Bundled in the same module as social.js. Resolve access in each statement,
 // including writes. Returning to a mutual follow starts a different channel.
-const dmMutual = `SELECT f.actor AS viewer, f.target AS member,
-  CASE WHEN f.actor < f.target THEN f.id || ':' || r.id ELSE r.id || ':' || f.id END AS channel
-  FROM g47_follows f JOIN g47_follows r ON r.actor=f.target AND r.target=f.actor
-  WHERE f.actor=? AND f.actor!=f.target
-    AND NOT EXISTS(SELECT 1 FROM g47_blocks b
-      WHERE (b.actor=f.actor AND b.target=f.target) OR (b.actor=f.target AND b.target=f.actor))`;
+//
+// Two ways lead into a private channel: following each other, or a first
+// message between strangers that was answered. The second one comes first and
+// stays, so a follow later on never starts their conversation over.
+const dmTalk = typeof meets88 === 'function';
+const dmTalkOf = (x, y) => `t.a=MIN(${x},${y}) AND t.b=MAX(${x},${y})`;
+function dmPairs(one) {
+  const apart = (x, y) => `NOT EXISTS(SELECT 1 FROM g47_blocks b
+      WHERE (b.actor=${x} AND b.target=${y}) OR (b.actor=${y} AND b.target=${x}))`;
+  const talks = one
+    ? `SELECT me.viewer, me.member, t.channel FROM me JOIN g88_talks t ON ${dmTalkOf('me.viewer','me.member')}
+        WHERE ${apart('me.viewer','me.member')}`
+    : ['a','b'].map((mine, i) => `SELECT me.viewer, t.${'ba'[i]} AS member, t.channel
+        FROM me JOIN g88_talks t ON t.${mine}=me.viewer WHERE ${apart('t.a','t.b')}`).join(' UNION ALL ');
+  return `WITH me AS (SELECT ? AS viewer${one ? ',? AS member' : ''}) SELECT f.actor AS viewer, f.target AS member,
+    CASE WHEN f.actor < f.target THEN f.id || ':' || r.id ELSE r.id || ':' || f.id END AS channel
+    FROM me JOIN g47_follows f ON f.actor=me.viewer ${one ? 'AND f.target=me.member' : ''}
+      JOIN g47_follows r ON r.actor=f.target AND r.target=f.actor
+    WHERE f.actor!=f.target AND ${apart('f.actor','f.target')}
+    ${dmTalk ? `AND NOT EXISTS(SELECT 1 FROM g88_talks t WHERE ${dmTalkOf('f.actor','f.target')}) UNION ALL ${talks}` : ''}`;
+}
+const dmMutual = dmPairs(false);
 // Only release a contact's public key inside the currently mutual channel.
 // A new follow pair has a new id, so a stale tab cannot post into its history.
 const dmContactKey = `(SELECT a.pub FROM g47_members u
@@ -16,12 +32,12 @@ function dmValidBox(box) {
   return typeof box==='string' && box.length>=58 && box.length<=9656 &&
     !(box.length%2) && /^[0-9a-f]+$/.test(box);
 }
-const dmPair = `WITH pair AS (${dmMutual} AND f.target=?)`;
+const dmPair = `WITH pair AS (${dmPairs(true)})`;
 // A single SELECT projects preferences only from the current mutual channel.
 // An older client can still use the original send/read actions, but cannot
 // bypass privacy decisions made by the peer on a newer device.
 const dm72 = typeof guardDirect72 === 'function';
-const dmPair72 = `WITH mutual AS (${dmMutual} AND f.target=?), tick AS (SELECT ? AS at), pair AS (
+const dmPair72 = `WITH mutual AS (${dmPairs(true)}), tick AS (SELECT ? AS at), pair AS (
   SELECT p.*, tick.at,
     COALESCE(a.pause_until>tick.at,0) AS byMe,
     (COALESCE(a.pause_until>tick.at,0) OR COALESCE(b.pause_until>tick.at,0)) AS paused,
@@ -36,13 +52,15 @@ const dmCare72 = new Set(['heard','withYou','thanks','warmth']);
 const dmVisible = `m.body IS NOT NULL AND NOT EXISTS(
   SELECT 1 FROM g47_direct_reports h WHERE h.actor=p.viewer AND h.message=m.id)`;
 const dmWaiting = `EXISTS(SELECT 1 FROM g47_direct m WHERE m.channel=p.channel
-  AND m.recipient=p.viewer AND m.seen_at IS NULL AND ${dmVisible})`;
+  AND m.recipient=p.viewer AND m.seen_at IS NULL AND ${dmVisible})${dmTalk ? `
+  OR EXISTS(SELECT 1 FROM g88_talks t JOIN g88_meets s ON s.id=t.meet
+    WHERE ${dmTalkOf('p.viewer','p.member')} AND s.guest=p.viewer AND s.seen_guest=0)` : ''}`;
 const dmIso = value => value == null ? null : new Date(value).toISOString();
 
 async function dmUnread(db, viewer) {
   if (!viewer) return false;
   const found = await db.prepare(`WITH pairs AS (${dmMutual})
-    SELECT 1 FROM pairs p WHERE ${dmWaiting} LIMIT 1`).bind(viewer).first();
+    SELECT 1 FROM pairs p WHERE (${dmWaiting}) LIMIT 1`).bind(viewer).first();
   return found != null;
 }
 
@@ -54,9 +72,9 @@ async function dmRead(request, db, viewer) {
     // of inbox previews, activity, the community feed and notifications.
     const entries = await db.prepare(`WITH pairs AS (${dmMutual})
       SELECT p.member,
-        (SELECT MAX(created_at) FROM g47_direct m WHERE m.channel=p.channel
-          AND ${dmVisible}) AS latest,
-        ${dmWaiting} AS unread
+        NULLIF(MAX(COALESCE((SELECT MAX(created_at) FROM g47_direct m WHERE m.channel=p.channel
+          AND ${dmVisible}),0),${dmTalk ? `COALESCE((SELECT t.at FROM g88_talks t WHERE ${dmTalkOf('p.viewer','p.member')}),0)` : '0'}),0) AS latest,
+        (${dmWaiting}) AS unread
       FROM pairs p ORDER BY latest DESC, p.member LIMIT 250`).bind(viewer).all();
     return ghReply({ viewer, conversations: entries.results.map(r => ({
       member: r.member, lastAt: dmIso(r.latest), unread: !!r.unread,
@@ -89,7 +107,9 @@ async function dmRead(request, db, viewer) {
     .bind(viewer, peer, ...(dm72 ? [now] : []), raw == null ? 999999999999999 : Number(raw)).all()).results;
   if (!rows.length) ghFail('gh_forbidden', 403);
   if (!rows[0].pub) ghFail('gh_key',409);
-  return ghReply({ viewer, member: peer, channel: rows[0].channel, pub: rows[0].pub,
+  // Two strangers who started talking keep the words that started it.
+  const opening = dmTalk && rows.length <= 80 ? await meetOpening90(db, viewer, peer) : null;
+  return ghReply({ viewer, member: peer, ...(opening ? { opening } : {}), channel: rows[0].channel, pub: rows[0].pub,
     ...(dm72 ? {
       receipts: !rows[0].privateMine, paused: !!rows[0].paused, pausedByMe: !!rows[0].byMe,
       sharePresence: !!rows[0].sharing,

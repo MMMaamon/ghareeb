@@ -239,7 +239,7 @@ class _PortraitCompareState71 extends ConsumerState<_PortraitCompare71> {
             ? context.tr('ردّك')
             : label(row.own.authorId, context.tr('صاحب البروفايل')),
         open: (entry) {
-          if (current()) _thread(context, entry.id, hidden: true);
+          if (current()) _thread(context, entry.id);
         },
         first: first,
       );

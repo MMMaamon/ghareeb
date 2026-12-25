@@ -14,7 +14,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'review_helpers.dart';
-import 'widget_helpers.dart' show key;
+import 'widget_helpers.dart' show key, nameless91;
 
 class _Impacts {
   String host = 'host';
@@ -119,7 +119,7 @@ Future<void> _launch(
       }
     });
   }
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(nameless91);
   final prefs = await SharedPreferences.getInstance();
   final client = MockClient(api.handle);
   addTearDown(client.close);

@@ -40,9 +40,13 @@ class WelcomeFrame extends StatelessWidget {
     required this.demo,
     required this.child,
     this.question = true,
+    this.taste,
   });
   final Widget child;
   final bool demo, question;
+
+  /// What the place looks like inside, in place of the sample question.
+  final Widget? taste;
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
@@ -56,7 +60,12 @@ class WelcomeFrame extends StatelessWidget {
       ),
       child: child,
     );
-    final intro = WelcomeIntro(demo: demo, compact: !large, question: question);
+    final intro = WelcomeIntro(
+      demo: demo,
+      compact: !large,
+      question: question,
+      taste: taste,
+    );
     final framed = large || width >= 580;
     return Scaffold(
       backgroundColor: framed ? null : c.surface,

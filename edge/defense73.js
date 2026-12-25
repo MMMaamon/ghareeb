@@ -234,7 +234,9 @@ async function defenseDirect73(db, actor, payload, now, env) {
   const pending = await db.prepare(dmPair72 +
     ' SELECT m.created_at FROM pair p JOIN g47_members m ON m.id=p.viewer ' +
     'WHERE p.channel=? AND NOT p.paused AND NOT EXISTS ' +
-    '(SELECT 1 FROM g47_direct d WHERE d.channel=p.channel)'
+    '(SELECT 1 FROM g47_direct d WHERE d.channel=p.channel)' +
+    // A stranger who answered has already agreed to talk.
+    (dmTalk ? ` AND NOT EXISTS (SELECT 1 FROM g88_talks t WHERE ${dmTalkOf('p.viewer','p.member')})` : '')
   ).bind(actor, peer, now, payload.channel).first();
   if (!pending) return;
   const fresh = pending.created_at > now - 2 * ghDay;

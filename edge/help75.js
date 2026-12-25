@@ -63,7 +63,7 @@ async function helpAPI75(env,me,input,now) {
     const whole=queue&&row.scope==='room'&&!data.closed&&launchOwner75(env)===user;
     return ghReply({ok:true,scope:row.scope,reason:data.reason,closed:!!data.closed,
       ...(data.note?{note:data.note}:{}),...(data.copy?{copy:data.copy}:{}),...(data.thread?{thread:data.thread}:{}),
-      ...(data.answer?{answer:data.answer}:{}),...(data.room?{room:data.room.name,what:data.what}:{}),
+      ...(data.answer?{answer:data.answer}:{}),...(data.room?{room:data.room.name}:{}),...(data.what?{what:data.what}:{}),
       ...(whole?{whole:{room:data.room.id,...(data.what==='line'?{line:row.parent}:{})}}:{})});
   }
   if(task==='resolve'&&queue){
@@ -73,7 +73,7 @@ async function helpAPI75(env,me,input,now) {
     const row=await db.prepare(`SELECT actor,target,scope,parent,data FROM g72_items WHERE ${where} AND id=? AND json_extract(data,'$.closed')=0`).bind(user,id).first();
     if(!row)ghFail('gh_missing',404);
     const {remove}=input;
-    if(remove!==undefined&&(typeof remove!=='boolean'||row.scope!=='room'))ghFail('gh_invalid');
+    if(remove!==undefined&&(typeof remove!=='boolean'||!['room','meet'].includes(row.scope)))ghFail('gh_invalid');
     if(hours!==undefined){
       if(row.scope==='support')ghFail('gh_invalid');
       // Reviewers are the owner's to remove, never each other's to stop.
@@ -83,7 +83,7 @@ async function helpAPI75(env,me,input,now) {
       data=json_set(json_remove(data,'$.copy','$.thread'),'$.closed',1,'$.answer',?3,'$.reviewer',?1)
       WHERE ${where} AND id=?4 AND json_extract(data,'$.closed')=0 RETURNING id`)
       .bind(user,now,answer,id), ...(hours===undefined?[]:suspendCase86(db,user,id,hours,now)),
-      ...(row.scope==='room'?roomDecision87(db,row,remove===true):[])]);
+      ...(row.scope==='room'?roomDecision87(db,row,remove===true):row.scope==='meet'?meetDecision88(db,row,remove===true):[])]);
     if(!done.results.length)ghFail('gh_missing',404);
     await reviewersPulse84(env,null,[row.actor,...(hours===undefined?[]:[row.target])]);
     return ghReply({ok:true});

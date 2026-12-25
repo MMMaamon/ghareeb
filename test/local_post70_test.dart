@@ -11,7 +11,7 @@ import 'package:ghareeb/local/world.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'review_helpers.dart';
-import 'widget_helpers.dart' show key;
+import 'widget_helpers.dart' show key, nameless91;
 
 LiveState _read(WidgetTester t) => ProviderScope.containerOf(
   t.element(find.byKey(const ValueKey('live-home'), skipOffstage: false)),
@@ -46,12 +46,12 @@ Future<LocalWorld> _mount(
       }
     });
   }
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(nameless91);
   final world = LocalWorld.seeded();
   await t.pumpWidget(
     RepaintBoundary(
       key: const ValueKey('review-screen'),
-      child: LocalPlayground(temporary: true, world: world),
+      child: LocalPlayground(nameless: true, temporary: true, world: world),
     ),
   );
   await t.pumpAndSettle();

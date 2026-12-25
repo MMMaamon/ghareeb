@@ -21,6 +21,7 @@ class _AccountClient extends http.BaseClient {
           '/api/events',
           '/api/push',
           '/api/groups',
+          '/api/meet',
           '/api/account',
         }.contains(request.url.path);
     if (!allowed) throw const CommunityError('gh_forbidden');

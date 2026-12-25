@@ -64,14 +64,22 @@ class _ExchangePreview extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    label,
-                    style: TextStyle(
-                      color: writer ? c.onPrimaryContainer : c.onSurfaceVariant,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
+                  if (!hidden)
+                    _Who91(
+                      entry,
+                      ink: writer ? c.onPrimaryContainer : c.onSurface,
+                    )
+                  else
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: writer
+                            ? c.onPrimaryContainer
+                            : c.onSurfaceVariant,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
                     ),
-                  ),
                   const SizedBox(height: 3),
                   _EntryWords(
                     entry,
@@ -101,17 +109,18 @@ class _ExchangePreview extends StatelessWidget {
         turn(context.tr('الردّ الأول'), exchange.first, true),
         turn(context.tr('تعقيب صاحب الموقف'), exchange.feedback, false),
         turn(context.tr('نفس الشخص ردّ تاني'), exchange.returned, true),
-        TextButton.icon(
-          key: ValueKey('live-return-${exchange.returned.id}'),
-          onPressed: () => _profile(
-            context,
-            exchange.returned.authorId,
-            revealed: !hidden,
-            fromEntry: exchange.returned,
+        if (hidden)
+          TextButton.icon(
+            key: ValueKey('live-return-${exchange.returned.id}'),
+            onPressed: () => _profile(
+              context,
+              exchange.returned.authorId,
+              revealed: !hidden,
+              fromEntry: exchange.returned,
+            ),
+            icon: const Icon(Icons.forum_outlined, size: 19),
+            label: Text(context.tr('شوف مواقف لنفس الشخص')),
           ),
-          icon: const Icon(Icons.forum_outlined, size: 19),
-          label: Text(context.tr('شوف مواقف لنفس الشخص')),
-        ),
       ],
     );
   }
@@ -282,21 +291,24 @@ class _PublicDialogue extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              selected
-                  ? line.id == answer.id
-                        ? context.tr('ردّ نفس الشخص')
-                        : context.tr('نفس الشخص')
-                  : line.authorId == viewer
-                  ? context.tr('أنت')
-                  : context.tr('الطرف التاني'),
-              style: TextStyle(
-                fontSize: 14,
-                height: 1.5,
-                fontWeight: FontWeight.bold,
-                color: selected ? color : c.onSurfaceVariant,
+            if (!hidden)
+              _Who91(line, ink: selected ? color : c.onSurface)
+            else
+              Text(
+                selected
+                    ? line.id == answer.id
+                          ? context.tr('ردّ نفس الشخص')
+                          : context.tr('نفس الشخص')
+                    : line.authorId == viewer
+                    ? context.tr('أنت')
+                    : context.tr('الطرف التاني'),
+                style: TextStyle(
+                  fontSize: 14,
+                  height: 1.5,
+                  fontWeight: FontWeight.bold,
+                  color: selected ? color : c.onSurfaceVariant,
+                ),
               ),
-            ),
             if (line.replyStyle case final style?) _StyleLine(style),
             _EntryWords(
               line,

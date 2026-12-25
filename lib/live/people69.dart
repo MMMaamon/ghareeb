@@ -24,7 +24,7 @@ class _People69 extends ConsumerStatefulWidget {
 
 class _PeopleState69 extends ConsumerState<_People69> {
   MeetingKind? filter;
-  bool hidden = true;
+  late bool hidden = ref.read(_names91) == Names91.hidden;
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(liveProvider);
@@ -287,18 +287,19 @@ class _PeopleState69 extends ConsumerState<_People69> {
           child: Text(context.tr('اكتشف ناس من مواقفهم')),
         ),
         actions: [
-          IconButton(
-            key: const ValueKey('people69-toggle'),
-            tooltip: hidden
-                ? context.tr('إظهار الألقاب')
-                : context.tr('إخفاء الألقاب'),
-            onPressed: () => setState(() => hidden = !hidden),
-            icon: Icon(
-              hidden
-                  ? Icons.visibility_outlined
-                  : Icons.visibility_off_outlined,
+          if (ref.watch(_names91) == Names91.hidden)
+            IconButton(
+              key: const ValueKey('people69-toggle'),
+              tooltip: hidden
+                  ? context.tr('إظهار الألقاب')
+                  : context.tr('إخفاء الألقاب'),
+              onPressed: () => setState(() => hidden = !hidden),
+              icon: Icon(
+                hidden
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
             ),
-          ),
         ],
       ),
       body: SafeArea(

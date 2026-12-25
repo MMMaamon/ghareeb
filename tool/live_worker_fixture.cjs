@@ -22,7 +22,7 @@ let workerModule;
 function loadWorker() {
   const code = process.env.GH_WORKER_FILE
     ? readFileSync(process.env.GH_WORKER_FILE, 'utf8')
-    : ['social.js', 'chat.js', 'auth.js', 'rounds72.js', 'ties72.js', 'extra72.js', 'safety72.js', 'simple81.js', 'owner83.js', 'hub72.js', 'events72.js', 'tide86.js', 'ready86.js', 'character86.js', 'defense73.js', 'help75.js', 'reported84.js', 'groups87.js', 'launch75.js', 'push73.js', 'questions86.js', 'preview86.js', 'index.js'].map(name =>
+    : ['social.js', 'chat.js', 'auth.js', 'rounds72.js', 'ties72.js', 'extra72.js', 'safety72.js', 'simple81.js', 'owner83.js', 'hub72.js', 'events72.js', 'tide86.js', 'ready86.js', 'character86.js', 'defense73.js', 'help75.js', 'reported84.js', 'groups87.js', 'meet88.js', 'launch75.js', 'push73.js', 'questions86.js', 'preview86.js', 'index.js'].map(name =>
         readFileSync(join(__dirname, '..', 'edge', name), 'utf8')
           .replace(/^export (?=async function (?:social|chat)\()/gm, '')
       ).join('\n');
@@ -118,6 +118,7 @@ async function fixture(t) {
     const board = (query = '') => call('community' + query);
     const submit = (payload, status) => call('community', payload, status);
     const groups = (payload, status) => call('groups', payload, status);
+    const meet = (payload, status) => call('meet', payload, status);
     const read = async (peer, status = 200) => {
       const data = await call('direct', undefined, status, peer);
       if (peer && status === 200) {
@@ -169,7 +170,7 @@ async function fixture(t) {
         return result;
       },
       get code() { return recoveryCode; },
-      board, submit, direct, read, groups,
+      board, submit, direct, read, groups, meet,
       // For the owner's backup alone, whose rows keep their sealed columns.
       async raw(payload, status = 200) {
         const response = await request('/api/community', { method: 'POST', body: JSON.stringify({ viewer: id, ...payload }),

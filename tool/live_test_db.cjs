@@ -14,7 +14,7 @@ function database(t, ...extraMigrations) {
     'drizzle/0000_ghareeb.sql', ...extraMigrations,
     'drizzle/0002_watch.sql', 'drizzle/0003_accounts.sql', 'drizzle/0004_vault.sql',
     'drizzle/0005_links.sql', 'drizzle/0006_thanks.sql',
-    ...(extraMigrations.includes('drizzle/0001_direct.sql') ? ['drizzle/0007_community.sql','drizzle/0008_push.sql','drizzle/0009_groups.sql'] : []),
+    ...(extraMigrations.includes('drizzle/0001_direct.sql') ? ['drizzle/0007_community.sql','drizzle/0008_push.sql','drizzle/0009_groups.sql','drizzle/0010_meets.sql'] : []),
   ]);
   for (const path of migrations) {
     sql.exec(readFileSync(join(__dirname, '..', path), 'utf8'));

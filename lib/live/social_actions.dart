@@ -3,7 +3,7 @@ part of 'network.dart';
 Future<void> _profile(
   BuildContext context,
   String memberId, {
-  bool revealed = false,
+  bool? revealed,
   Entry? fromEntry,
 }) async {
   _Origin78? origin;
@@ -19,9 +19,14 @@ Future<void> _profile(
       origin = _origin78(fromEntry);
     }
   }
+  final nameless = _nameless91(context);
   await pushPage<void>(
     context,
-    (_) => _LiveProfile(memberId: memberId, revealed: revealed, origin: origin),
+    (_) => _LiveProfile(
+      memberId: memberId,
+      revealed: revealed ?? !nameless,
+      origin: origin,
+    ),
     private: true,
   );
 }
@@ -29,11 +34,12 @@ Future<void> _profile(
 Future<void> _thread(
   BuildContext context,
   String entryId, {
-  bool hidden = false,
+  bool? hidden,
 }) async {
+  final nameless = hidden ?? _nameless91(context);
   await pushPage<void>(
     context,
-    (_) => _LiveThread(entryId: entryId, hidden: hidden),
+    (_) => _LiveThread(entryId: entryId, hidden: nameless),
     private: true,
   );
 }
@@ -127,7 +133,7 @@ class _Follow extends ConsumerWidget {
           ? null
           : () async {
               if (on &&
-                  s.mutual.contains(memberId) &&
+                  s.talksTo(memberId) &&
                   !await _confirmAction(
                     context,
                     context.tr('إلغاء المتابعة'),
@@ -200,7 +206,10 @@ class _MemberBar extends ConsumerWidget {
                     child: CharacterScene.invite(),
                   )
                 else
-                  PersonaAvatar(index: member.avatar, size: 43),
+                  // The nickname follows, so the drawing stays silent.
+                  ExcludeSemantics(
+                    child: PersonaAvatar(index: member.avatar, size: 43),
+                  ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(

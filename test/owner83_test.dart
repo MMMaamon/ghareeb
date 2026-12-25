@@ -197,6 +197,7 @@ class _Site {
             },
         ],
       },
+      if (busy) 'strangers': {'open': 4, 'met': 21},
       'start': {'posts': busy ? 9 : 1, 'members': busy ? 39 : 0},
       'log': log.reversed.toList(),
     };
@@ -471,6 +472,19 @@ void main() {
     await _confirm(t, 'تأكيد');
     expect(site.writes.last['enabled'], false);
     expect(key('owner83-staff-$_member'), findsNothing);
+    await _finish(t);
+  });
+
+  testWidgets('The owner sees whether strangers meet, never who', (t) async {
+    final site = _Site(busy: true);
+    await _start(t, site, const Size(390, 844));
+    await _panel(t);
+    await _tap(t, 'owner83-people');
+    await _show(t, key('owner89-strangers'));
+    expect(
+      t.widget<Text>(key('owner89-strangers')).data,
+      'غريب النهارده: كروت مفتوحة 4، مقابلات 21',
+    );
     await _finish(t);
   });
 

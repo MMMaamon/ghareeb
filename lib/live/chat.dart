@@ -134,7 +134,7 @@ abstract class _DirectState<W extends ConsumerStatefulWidget>
       viewer != null &&
       state.me?.id == viewer &&
       (peer == null ||
-          (state.mutual.contains(peer) &&
+          (state.talksTo(peer!) &&
               state.board?.members.containsKey(peer) == true));
 
   bool get current =>
@@ -239,10 +239,9 @@ class _LiveInboxState extends _DirectState<_LiveInbox> {
               .cast<Json>())
         entry['member'] as String: entry,
     };
-    final ids = {...summary.keys, ...state.mutual}
+    final ids = {...summary.keys, ...state.mutual, ...state.talks90}
         .where(
-          (id) =>
-              state.mutual.contains(id) && state.board!.members.containsKey(id),
+          (id) => state.talksTo(id) && state.board!.members.containsKey(id),
         )
         .toList();
     return Center(
@@ -275,6 +274,12 @@ class _LiveInboxState extends _DirectState<_LiveInbox> {
                         ),
                       ],
                     ),
+                    if (_meetOn88(ref))
+                      _HelloDoor90(
+                        back: () async {
+                          if (current) await load();
+                        },
+                      ),
                     if (_groupsOn87(ref))
                       Padding(
                         padding: const EdgeInsets.only(bottom: 14, top: 4),
@@ -313,7 +318,7 @@ class _LiveInboxState extends _DirectState<_LiveInbox> {
                         ),
                       ),
                     Text(
-                      context.tr('الرسائل متاحة لما تتابعوا بعض.'),
+                      _chatRule90(context, ref),
                       textAlign: ids.isEmpty
                           ? TextAlign.center
                           : TextAlign.start,
@@ -389,8 +394,7 @@ class _LiveInboxState extends _DirectState<_LiveInbox> {
                         : null,
                   ),
                   onTap: () async {
-                    if (!current ||
-                        !ref.read(liveProvider).mutual.contains(id)) {
+                    if (!current || !ref.read(liveProvider).talksTo(id)) {
                       return;
                     }
                     await _chat(context, id);
@@ -429,8 +433,14 @@ class _LiveChatState extends _DirectState<_LiveChat> {
   bool _keyChanged = false;
   String? _channel;
   String? _replyId;
+  final _metSeen90 = <Object?>{};
 
   bool get _extended => _readCommunity72(ref);
+
+  /// Open because the two answered each other, not because of a follow.
+  bool get _onlyTalk =>
+      !ref.read(liveProvider).mutual.contains(peer) &&
+      ref.read(liveProvider).talks90.contains(peer);
   bool get _paused => _extended && data?['paused'] == true;
   DateTime? _lastActive;
   DateTime? _lastTyping;
@@ -648,6 +658,7 @@ class _LiveChatState extends _DirectState<_LiveChat> {
 
   @override
   void received(Json snapshot) {
+    if (snapshot['opening'] case final Json opening) unawaited(_met(opening));
     if (snapshot['sharePresence'] == true && !_paused) {
       unawaited(_presence());
     } else {
@@ -658,6 +669,21 @@ class _LiveChatState extends _DirectState<_LiveChat> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && identical(data, snapshot)) _readVisible();
     });
+  }
+
+  /// The first answer is read here as well, not only on the meeting's page.
+  Future<void> _met(Json opening) async {
+    if (opening['fresh'] != true || !_metSeen90.add(opening['meet'])) return;
+    try {
+      await ref.read(_meetProvider88.notifier).ask({
+        'op': 'one',
+        'meet': opening['meet'],
+      });
+      if (mounted) await ref.read(liveProvider.notifier)._look();
+    } on Object {
+      // The mark stays until the next visit.
+      _metSeen90.remove(opening['meet']);
+    }
   }
 
   void _readVisible() {
@@ -1005,6 +1031,17 @@ class _LiveChatState extends _DirectState<_LiveChat> {
                 onChanged: (_) => closePage(dialog, 'receipts'),
               ),
               const Divider(),
+              if (_onlyTalk)
+                ListTile(
+                  key: const ValueKey('chat-leave90'),
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.logout_rounded),
+                  title: Text(dialog.tr('اقفل المحادثة')),
+                  subtitle: Text(
+                    dialog.tr('إنتوا مش متابعين بعض، فمش هترجع بعد ما تقفلها.'),
+                  ),
+                  onTap: () => closePage(dialog, 'leave'),
+                ),
               ListTile(
                 key: const ValueKey('chat-pause'),
                 contentPadding: EdgeInsets.zero,
@@ -1037,6 +1074,10 @@ class _LiveChatState extends _DirectState<_LiveChat> {
       ),
     );
     if (!mounted || !current || result == null || data?['channel'] != channel) {
+      return;
+    }
+    if (result == 'leave') {
+      await _leaveTalk90(context, ref, peer);
       return;
     }
     if (result == 'refresh') {
@@ -1373,6 +1414,7 @@ class _LiveChatState extends _DirectState<_LiveChat> {
     final messages = (data!['messages'] as List<dynamic>).cast<Json>();
     final older = data!['before'] as int?;
     final unreadId = _latestUnread;
+    final opening = older == null ? data!['opening'] as Json? : null;
     return SizedBox.expand(
       key: _viewport,
       child: NotificationListener<ScrollEndNotification>(
@@ -1401,7 +1443,7 @@ class _LiveChatState extends _DirectState<_LiveChat> {
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Column(
                 children: [
-                  if (messages.isEmpty)
+                  if (messages.isEmpty && opening == null)
                     const SizedBox(height: 80, child: CharacterScene.listen()),
                   Text(
                     ref.read(_playground) == null
@@ -1418,9 +1460,15 @@ class _LiveChatState extends _DirectState<_LiveChat> {
                     textAlign: TextAlign.center,
                   ),
                   Text(
-                    context.tr('إلغاء المتابعة أو الحظر بيقفل المحادثة.'),
+                    _onlyTalk
+                        ? context.tr('تقدر تقفل المحادثة من إعداداتها.')
+                        : context.tr('إلغاء المتابعة أو الحظر بيقفل المحادثة.'),
                     textAlign: TextAlign.center,
                   ),
+                  if (opening != null) ...[
+                    const SizedBox(height: 16),
+                    _Opening90(opening),
+                  ],
                 ],
               ),
             );

@@ -299,6 +299,7 @@ class _PortraitOverview extends ConsumerStatefulWidget {
     required this.author,
     required this.board,
     required this.mutual,
+    this.deep = false,
     required this.revealed,
     required this.onReveal,
     required this.initialSection,
@@ -309,6 +310,9 @@ class _PortraitOverview extends ConsumerStatefulWidget {
   final Member author;
   final Community board;
   final bool mutual, revealed;
+
+  /// Opened from the member's own page, which already has the first steps.
+  final bool deep;
   final VoidCallback onReveal, onMessage;
   final _PortraitSection? initialSection;
   final String? originId;
@@ -395,7 +399,7 @@ class _PortraitOverviewState extends ConsumerState<_PortraitOverview> {
         return;
       }
       // A reveal in this profile is scoped to the profile owner.
-      _thread(context, own.id, hidden: true);
+      _thread(context, own.id);
     }
 
     return Align(
@@ -604,22 +608,25 @@ class _PortraitOverviewState extends ConsumerState<_PortraitOverview> {
                           ),
                         ),
                       ),
-                      IconButton(
-                        style: IconButton.styleFrom(
-                          backgroundColor: Colors.white.withValues(alpha: .11),
+                      if (!widget.deep)
+                        IconButton(
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.white.withValues(
+                              alpha: .11,
+                            ),
+                          ),
+                          key: const ValueKey('live-profile-reveal'),
+                          onPressed: widget.onReveal,
+                          tooltip: widget.revealed
+                              ? context.tr('إخفاء اللقب')
+                              : context.tr('إظهار اللقب'),
+                          icon: Icon(
+                            widget.revealed
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                            color: Colors.white,
+                          ),
                         ),
-                        key: const ValueKey('live-profile-reveal'),
-                        onPressed: widget.onReveal,
-                        tooltip: widget.revealed
-                            ? context.tr('إخفاء اللقب')
-                            : context.tr('إظهار اللقب'),
-                        icon: Icon(
-                          widget.revealed
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
-                          color: Colors.white,
-                        ),
-                      ),
                     ],
                   ),
                   if (reel != null) reel,
@@ -629,7 +636,7 @@ class _PortraitOverviewState extends ConsumerState<_PortraitOverview> {
           ),
           // Two people who follow each other can already see one another's
           // alias, so the conversation doesn't wait for the reveal button.
-          if (enhanced && !self && widget.mutual)
+          if (enhanced && !self && widget.mutual && !widget.deep)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
               child: FilledButton.icon(
@@ -639,7 +646,7 @@ class _PortraitOverviewState extends ConsumerState<_PortraitOverview> {
                 label: Text(context.tr('افتح المحادثة')),
               ),
             ),
-          if (enhanced) _ProfileLinks75(person),
+          if (enhanced) _ProfileLinks75(person, deep: widget.deep),
           if (enhanced)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
@@ -649,7 +656,7 @@ class _PortraitOverviewState extends ConsumerState<_PortraitOverview> {
                 runSpacing: 2,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (!self && anchor != null)
+                  if (!self && anchor != null && !widget.deep)
                     _PortraitFollow69(anchor, hidden: !widget.revealed),
                   if (reader.pairs.isNotEmpty)
                     _PortraitCompareLink71(
@@ -678,9 +685,12 @@ class _PortraitOverviewState extends ConsumerState<_PortraitOverview> {
                               hidden: !widget.revealed,
                             ),
                     ),
-                  if (widget.revealed && !self && anchor == null)
+                  if (widget.revealed &&
+                      !self &&
+                      anchor == null &&
+                      !widget.deep)
                     _Follow(memberId: person),
-                  if (widget.revealed || self)
+                  if ((widget.revealed || self) && !(self && widget.deep))
                     FilledButton.tonal(
                       key: const ValueKey('portrait-friendship'),
                       onPressed: () => _openTies67(context, member: person),
@@ -721,10 +731,11 @@ class _PortraitMoment extends ConsumerWidget {
           !_circleIndex(board).visible(entry.id)) {
         return;
       }
-      _thread(context, entry.id, hidden: true);
+      _thread(context, entry.id);
     }
 
     final enhanced = _community72(ref);
+    final hidden = ref.watch(_names91) == Names91.hidden;
     final pinned =
         enhanced &&
         own.parent != null &&
@@ -757,9 +768,9 @@ class _PortraitMoment extends ConsumerWidget {
               ),
             ),
             if (ground != null)
-              _GroundCard(turn: ground, hidden: true)
+              _GroundCard(turn: ground, hidden: hidden)
             else
-              _CareCard(turn: care!, hidden: true),
+              _CareCard(turn: care!, hidden: hidden),
           ],
         );
       }
@@ -787,7 +798,7 @@ class _PortraitMoment extends ConsumerWidget {
                 : context.tr('بكلامه')
           : entry.authorId == viewer
           ? context.tr('أنت')
-          : context.tr('الطرف التاني');
+          : _other91(context, entry);
       final intent =
           entry.outcome?.label ??
           entry.heard?.label ??
@@ -898,7 +909,7 @@ class _PortraitMoment extends ConsumerWidget {
               _EntryActions(
                 entryId: own.id,
                 inThread: true,
-                hidden: true,
+                hidden: hidden,
                 includeHeardLink: false,
                 includeVoiceLink: false,
               ),
@@ -918,7 +929,7 @@ class _PortraitMoment extends ConsumerWidget {
                 onPressed: () => _openBranch68(
                   context,
                   (row.returned ?? row.after ?? own).id,
-                  hidden: true,
+                  hidden: hidden,
                 ),
                 icon: const Icon(Icons.forum_outlined, size: 18),
                 label: Text(context.tr('الحوار خطوة بخطوة')),

@@ -286,18 +286,19 @@ class _Roles68State extends ConsumerState<_Roles68> {
           child: Text(context.tr('لما الأدوار تتبدّل')),
         ),
         actions: [
-          IconButton(
-            key: const ValueKey('roles68-mask'),
-            icon: Icon(
-              hidden
-                  ? Icons.visibility_outlined
-                  : Icons.visibility_off_outlined,
+          if (widget.hidden)
+            IconButton(
+              key: const ValueKey('roles68-mask'),
+              icon: Icon(
+                hidden
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
+              tooltip: hidden
+                  ? context.tr('إظهار الألقاب')
+                  : context.tr('إخفاء الألقاب'),
+              onPressed: () => setState(() => hidden = !hidden),
             ),
-            tooltip: hidden
-                ? context.tr('إظهار الألقاب')
-                : context.tr('إخفاء الألقاب'),
-            onPressed: () => setState(() => hidden = !hidden),
-          ),
         ],
       ),
       body: SafeArea(

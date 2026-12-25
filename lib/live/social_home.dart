@@ -50,7 +50,6 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
   String query = '';
   bool search = false;
   _FeedMode mode = _FeedMode.all;
-  String? _skippedIntro75;
   bool _splitsOnly = false;
   bool _sentencesOnly = false;
   String _circleScope = 'all';
@@ -86,21 +85,17 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
     if (person != null && board.members.containsKey(person)) {
       await _profile(context, person);
     } else if (post != null && board.entries.containsKey(post)) {
-      await _thread(context, post, hidden: true);
+      await _thread(context, post);
     } else {
       notice(context, context.tr('الرابط ده مش متاح حاليًا.'));
     }
     if (mounted) control.endFocus();
   }
 
-  bool hidden = true;
+  /// Follows the choice kept on this device. See [_names91].
+  bool hidden = false;
 
-  void _toggleAliases() {
-    setState(() {
-      hidden = !hidden;
-      if (hidden) _circlePerson = null;
-    });
-  }
+  void _toggleAliases() => unawaited(_setNameless91(context, ref, !hidden));
 
   void go(int index) {
     setState(() {
@@ -122,6 +117,8 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(liveProvider);
+    hidden = ref.watch(_names91) == Names91.hidden;
+    if (hidden) _circlePerson = null;
     final me = s.me;
     if (me == null || s.board == null) return const SizedBox.shrink();
     final c = Theme.of(context).colorScheme;
@@ -781,11 +778,10 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
     final beforeFirst = showStories && !filtered;
     final cold = beforeFirst && list.isEmpty && _prompts70(s).isEmpty;
     final introduction =
-        beforeFirst &&
-        _skippedIntro75 != me.id &&
-        s.following.isEmpty &&
-        !b.entries.values.any((e) => e.authorId == me.id) &&
-        _answeredIntro75(s).length < _starter75.length;
+        beforeFirst && !ref.watch(_introSkipped75) && _newHere75(s);
+    final strange = beforeFirst && _meetOn88(ref);
+    Widget invitation() =>
+        _Invitation75(state: s, skip: ref.read(_introSkipped75.notifier).skip);
     final secondaryFeed =
         home && filtered && !circle && !advice && !missed && !dialogues;
     void show(_FeedMode scope) => setState(() {
@@ -816,7 +812,8 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             more: chooseFeed,
           ),
           SizedBox(height: showStories ? 6 : 4),
-        ],
+        ] else if (home)
+          const SizedBox(height: 8),
         if (home && enhanced && s.safety67['paused'] == true)
           const _PausedLine86(),
         if (home && enhanced && s.site83.isNotEmpty) _SiteNotice83(s.site83),
@@ -835,11 +832,11 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             !moves &&
             !effects &&
             !practice) ...[
-          if (introduction) ...[
-            _Invitation75(
-              state: s,
-              skip: () => setState(() => _skippedIntro75 = me.id),
-            ),
+          // Somebody waiting for a word comes before everything else.
+          if (strange)
+            const _HelloNote90()
+          else if (introduction) ...[
+            invitation(),
             const SizedBox(height: 8),
           ],
           // An empty strip only asks for something else to understand.
@@ -866,19 +863,14 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                 ],
               ),
             ),
-          if (beforeFirst) ...[
+          // People's own words fill this page. Questions have one door, in
+          // Explore, and an empty page asks for the first words instead.
+          if (strange) const _Stranger88(line: true),
+          if (beforeFirst && (cold || !strange)) ...[
             const SizedBox(height: 10),
-            // The introduction already opens the same questions.
             if (cold)
-              _RoundCard82(
-                s,
-                dailyRound75(
-                  DateTime.now(),
-                  arabic: displayMessages.code == 'ar',
-                ),
-                key: const ValueKey('daily75-first'),
-                today: true,
-              )
+              const _FirstPost91()
+            // The introduction already opens the same questions.
             else if (!introduction)
               _PlaceFeature70(s),
           ],
@@ -1273,7 +1265,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
           if (cold || count > 0 && i > count) {
             return Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: _FewPosts82(s, cold: cold),
+              child: const _Invite91(),
             );
           }
           if (count == 0) {
@@ -1415,16 +1407,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                empty,
-                const SizedBox(height: 10),
-                _InviteRow82(
-                  id: dailyRound75(
-                    DateTime.now(),
-                    arabic: displayMessages.code == 'ar',
-                  ),
-                ),
-              ],
+              children: [empty, const SizedBox(height: 10), const _Invite91()],
             );
           }
           if (missed) {
@@ -1949,7 +1932,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                           ),
                         if (post != null) ...[
                           if (post.passage != null)
-                            _PassageQuote(post, hidden: true, compact: true)
+                            _PassageQuote(post, hidden: masked, compact: true)
                           else if (quote != null) ...[
                             Text(
                               quote.body,
@@ -2088,7 +2071,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
               FilledButton(
                 key: const ValueKey('live-my-portrait'),
                 onPressed: () => _profile(context, me.id, revealed: true),
-                child: Text(context.tr('شوف مواقفك مع الناس')),
+                child: Text(context.tr('الصفحة الشخصية')),
               ),
               if (game != null)
                 OutlinedButton(
@@ -2103,10 +2086,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                   label: Text(context.tr('شارك رابط شخصيتي')),
                 ),
               const SizedBox(height: 6),
-              Text(
-                context.tr('الرسائل متاحة لما تتابعوا بعض.'),
-                textAlign: TextAlign.center,
-              ),
+              Text(_chatRule90(context, ref), textAlign: TextAlign.center),
             ],
           ),
         ),
@@ -2141,6 +2121,16 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             title: Text(context.tr('المحفوظات')),
             onTap: () => go(1),
           ),
+          if (_meetOn88(ref))
+            ListTile(
+              key: const ValueKey('account-met88'),
+              leading: Badge(
+                isLabelVisible: _meetNews88(s) > 0,
+                child: const Icon(Icons.blur_on_rounded),
+              ),
+              title: Text(context.tr('ناس مبقوش غرباء')),
+              onTap: () => _openMet88(context),
+            ),
           ListTile(
             key: const ValueKey('account-friends67'),
             leading: Badge(
@@ -2499,6 +2489,7 @@ class _FeedEntry extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (!hidden) _Who91(sample),
                         if (sample.checkIn case final intent?
                             when _careIndex(board).contains(sample.id))
                           _CareTag(intent)
@@ -2507,7 +2498,7 @@ class _FeedEntry extends StatelessWidget {
                               board,
                             ).byReply.containsKey(sample.id))
                           _EffectStamp(kind, small: true)
-                        else
+                        else if (hidden)
                           Text(
                             context.tr('ردّ من النقاش'),
                             style: TextStyle(
@@ -2551,7 +2542,7 @@ class _FeedEntry extends StatelessWidget {
                             ),
                           },
                         ),
-                        if (sample.authorId != board.me!.id)
+                        if (hidden && sample.authorId != board.me!.id)
                           Row(
                             children: [
                               Expanded(

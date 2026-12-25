@@ -156,7 +156,7 @@ class _NextTurnsState78 extends ConsumerState<_NextTurns78> {
         ),
       );
       void open() {
-        if (_available()) _thread(context, entry.id, hidden: true);
+        if (_available()) _thread(context, entry.id);
       }
 
       final bubble = Expanded(

@@ -195,13 +195,13 @@ class _DesignState86 extends ConsumerState<_Design86> {
           Semantics(
             image: true,
             liveRegion: true,
-            label: [
+            label: _listed91(context, [
               context.tr('شخصيتك دلوقتي'),
               context.tr('رسمة {0}', [look.figure + 1]),
               context.tr(Look.skyNames[look.shownSky]),
               if (look.scene > 0) context.tr(Look.sceneNames[look.scene]),
               if (look.item > 0) context.tr(Look.itemNames[look.item]),
-            ].join('، '),
+            ]),
             child: ExcludeSemantics(
               child: AnimatedSwitcher(
                 duration: MediaQuery.disableAnimationsOf(context)

@@ -7,7 +7,7 @@ import 'package:ghareeb/live/network.dart';
 import 'package:ghareeb/local/world.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'review_helpers.dart';
-import 'widget_helpers.dart' show key;
+import 'widget_helpers.dart' show key, nameless91;
 
 const prompt =
     'اتنقلت لفريق جديد، ولقيت زميلي دايمًا لوحده وقت الغدا. لو كنت مكاني هتعمل إيه؟';
@@ -179,13 +179,13 @@ void main() {
             }
           });
         }
-        SharedPreferences.setMockInitialValues({});
+        SharedPreferences.setMockInitialValues(nameless91);
         final w = LocalWorld.seeded();
 
         await t.pumpWidget(
           RepaintBoundary(
             key: const ValueKey('review-screen'),
-            child: LocalPlayground(temporary: true, world: w),
+            child: LocalPlayground(nameless: true, temporary: true, world: w),
           ),
         );
         await t.pumpAndSettle();
@@ -275,7 +275,7 @@ void main() {
             }
           });
         }
-        SharedPreferences.setMockInitialValues({});
+        SharedPreferences.setMockInitialValues(nameless91);
         final w = LocalWorld.seeded();
         final owner = w.viewer;
         final id = create(w), first = vote(w, id, 1);
@@ -283,7 +283,7 @@ void main() {
         await t.pumpWidget(
           RepaintBoundary(
             key: const ValueKey('review-screen'),
-            child: LocalPlayground(temporary: true, world: w),
+            child: LocalPlayground(nameless: true, temporary: true, world: w),
           ),
         );
         await t.pumpAndSettle();
@@ -306,6 +306,7 @@ void main() {
         await t.binding.handlePopRoute();
         await t.pumpAndSettle();
         await tap(t, 'nav-portrait67');
+        await tap(t, 'person91-more');
         await tap(t, 'profile-place70');
         await saveReview(t, 'local-questions70-$variant');
         await tap(t, 'profile-question70-$id');

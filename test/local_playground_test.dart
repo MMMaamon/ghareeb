@@ -12,7 +12,7 @@ import 'package:ghareeb/privacy/guest_session.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'review_helpers.dart';
-import 'widget_helpers.dart' show key;
+import 'widget_helpers.dart' show key, nameless91;
 
 part 'local_care_journey.dart';
 part 'local_shell67_journey.dart';
@@ -58,12 +58,12 @@ Future<LocalWorld> _start(
       }
     });
   }
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(nameless91);
   final world = LocalWorld.seeded();
   await t.pumpWidget(
     RepaintBoundary(
       key: const ValueKey('review-screen'),
-      child: LocalPlayground(temporary: true, world: world),
+      child: LocalPlayground(nameless: true, temporary: true, world: world),
     ),
   );
   await t.pumpAndSettle();
@@ -147,7 +147,9 @@ void main() {
       addTearDown(t.view.resetPhysicalSize);
       SharedPreferences.setMockInitialValues({'private': 'untouched'});
       await t.pumpWidget(
-        const GuestSession(child: LocalPlayground(temporary: true)),
+        const GuestSession(
+          child: LocalPlayground(nameless: true, temporary: true),
+        ),
       );
       await t.pumpAndSettle();
       final previous = _scope(t).read(liveHttpProvider) as PlaygroundClient;

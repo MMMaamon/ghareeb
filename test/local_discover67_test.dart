@@ -7,7 +7,7 @@ import 'package:ghareeb/local/world.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'review_helpers.dart';
-import 'widget_helpers.dart' show key;
+import 'widget_helpers.dart' show key, nameless91;
 
 Future<void> _open(WidgetTester t, String name) async {
   final button = key(name);
@@ -50,12 +50,12 @@ Future<LocalWorld> _mount(
       }
     });
   }
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(nameless91);
   final w = LocalWorld.seeded();
   await t.pumpWidget(
     RepaintBoundary(
       key: const ValueKey('review-screen'),
-      child: LocalPlayground(temporary: true, world: w),
+      child: LocalPlayground(nameless: true, temporary: true, world: w),
     ),
   );
   await t.pumpAndSettle();

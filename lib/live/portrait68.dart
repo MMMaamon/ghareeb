@@ -236,7 +236,7 @@ class _PortraitReel extends StatelessWidget {
                               Text(
                                 prompt.authorId == own.authorId
                                     ? context.tr('الموقف في البداية')
-                                    : context.tr('الطرف التاني'),
+                                    : _other91(context, prompt),
                                 style: const TextStyle(
                                   color: accent,
                                   fontSize: 14,

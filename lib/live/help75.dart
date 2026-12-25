@@ -12,6 +12,7 @@ String _helpReason75(BuildContext context, Object? reason) => switch (reason) {
 String _helpTopic75(BuildContext context, Object? scope) => switch (scope) {
   'group' => context.tr('بلاغ من مجموعة'),
   'room' => context.tr('بلاغ من مجموعة مفتوحة'),
+  'meet' => context.tr('بلاغ من لقاء غريب'),
   'direct' => context.tr('بلاغ من محادثة خاصة'),
   _ => context.tr('طلب مساعدة'),
 };
@@ -527,20 +528,27 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
                     onChanged: (_) => setState(() {}),
                   ),
                 ],
-                if (responding && item['scope'] == 'room')
+                if (responding &&
+                    const {'room', 'meet'}.contains(item['scope']))
                   CheckboxListTile(
                     key: const ValueKey('help87-remove'),
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
                     value: remove,
                     title: Text(
-                      item['what'] == 'group'
+                      item['scope'] == 'meet'
+                          ? context.tr('احذف الكلام ده')
+                          : item['what'] == 'group'
                           ? context.tr('وقّف المجموعة')
                           : context.tr('احذف الرسالة من المجموعة'),
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     subtitle: Text(
-                      item['what'] == 'group'
+                      item['scope'] == 'meet'
+                          ? item['what'] == 'why'
+                                ? context.tr('هيختفي من عند أي حد يقابله.')
+                                : context.tr('هيختفي من عند الطرفين.')
+                          : item['what'] == 'group'
                           ? context.tr(
                               'الأعضاء يقدروا يقروا القديم. محدش يدخل أو يكتب لحد ما المالك يرجّعها.',
                             )

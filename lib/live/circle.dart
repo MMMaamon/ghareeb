@@ -218,7 +218,7 @@ Future<void> _changeCircleFollow(
 
   final state = ref.read(liveProvider);
   if (!valid(state)) return;
-  final mutual = state.mutual.contains(member);
+  final mutual = state.talksTo(member);
   final yes = await showPageDialog<bool>(
     context: context,
     builder: (dialog) => Consumer(
@@ -227,7 +227,7 @@ Future<void> _changeCircleFollow(
         final ok =
             valid(latest) &&
             _community72(dialogRef) &&
-            latest.mutual.contains(member) == mutual;
+            latest.talksTo(member) == mutual;
         final who = latest.board?.members[member];
         return AlertDialog(
           scrollable: true,
@@ -308,7 +308,7 @@ Future<void> _changeCircleFollow(
   );
   if (yes != true || !context.mounted || !_readCommunity72(ref)) return;
   final latest = ref.read(liveProvider);
-  if (!valid(latest) || latest.mutual.contains(member) != mutual) return;
+  if (!valid(latest) || latest.talksTo(member) != mutual) return;
   await _act(context, ref, 'follow', {'member': member, 'enabled': !following});
 }
 

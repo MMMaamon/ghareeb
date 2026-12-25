@@ -306,7 +306,7 @@ class _WatchedReplies71 extends ConsumerWidget {
                               ref,
                               state,
                               id,
-                              hidden: true,
+                              hidden: _nameless91(context),
                             ),
                             child: Text(context.tr('افتح النقاش كامل')),
                           ),

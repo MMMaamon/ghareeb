@@ -1,6 +1,6 @@
 name: ghareeb
 description: Ghareeb — multilingual pseudonymous communities for adults
-version: 0.87.1+91
+version: 0.91.0+95
 publish_to: none
 environment:
   sdk: ">=3.9.0 <4.0.0"

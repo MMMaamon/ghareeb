@@ -6,7 +6,7 @@ import 'package:ghareeb/local/world.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'review_helpers.dart';
-import 'widget_helpers.dart' show key;
+import 'widget_helpers.dart' show key, nameless91;
 
 Future<void> _tap(WidgetTester t, String id) async {
   final target = key(id);
@@ -21,11 +21,11 @@ Future<void> _tap(WidgetTester t, String id) async {
 }
 
 Future<void> _mount(WidgetTester t, LocalWorld world) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(nameless91);
   await t.pumpWidget(
     RepaintBoundary(
       key: const ValueKey('review-screen'),
-      child: LocalPlayground(temporary: true, world: world),
+      child: LocalPlayground(nameless: true, temporary: true, world: world),
     ),
   );
   await t.pumpAndSettle();
@@ -64,6 +64,7 @@ void main() {
         );
         final b = scope.read(liveProvider).board!;
         await _tap(t, 'nav-portrait67');
+        await _tap(t, 'person91-more');
         expect(key('portrait-common75'), findsNothing);
         await _tap(t, 'portrait-proof75');
         await _tap(t, 'proof75-filter-clarify');
@@ -133,6 +134,7 @@ void main() {
       await _mount(t, w);
       final n = w.posts.length;
       await _tap(t, 'nav-portrait67');
+      await _tap(t, 'person91-more');
       await _tap(t, 'portrait-return75');
       expect(key('live-outcome-repaired'), findsOneWidget);
       expect(w.posts.length, n);

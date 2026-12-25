@@ -16,7 +16,10 @@ Future<void> _openWelcome69(BuildContext context, {int startAt = 0}) async {
 }
 
 class _Meet69 extends StatelessWidget {
-  const _Meet69();
+  const _Meet69({this.links = true});
+
+  /// The questions below the people, where they have no page of their own.
+  final bool links;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +35,12 @@ class _Meet69 extends StatelessWidget {
             key: const ValueKey('discover69-people'),
             onTap: () => _openPeople69(context),
             child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 14, 6),
+              padding: EdgeInsetsDirectional.fromSTEB(
+                12,
+                10,
+                14,
+                links ? 6 : 10,
+              ),
               child: Row(
                 children: [
                   const SizedBox(
@@ -56,25 +64,26 @@ class _Meet69 extends StatelessWidget {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            child: Wrap(
-              alignment: WrapAlignment.spaceAround,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                TextButton(
-                  key: const ValueKey('discover69-place'),
-                  onPressed: () => _openPlace69(context),
-                  child: Text(context.tr('لو كنت مكاني')),
-                ),
-                TextButton(
-                  key: const ValueKey('discover69-welcome'),
-                  onPressed: () => _openWelcome69(context),
-                  child: Text(context.tr('بدايتك في غريب')),
-                ),
-              ],
+          if (links)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Wrap(
+                alignment: WrapAlignment.spaceAround,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TextButton(
+                    key: const ValueKey('discover69-place'),
+                    onPressed: () => _openPlace69(context),
+                    child: Text(context.tr('لو كنت مكاني')),
+                  ),
+                  TextButton(
+                    key: const ValueKey('discover69-welcome'),
+                    onPressed: () => _openWelcome69(context),
+                    child: Text(context.tr('بدايتك في غريب')),
+                  ),
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );

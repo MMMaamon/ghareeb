@@ -63,6 +63,8 @@ void _shellJourneys67() {
       await _press(t, 'live-feed-options');
       await _press(t, 'live-select-newest');
       await _press(t, 'nav-portrait67');
+      expect(key('person91-posts'), findsOneWidget);
+      await _press(t, 'person91-more');
       expect(key('portrait-all'), findsOneWidget);
       await _finish(t);
     },

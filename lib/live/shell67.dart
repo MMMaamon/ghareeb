@@ -88,6 +88,7 @@ class _Shell67 extends ConsumerWidget {
       key: ValueKey('live-badge-$i'),
       isLabelVisible:
           (i == 2 && (pending || s.activity.any(s.unread))) ||
+          (i == 0 && _meetNews88(s) > 0) ||
           (i == 3 && (s.hasUnreadDirect || _groupNews87(s) > 0)) ||
           (i == 4 && (pending || review)),
       child: i == 7
@@ -159,6 +160,16 @@ class _Shell67 extends ConsumerWidget {
           const Divider(height: 26),
           side(1),
           friends(),
+          if (_meetOn88(ref))
+            ListTile(
+              key: const ValueKey('rail-met88'),
+              leading: Badge(
+                isLabelVisible: _meetNews88(s) > 0,
+                child: const Icon(Icons.blur_on_rounded),
+              ),
+              title: Text(context.tr('ناس مبقوش غرباء')),
+              onTap: () => _openMet88(context),
+            ),
           ListTile(
             key: const ValueKey('groups67'),
             leading: Badge(
@@ -224,17 +235,13 @@ class _Shell67 extends ConsumerWidget {
                     : const Wordmark())
               : Text(names[page], maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: [
-            if (page == 2 || page == 5)
+            // Names are shown unless the reader chose otherwise. The way
+            // back stands here, and the choice itself is with the colours.
+            if (hidden && (page == 0 || page == 2 || page == 5))
               IconButton(
                 key: const ValueKey('social-mask68'),
-                tooltip: hidden
-                    ? context.tr('إظهار الألقاب')
-                    : context.tr('إخفاء الألقاب'),
-                icon: Icon(
-                  hidden
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                ),
+                tooltip: context.tr('إظهار الألقاب'),
+                icon: const Icon(Icons.visibility_outlined),
                 onPressed: toggleAliases,
               ),
             if (page == 0 || page == 1)
@@ -320,7 +327,8 @@ class _Shell67 extends ConsumerWidget {
                             _ImpactPanel(board: s.board!),
                             if (page == 0 || page == 2)
                               _Continue68(hidden: hidden),
-                            if (page != 5) _DailyQuestion(),
+                            // These pages are for what people wrote.
+                            if (page != 5 && !_meetOn88(ref)) _DailyQuestion(),
                           ],
                         ),
                       ),

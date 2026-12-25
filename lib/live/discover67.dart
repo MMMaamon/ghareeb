@@ -192,9 +192,13 @@ class _Discover67State extends ConsumerState<_Discover67> {
     final dailyExamples = daily == null
         ? const <Entry>[]
         : circle.examples(daily, anchor: focus?.id);
+    final strange = _meetOn88(ref);
+    final meets = strange && ref.watch(_meetProvider88) != null;
+    // The day already has its stranger, so nobody else is set apart.
+    final spotlight = dailyExamples.isNotEmpty && !meets;
     final people = index.select(selected, {
       ...excluded,
-      if (selected == null && daily != null) daily,
+      if (selected == null && spotlight) daily!,
     });
     // Nobody else has written yet.
     final alone =
@@ -219,6 +223,21 @@ class _Discover67State extends ConsumerState<_Discover67> {
       ),
     );
 
+    List<Widget> talks() => [
+      Wrap(
+        spacing: 7,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          title(context.tr('حوارات')),
+          _CircleHome(hidden: widget.hidden),
+          _OpinionHome(hidden: widget.hidden),
+        ],
+      ),
+      const SizedBox(height: 6),
+      _HomeConversations(ref.watch(liveProvider), widget.hidden),
+      if (!strange) ...[const SizedBox(height: 14), _DailyQuestion()],
+    ];
     return ListView(
       key: const PageStorageKey('discover67'),
       padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 46),
@@ -229,7 +248,7 @@ class _Discover67State extends ConsumerState<_Discover67> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const _Meet69(),
+                _Meet69(links: !strange),
                 const SizedBox(height: 8),
                 if (_groupsOn87(ref)) ...[
                   const _GroupsDoor87(),
@@ -273,7 +292,7 @@ class _Discover67State extends ConsumerState<_Discover67> {
                       ),
                   ],
                 ),
-                if (dailyExamples.isNotEmpty) ...[
+                if (spotlight) ...[
                   const SizedBox(height: 12),
                   _Spotlight67(
                     entry: dailyExamples.firstWhere(
@@ -286,12 +305,11 @@ class _Discover67State extends ConsumerState<_Discover67> {
                     board: board,
                   ),
                 ],
-                if (alone) ...[
-                  const SizedBox(height: 16),
-                  _FewPosts82(ref.watch(liveProvider), cold: false),
-                ],
+                if (alone) ...[const SizedBox(height: 16), const _Invite91()],
                 // Filters over nobody only look broken.
-                if (!alone) ...[
+                if (people.isNotEmpty ||
+                    selected != null ||
+                    excluded.isNotEmpty) ...[
                   const SizedBox(height: 18),
                   title(context.tr('ناس ممكن تفهمك')),
                   const SizedBox(height: 6),
@@ -348,6 +366,11 @@ class _Discover67State extends ConsumerState<_Discover67> {
                       child: Text(context.tr('عرض المزيد')),
                     ),
                 ],
+                // Every question and game the app has, behind one row.
+                if (strange) ...[
+                  const SizedBox(height: 16),
+                  const _QuestionsDoor91(),
+                ],
                 if (index.waiting != null) ...[
                   const SizedBox(height: 16),
                   _Waiting67(
@@ -365,20 +388,23 @@ class _Discover67State extends ConsumerState<_Discover67> {
                   ),
                 ],
                 const SizedBox(height: 14),
-                Wrap(
-                  spacing: 7,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    title(context.tr('حوارات')),
-                    _CircleHome(hidden: widget.hidden),
-                    _OpinionHome(hidden: widget.hidden),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                _HomeConversations(ref.watch(liveProvider), widget.hidden),
-                const SizedBox(height: 14),
-                _DailyQuestion(),
+                if (meets)
+                  Theme(
+                    data: Theme.of(
+                      context,
+                    ).copyWith(dividerColor: Colors.transparent),
+                    child: ExpansionTile(
+                      key: const ValueKey('discover88-more'),
+                      tilePadding: EdgeInsets.zero,
+                      title: Text(
+                        context.tr('طرق تانية تتعرّف بيها'),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      children: talks(),
+                    ),
+                  )
+                else
+                  ...talks(),
               ],
             ),
           ),
@@ -426,7 +452,9 @@ class _Spotlight67 extends ConsumerWidget {
                     child: CharacterScene.listen(),
                   )
                 else
-                  PersonaAvatar(index: member.avatar, size: 42),
+                  ExcludeSemantics(
+                    child: PersonaAvatar(index: member.avatar, size: 42),
+                  ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -503,6 +531,7 @@ class _Spotlight67 extends ConsumerWidget {
                   style: TextButton.styleFrom(foregroundColor: Colors.white),
                   child: Text(context.tr('افتح النقاش كامل')),
                 ),
+                if (!hidden) _CircleQuick(entry, hidden: false),
               ],
             ),
           ],
@@ -526,6 +555,14 @@ class _Person67 extends ConsumerWidget {
     final entry = match.entry;
     final member = board.members[entry.authorId]!;
     final c = Theme.of(context).colorScheme;
+    Widget named(String text) => Text(
+      text,
+      style: TextStyle(
+        fontWeight: FontWeight.w800,
+        color: c.primary,
+        fontSize: 16,
+      ),
+    );
     return Material(
       key: ValueKey('discover67-card-${member.id}'),
       color: c.surface,
@@ -540,24 +577,46 @@ class _Person67 extends ConsumerWidget {
           children: [
             Row(
               children: [
-                if (hidden)
-                  const SizedBox(
-                    width: 38,
-                    height: 34,
-                    child: CharacterScene.listen(),
-                  )
-                else
-                  PersonaAvatar(index: member.avatar, size: 34),
-                const SizedBox(width: 7),
                 Expanded(
-                  child: Text(
-                    hidden ? _pathLabel67(context, match.reason) : member.name,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: c.primary,
-                      fontSize: 16,
-                    ),
-                  ),
+                  child: hidden
+                      ? Row(
+                          children: [
+                            const SizedBox(
+                              width: 38,
+                              height: 34,
+                              child: CharacterScene.listen(),
+                            ),
+                            const SizedBox(width: 7),
+                            Expanded(
+                              child: named(_pathLabel67(context, match.reason)),
+                            ),
+                          ],
+                        )
+                      : Semantics(
+                          container: true,
+                          button: true,
+                          child: InkWell(
+                            key: ValueKey('discover67-profile-${member.id}'),
+                            borderRadius: BorderRadius.circular(12),
+                            onTap: () =>
+                                _profile(context, member.id, revealed: true),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 5),
+                              child: Row(
+                                children: [
+                                  ExcludeSemantics(
+                                    child: PersonaAvatar(
+                                      index: member.avatar,
+                                      size: 38,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 9),
+                                  Expanded(child: named(member.name)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
                 ),
                 IconButton(
                   key: ValueKey('discover67-dismiss-${member.id}'),
@@ -580,13 +639,17 @@ class _Person67 extends ConsumerWidget {
             _CircleWords(entry, compact: true),
             Wrap(
               spacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                TextButton(
-                  key: ValueKey('discover67-profile-${member.id}'),
-                  onPressed: () =>
-                      _profile(context, member.id, revealed: !hidden),
-                  child: Text(context.tr('من مواقفه')),
-                ),
+                if (hidden)
+                  TextButton(
+                    key: ValueKey('discover67-profile-${member.id}'),
+                    onPressed: () =>
+                        _profile(context, member.id, revealed: false),
+                    child: Text(context.tr('من مواقفه')),
+                  )
+                else
+                  _CircleQuick(entry, hidden: false),
                 TextButton(
                   key: ValueKey('discover67-thread-${entry.id}'),
                   onPressed: () => _thread(context, entry.id, hidden: hidden),

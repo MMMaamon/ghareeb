@@ -11,7 +11,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'review_helpers.dart';
-import 'widget_helpers.dart' show key;
+import 'widget_helpers.dart' show key, nameless91;
 
 const _writer = 'سحاب 630315';
 const _host = 'وتر 580741';
@@ -125,7 +125,7 @@ Future<_Examples> _launch(
       }
     });
   }
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(nameless91);
   final prefs = await SharedPreferences.getInstance();
   final api = _Examples()..asWriter = self;
   final client = MockClient(api.handle);

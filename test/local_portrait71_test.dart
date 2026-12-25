@@ -6,7 +6,7 @@ import 'package:ghareeb/local/world.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'review_helpers.dart';
-import 'widget_helpers.dart' show key;
+import 'widget_helpers.dart' show key, nameless91;
 
 Future<void> _tap(WidgetTester t, String id) async {
   final target = key(id);
@@ -21,11 +21,11 @@ Future<void> _tap(WidgetTester t, String id) async {
 }
 
 Future<void> _mount(WidgetTester t, LocalWorld world) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(nameless91);
   await t.pumpWidget(
     RepaintBoundary(
       key: const ValueKey('review-screen'),
-      child: LocalPlayground(temporary: true, world: world),
+      child: LocalPlayground(nameless: true, temporary: true, world: world),
     ),
   );
   await t.pumpAndSettle();
@@ -91,6 +91,7 @@ void main() {
         expect(speakers.first.id, isNot(speakers.last.id));
         expect(rows.first.parent, isNot(rows.last.parent));
         await _tap(t, 'nav-portrait67');
+        await _tap(t, 'person91-more');
         expect(key('portrait-compare71'), findsOneWidget);
         if (size.width < 360) {
           await Scrollable.ensureVisible(
@@ -214,6 +215,7 @@ void main() {
     unrelated['intent'] = 'relate';
     await _mount(t, w);
     await _tap(t, 'nav-portrait67');
+    await _tap(t, 'person91-more');
     await _tap(t, 'portrait-compare71');
     expect(key('compare71-reply-${unrelated["reply_to"]}'), findsOneWidget);
     expect(find.text(unrelated['body'] as String), findsNothing);
@@ -254,6 +256,7 @@ void main() {
         w.posts.removeWhere((id, _) => !keep.contains(id));
         await _mount(t, w);
         await _tap(t, 'nav-portrait67');
+        await _tap(t, 'person91-more');
         expect(key('portrait-compare71'), findsNothing);
         expect(key('spotlight-tab-0'), findsOneWidget);
         await _finish(t);

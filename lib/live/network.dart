@@ -46,6 +46,7 @@ import '../data/understanding.dart';
 import '../data/voice.dart';
 import '../identity/avatar.dart';
 import '../identity/expression.dart';
+import '../identity/fog.dart';
 import '../identity/character_line.dart';
 import '../identity/character_scene.dart';
 import '../identity/display_alias.dart';
@@ -112,6 +113,9 @@ part 'evidence74.dart';
 part 'retention74.dart';
 part 'dual69.dart';
 part 'welcome69.dart';
+part 'talk90.dart';
+part 'people91.dart';
+part 'first90.dart';
 part 'place69.dart';
 part 'portrait69.dart';
 part 'post69.dart';
@@ -189,6 +193,9 @@ part 'ready86.dart';
 part 'groups87.dart';
 part 'room87.dart';
 part 'watch87.dart';
+part 'meet88.dart';
+part 'met88.dart';
+part 'mirror89.dart';
 
 class LiveNetwork extends ConsumerStatefulWidget {
   const LiveNetwork({super.key});
@@ -267,6 +274,23 @@ class _WelcomeNetwork extends ConsumerStatefulWidget {
 class _WelcomeNetworkState extends ConsumerState<_WelcomeNetwork> {
   int avatar = 0;
   bool adult = false;
+  late final ValueNotifier<int> _played;
+
+  @override
+  void initState() {
+    super.initState();
+    _played = ref.read(_pending75).done..addListener(_again);
+  }
+
+  void _again() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _played.removeListener(_again);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -280,10 +304,15 @@ class _WelcomeNetworkState extends ConsumerState<_WelcomeNetwork> {
       height: 1.6,
       color: c.onSurfaceVariant,
     );
+    final pending = ref.watch(_pending75);
     return WelcomeFrame(
       demo: false,
       // A friend's question is the one to answer, not the sample above it.
-      question: ref.watch(_pending75).scenario == null,
+      question:
+          pending.scenario == null &&
+          pending.meet == null &&
+          pending.played == null,
+      taste: ref.watch(_playground) == null ? const _Shape90() : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
