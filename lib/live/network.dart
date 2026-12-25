@@ -113,6 +113,8 @@ part 'evidence74.dart';
 part 'retention74.dart';
 part 'dual69.dart';
 part 'welcome69.dart';
+part 'talk90.dart';
+part 'first90.dart';
 part 'place69.dart';
 part 'portrait69.dart';
 part 'post69.dart';
@@ -309,7 +311,7 @@ class _WelcomeNetworkState extends ConsumerState<_WelcomeNetwork> {
           pending.scenario == null &&
           pending.meet == null &&
           pending.played == null,
-      taste: ref.watch(_playground) == null ? const _Taste88() : null,
+      taste: ref.watch(_playground) == null ? const _Shape90() : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

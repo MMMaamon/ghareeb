@@ -663,7 +663,8 @@ const ghFeed = `${ghScope},
   ORDER BY e.created_at DESC, e.id`;
 
 const ghPeople = `${ghScope}
-  SELECT m.id, m.avatar, m.tag, m.created_at, f.id AS outbound, r.id AS inbound, r.created_at AS since
+  SELECT m.id, m.avatar, m.tag, m.created_at, f.id AS outbound, r.id AS inbound, r.created_at AS since,
+    ${typeof meets88 === 'function' ? 'EXISTS(SELECT 1 FROM g88_talks t WHERE t.a=MIN(?1,m.id) AND t.b=MAX(?1,m.id))' : '0'} AS talk
   FROM g47_members m
     LEFT JOIN g47_follows f ON f.actor=?1 AND f.target=m.id
     LEFT JOIN g47_follows r ON r.target=?1 AND r.actor=m.id
@@ -672,6 +673,7 @@ const ghPeople = `${ghScope}
     UNION SELECT actor FROM (SELECT actor FROM g47_follows WHERE target=?1
                              ORDER BY created_at DESC LIMIT 50)
     UNION SELECT ?
+    ${typeof meets88 === 'function' ? 'UNION SELECT b FROM g88_talks WHERE a=?1 UNION SELECT a FROM g88_talks WHERE b=?1' : ''}
   ) AND m.id NOT IN (SELECT person FROM excluded)`;
 
 const ghReceived = `SELECT received.*, m.tag, m.avatar, m.created_at AS joined
@@ -699,7 +701,7 @@ async function ghSnapshot(db, me, params) {
   ]);
   const members = new Map();
   const byId = new Map(feed.results.map(row => [row.id, row]));
-  const following = [], mutual = [], saved = [], watched = [], activity = [];
+  const following = [], mutual = [], talks = [], saved = [], watched = [], activity = [];
   const myImpacts = {};
   const addActor = (id, row) => {
     if (id !== me.id) members.set(id, ghProfile({ ...row, id, created_at: row.joined }));
@@ -748,6 +750,7 @@ async function ghSnapshot(db, me, params) {
     members.set(member.id, ghProfile(member));
     if (member.outbound) following.push(member.id);
     if (member.outbound && member.inbound) mutual.push(member.id);
+    if (member.talk) talks.push(member.id);
     if (member.inbound) {
       activity.push({ id: member.inbound, kind: 'follow', actor: member.id, post: null,
                       created_at: ghDate(member.since) });
@@ -765,8 +768,8 @@ async function ghSnapshot(db, me, params) {
   return {
     signedIn: true, me: ghProfile(me), members: [...members.values()],
     blocked: blocks.results.map(ghProfile), post_intents: true, posts,
-    following, mutual, saved, watched, activity: activity.slice(0, 80),
-    hasUnreadDirect: mutual.length > 0 && typeof dmUnread === 'function' ? await dmUnread(db, me.id) : false,
+    following, mutual, ...(talks.length ? { talks } : {}), saved, watched, activity: activity.slice(0, 80),
+    hasUnreadDirect: mutual.length + talks.length > 0 && typeof dmUnread === 'function' ? await dmUnread(db, me.id) : false,
     seenAt: me.seen_at === null ? null : ghDate(me.seen_at),
     my_impacts: myImpacts, impact_summary: [...new Set(received.results.map(row => row.kind))],
   };

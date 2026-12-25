@@ -27,9 +27,9 @@ CREATE TABLE g88_meets (
   step integer NOT NULL DEFAULT 0,
   started_at integer NOT NULL,
   done_at integer,
-  round integer,
-  kind integer,
+  hello text,
   asked_at integer,
+  passed integer NOT NULL DEFAULT 0,
   answer text,
   answered_at integer,
   seen_guest integer NOT NULL DEFAULT 0,
@@ -42,8 +42,20 @@ CREATE INDEX g88_guest ON g88_meets (guest,started_at);
 --> statement-breakpoint
 CREATE INDEX g88_host ON g88_meets (host,done_at);
 --> statement-breakpoint
-CREATE INDEX g88_waiting ON g88_meets (host) WHERE asked_at IS NOT NULL AND answered_at IS NULL;
+CREATE INDEX g88_waiting ON g88_meets (host) WHERE hello IS NOT NULL AND answered_at IS NULL AND passed=0;
 --> statement-breakpoint
 CREATE INDEX g88_told ON g88_meets (guest) WHERE answered_at IS NOT NULL AND seen_guest=0;
 --> statement-breakpoint
 CREATE INDEX g88_new ON g88_meets (host) WHERE done_at IS NOT NULL AND seen_host=0;
+--> statement-breakpoint
+CREATE TABLE g88_talks (
+  a text NOT NULL REFERENCES g47_members(id) ON DELETE CASCADE,
+  b text NOT NULL REFERENCES g47_members(id) ON DELETE CASCADE,
+  channel text NOT NULL,
+  meet text NOT NULL,
+  at integer NOT NULL,
+  PRIMARY KEY (a,b),
+  CHECK (a<b)
+);
+--> statement-breakpoint
+CREATE INDEX g88_talk_b ON g88_talks (b);

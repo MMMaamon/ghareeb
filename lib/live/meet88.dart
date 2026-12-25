@@ -1,8 +1,8 @@
 part of 'network.dart';
 
 // Tonight's stranger, the page. One person a day, met from what they did in
-// three situations. The server sends an answer only after the guess, so the
-// fog here is real: nothing hidden is already on the page.
+// three situations, and then written to. The server sends an answer only after
+// the guess, so the fog here is real: nothing hidden is already on the page.
 
 const _rounds88 = 3, _whyMost88 = 140, _replyMost88 = 400;
 
@@ -235,13 +235,11 @@ Future<void> _openMeet88(BuildContext context, {_Local88? local}) async {
   );
 }
 
-/// The first thing on the home page: somebody is standing in the fog.
+/// Somebody to meet today. Among people's posts this is one quiet [line], and
+/// it leaves once there is nothing left to do. Explore has room for the fog.
 class _Stranger88 extends ConsumerStatefulWidget {
-  const _Stranger88({required this.otherwise, required this.after});
-
-  /// What the page showed before, for a site that has nobody to meet, and
-  /// what comes next once today's stranger is known.
-  final Widget otherwise, after;
+  const _Stranger88({this.line = false});
+  final bool line;
   @override
   ConsumerState<_Stranger88> createState() => _StrangerState88();
 }
@@ -274,62 +272,91 @@ class _StrangerState88 extends ConsumerState<_Stranger88>
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(_meetProvider88);
-    if (data == null) {
-      return ref.read(_meetProvider88.notifier).first
-          ? const SizedBox(height: 168)
-          : widget.otherwise;
-    }
-    final asked = ref.watch(liveProvider.select(_meetAsked88));
-    final told = ref.watch(liveProvider.select(_meetTold88));
-    final meet = data['meet'] as Json?;
-    final done = meet?['done'] == true;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (asked + told > 0) ...[
-          _MeetNote88(asked: asked, told: told),
-          const SizedBox(height: 8),
-        ],
-        if (done)
-          _Known88(meet!)
-        else
-          _Waiting88(meet: meet, ready: data['ready'] == true),
-        if (done) ...[const SizedBox(height: 10), widget.after],
-      ],
-    );
+    if (data == null) return const SizedBox.shrink();
+    final meet = data['meet'] as Json?, ready = data['ready'] == true;
+    if (widget.line) return _StrangerLine90(meet: meet, ready: ready);
+    return meet?['done'] == true
+        ? _Known88(meet!)
+        : _Waiting88(meet: meet, ready: ready);
   }
 }
 
-class _MeetNote88 extends StatelessWidget {
-  const _MeetNote88({required this.asked, required this.told});
-  final int asked, told;
+class _StrangerLine90 extends StatelessWidget {
+  const _StrangerLine90({required this.meet, required this.ready});
+  final Json? meet;
+  final bool ready;
 
   @override
   Widget build(BuildContext context) {
+    final done = meet?['done'] == true;
+    if (done ? meet!['hello'] != null : meet == null && !ready) {
+      return const SizedBox.shrink();
+    }
     final c = Theme.of(context).colorScheme;
-    return Material(
-      color: c.primaryContainer,
-      borderRadius: BorderRadius.circular(16),
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        key: const ValueKey('meet88-note'),
-        dense: true,
-        leading: Icon(Icons.forum_outlined, color: c.onPrimaryContainer),
-        title: Text(
-          asked > 0
-              ? context.tr('فيه غريب سألك سؤال ومستني ردّك')
-              : context.tr('الغريب اللي سألته ردّ عليك'),
-          style: TextStyle(
-            color: c.onPrimaryContainer,
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
+    final step = meet?['step'] as int? ?? 0;
+    final person = meet?['person'] as Json?;
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Material(
+        color: c.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: c.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: const ValueKey('stranger90-line'),
+          onTap: () => done
+              ? _openMeeting88(context, meet!['id'] as String)
+              : _openMeet88(context),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 8, 7),
+            child: Row(
+              children: [
+                if (done)
+                  PersonaAvatar(index: person!['avatar'] as int, size: 42)
+                else
+                  _FogFace90(
+                    glimpse: meet == null ? const Glimpse() : _glimpse88(meet!),
+                    size: 42,
+                  ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        done
+                            ? context.tr('{0} مبقاش غريب', [person!['name']])
+                            : context.tr('غريب النهارده'),
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          height: 1.45,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        done
+                            ? context.tr('ابعتله أول رسالة.')
+                            : step > 0
+                            ? context.tr('فاضل {0} من ٣ مواقف وتعرفه.', [
+                                _num88(_rounds88 - step),
+                              ])
+                            : context.tr('اعرفه من ٣ مواقف، وبعدها اكتبله.'),
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          height: 1.5,
+                          color: c.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: c.onSurfaceVariant),
+              ],
+            ),
           ),
         ),
-        trailing: Icon(
-          Icons.chevron_right_rounded,
-          color: c.onPrimaryContainer,
-        ),
-        onTap: () => _openMet88(context, came: asked > 0),
       ),
     );
   }
@@ -485,23 +512,6 @@ class _FogCard88 extends StatelessWidget {
   }
 }
 
-/// The same meeting on the first page of the site, with a drawn example. A
-/// visitor sees what this place is by doing it.
-class _Taste88 extends StatelessWidget {
-  const _Taste88();
-
-  @override
-  Widget build(BuildContext context) => _FogCard88(
-    key: const ValueKey('taste88'),
-    words: context.tr(
-      'فيه حد مستخبي في الضباب. توقّع هيعمل إيه في ٣ مواقف، وكل إجابة هتبيّنه أكتر.',
-    ),
-    action: Text(context.tr('جرّب من غير حساب')),
-    button: const ValueKey('taste88-open'),
-    open: () => _openMeet88(context, local: _drawn88(context, DateTime.now())),
-  );
-}
-
 /// The day's stranger, once the fog is gone.
 class _Known88 extends StatelessWidget {
   const _Known88(this.meet);
@@ -527,7 +537,11 @@ class _Known88 extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         subtitle: Text(
-          '${_tally88(context, meet)}\n${context.tr('غريب جديد هيستناك بكرة.')}',
+          meet['hello'] == null
+              ? context.tr('ابعتله أول رسالة.')
+              : meet['talk'] == true
+              ? context.tr('المحادثة بقت مفتوحة بينكم.')
+              : context.tr('رسالتك وصلت. غريب جديد هيستناك بكرة.'),
         ),
         trailing: const Icon(Icons.chevron_right_rounded),
         onTap: () => _openMeeting88(context, meet['id'] as String),
@@ -1206,7 +1220,7 @@ class _Why88 extends ConsumerWidget {
   }
 }
 
-/// [part] is a round's number, or 'answer' for the reply to a question.
+/// [part] is a round's number, 'hello' for a first message, or 'answer'.
 Future<void> _reportMeet88(
   BuildContext context,
   WidgetRef ref,
@@ -1256,7 +1270,7 @@ Future<void> _reportMeet88(
   if (sent != null) gone.add('${meet['id']}:$part');
 }
 
-/// The end of a meeting: who they are, what to ask, and whose turn is next.
+/// The end of a meeting: who they are, a first message, and whose turn is next.
 class _Finale88 extends ConsumerWidget {
   const _Finale88({
     required this.meet,
@@ -1305,7 +1319,7 @@ class _Finale88 extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         if (local == null) ...[
-          _Ask88(meet: meet),
+          _Hello90(key: ValueKey(meet['id']), meet: meet),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -1342,7 +1356,7 @@ class _Finale88 extends ConsumerWidget {
           Text(
             local!.drawn
                 ? context.tr(
-                    'كده بالظبط بتقابل عضو حقيقي: غريب واحد كل يوم، وفي الآخر تسأله «ليه؟».',
+                    'كده بالظبط بتقابل عضو حقيقي: غريب واحد كل يوم، وفي الآخر تكتبله أول رسالة.',
                   )
                 : context.tr(
                     'اسأله بنفسك اختار كده ليه. السؤال بيعرّفك على الناس أكتر من التخمين.',
@@ -1499,194 +1513,6 @@ class _JoinAfter88 extends ConsumerWidget {
       ),
     ],
   );
-}
-
-const _kinds88 = 3;
-String _question88(BuildContext context, int kind) => switch (kind) {
-  0 => context.tr('ليه اخترت كده؟'),
-  1 => context.tr('حصل معاك موقف زي ده؟'),
-  _ => context.tr('لو اتكرر، هتعمل نفس الحاجة؟'),
-};
-
-/// One question for each meeting. The visitor picks its situation and one of
-/// three ready questions, so nobody receives a stranger's free text.
-class _Ask88 extends ConsumerStatefulWidget {
-  const _Ask88({required this.meet, this.changed});
-  final Json meet;
-  final ValueChanged<Json>? changed;
-  @override
-  ConsumerState<_Ask88> createState() => _AskState88();
-}
-
-class _AskState88 extends ConsumerState<_Ask88> {
-  late Json meet = widget.meet;
-  // What surprised the visitor is the best thing to ask about.
-  late int round = math.max(
-    0,
-    _tieItems(
-      meet['rounds'],
-    ).indexWhere((r) => r['guess'] != r['truth'] || r['mine'] != r['truth']),
-  );
-  bool busy = false;
-
-  @override
-  void didUpdateWidget(_Ask88 old) {
-    super.didUpdateWidget(old);
-    if (!identical(old.meet, widget.meet)) meet = widget.meet;
-  }
-
-  Future<void> send(int kind) async {
-    if (busy) return;
-    setState(() => busy = true);
-    final reply = await _meetTry88(context, ref, {
-      'op': 'ask',
-      'meet': meet['id'],
-      'round': round,
-      'kind': kind,
-    });
-    if (!mounted) return;
-    setState(() {
-      busy = false;
-      if (reply != null) meet = reply['meet'] as Json;
-    });
-    if (reply != null) widget.changed?.call(meet);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    final ask = meet['ask'] as Json?;
-    final rounds = _tieItems(meet['rounds']);
-    String choice(int i) => context.tr(
-      placeRounds69[rounds[i]['scene']]!.choices[rounds[i]['truth'] as int],
-    );
-    return Container(
-      key: const ValueKey('ask88'),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border.all(color: c.outlineVariant),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            ask == null
-                ? context.tr('اسأله سؤال واحد')
-                : _question88(context, ask['kind'] as int),
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 2),
-          if (ask == null) ...[
-            Text(
-              context.tr('التخمين مش بيكفي عشان تفهم حد. السؤال بيفرق.'),
-              style: TextStyle(color: c.onSurfaceVariant, height: 1.6),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                for (var i = 0; i < rounds.length; i++)
-                  ChoiceChip(
-                    key: ValueKey('ask88-round-$i'),
-                    showCheckmark: false,
-                    selected: round == i,
-                    label: Text('«${choice(i)}»'),
-                    onSelected: busy ? null : (_) => setState(() => round = i),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            for (var kind = 0; kind < _kinds88; kind++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 7),
-                child: FilledButton.tonal(
-                  key: ValueKey('ask88-kind-$kind'),
-                  onPressed: busy ? null : () => send(kind),
-                  child: Text(
-                    _question88(context, kind),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              ),
-          ] else ...[
-            Text(
-              '«${choice(ask['round'] as int)}»',
-              style: TextStyle(color: c.onSurfaceVariant, height: 1.6),
-            ),
-            const SizedBox(height: 8),
-            if (ask['answer'] case final String answer)
-              _Answer88(meet: meet, words: answer)
-            else if (ask['gone'] == true)
-              const _Away88()
-            else
-              Text(
-                context.tr('سؤالك وصله. هتلاقي ردّه هنا.'),
-                key: const ValueKey('ask88-sent'),
-                style: TextStyle(
-                  color: c.primary,
-                  fontWeight: FontWeight.w700,
-                  height: 1.6,
-                ),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _Answer88 extends ConsumerWidget {
-  const _Answer88({required this.meet, required this.words});
-  final Json meet;
-  final String words;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = Theme.of(context).colorScheme;
-    if (ref.watch(_gone88).contains('${meet['id']}:answer')) {
-      return const _Away88();
-    }
-    return Container(
-      key: const ValueKey('answer88'),
-      padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 4, 10),
-      decoration: BoxDecoration(
-        color: c.primaryContainer.withValues(alpha: .6),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: _MessageWords(
-              id: 'answer88-${meet['id']}',
-              body: words,
-              locked: false,
-              style: TextStyle(
-                fontSize: 16.5,
-                height: 1.65,
-                color: c.onSurface,
-              ),
-            ),
-          ),
-          if (meet['side'] == 'guest')
-            IconButton(
-              key: const ValueKey('answer88-flag'),
-              visualDensity: VisualDensity.compact,
-              tooltip: context.tr('إبلاغ'),
-              onPressed: () => _reportMeet88(context, ref, meet, 'answer'),
-              icon: Icon(
-                Icons.flag_outlined,
-                size: 19,
-                color: c.onSurfaceVariant,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 }
 
 /// The three situations side by side, for either of the two.

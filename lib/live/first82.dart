@@ -121,9 +121,12 @@ class _RoundCard82 extends StatelessWidget {
 
 /// Follows a home feed that doesn't fill the screen.
 class _FewPosts82 extends StatelessWidget {
-  const _FewPosts82(this.state, {required this.cold});
+  const _FewPosts82(this.state, {required this.cold, this.rounds = true});
   final LiveState state;
   final bool cold;
+
+  /// Whether questions follow the invitation, or stay in Explore.
+  final bool rounds;
 
   @override
   Widget build(BuildContext context) {
@@ -132,15 +135,19 @@ class _FewPosts82 extends StatelessWidget {
       arabic: displayMessages.code == 'ar',
     );
     // An empty community already leads with today's question.
-    final rounds = _openRounds82(
+    final open = _openRounds82(
       state,
-      cold ? 3 : 1,
+      !rounds
+          ? 0
+          : cold
+          ? 3
+          : 1,
     ).where((id) => !cold || id != today);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _InviteRow82(id: today),
-        for (final id in rounds) ...[
+        for (final id in open) ...[
           const SizedBox(height: 10),
           _RoundCard82(
             state,
@@ -149,13 +156,14 @@ class _FewPosts82 extends StatelessWidget {
             today: id == today,
           ),
         ],
-        Center(
-          child: TextButton(
-            key: const ValueKey('daily75-more'),
-            onPressed: () => _openPlace69(context),
-            child: Text(context.tr('مواقف تانية')),
+        if (rounds || cold)
+          Center(
+            child: TextButton(
+              key: const ValueKey('daily75-more'),
+              onPressed: () => _openPlace69(context),
+              child: Text(context.tr('مواقف تانية')),
+            ),
           ),
-        ),
       ],
     );
   }

@@ -1,2 +1,2 @@
 /// Kept equal to pubspec.yaml by a test. Sent only with a fault report.
-const appVersion86 = '0.89.0';
+const appVersion86 = '0.90.0';

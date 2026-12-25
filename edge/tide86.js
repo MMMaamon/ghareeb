@@ -29,7 +29,7 @@ async function readTide86(request, env, me, now) {
   // Open groups are busier than anything else here. Their mark travels beside
   // the tide, so a new message there never makes a tab read the feed again.
   return { same, tide: [open, now, own].join('|'), rooms: { ...(fresh || asked ? { rooms: { fresh, asked } } : {}),
-    ...(Object.values(meets.results[0]).some(Boolean) ? { meets: meets.results[0] } : {}) } };
+    ...meetTidings90(meets.results[0]) } };
 }
 
 // People whose own conversation a public entry belongs to. They hear about it

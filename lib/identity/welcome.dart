@@ -45,7 +45,7 @@ class WelcomeFrame extends StatelessWidget {
   final Widget child;
   final bool demo, question;
 
-  /// Something to try before joining, in place of the sample question.
+  /// What the place looks like inside, in place of the sample question.
   final Widget? taste;
   @override
   Widget build(BuildContext context) {

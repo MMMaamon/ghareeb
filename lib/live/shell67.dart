@@ -331,7 +331,9 @@ class _Shell67 extends ConsumerWidget {
                             _ImpactPanel(board: s.board!),
                             if (page == 0 || page == 2)
                               _Continue68(hidden: hidden),
-                            if (page != 5) _DailyQuestion(),
+                            // The home page is for what people wrote.
+                            if (page != 5 && (page != 0 || !_meetOn88(ref)))
+                              _DailyQuestion(),
                           ],
                         ),
                       ),

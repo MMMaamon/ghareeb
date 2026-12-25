@@ -127,7 +127,7 @@ class _Follow extends ConsumerWidget {
           ? null
           : () async {
               if (on &&
-                  s.mutual.contains(memberId) &&
+                  s.talksTo(memberId) &&
                   !await _confirmAction(
                     context,
                     context.tr('إلغاء المتابعة'),

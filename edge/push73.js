@@ -191,11 +191,10 @@ async function fanout73(env,actor,targets,category,identity,allowed){
 function pushDirect73(env,actor,p){
   if(p.op!=='send')return;
   return background73(env,async()=>{
-    const found=await env.DB.prepare(`SELECT 1 FROM g47_direct m JOIN g47_follows f ON f.actor=m.sender AND f.target=m.recipient
-      JOIN g47_follows b ON b.actor=m.recipient AND b.target=m.sender
-      WHERE m.id=? AND m.sender=? AND m.recipient=? AND m.body IS NOT NULL AND m.seen_at IS NULL
+    const found=await env.DB.prepare(`${dmPair} SELECT 1 FROM pair p JOIN g47_direct m ON m.channel=p.channel
+      WHERE m.id=? AND m.sender=p.viewer AND m.recipient=p.member AND m.body IS NOT NULL AND m.seen_at IS NULL
         AND m.channel=? AND NOT EXISTS (SELECT 1 FROM g47_direct_reports x WHERE x.message=m.id)`)
-      .bind(p.id,actor,p.member,p.channel).first();
+      .bind(actor,p.member,p.id,p.channel).first();
     if(found)await fanout73(env,actor,[p.member],'messages','direct/'+p.id,async()=>true);
   });
 }

@@ -22,6 +22,7 @@ import 'widget_helpers.dart' show key;
 const _base = 'https://ghareeb-test.momomaabosh-a81.workers.dev/';
 const _today = 'd6a7a6f2-8d7e-4a4e-9a51-3c0a5c6d1a01';
 const _guest = 'd6a7a6f2-8d7e-4a4e-9a51-3c0a5c6d1a03';
+const _at = '2026-04-08T16:20:00Z', _later = '2026-04-08T17:20:00Z';
 
 final _look = const Look(figure: 2, sky: 4, scene: 2, item: 3).code;
 
@@ -33,6 +34,7 @@ Json _face(String id, String name, int avatar) => {
   'points': 0,
 };
 final _host = _face('host', 'أفق 690206', _look);
+final _visitor = _face('visitor', 'موج 498982', 5);
 
 const _scenes = ['work', 'friend', 'trust'];
 const _truth = [1, 0, 2];
@@ -54,10 +56,15 @@ class _Site {
   bool started = false;
   int? own;
   final mine = <int>[], guess = <int>[];
-  Json? ask;
+  Json? hello;
 
-  // Somebody who met this member, and asked.
-  Json came = {'round': 1, 'kind': 0, 'at': '2026-04-08T16:20:00Z'};
+  // Somebody who met this member, and wrote.
+  Json came = {'at': _at, 'body': 'عجبني سببك في موقف الشغل.'};
+
+  // Who a private conversation is open with, and why.
+  final mutual = <String>[], talks = <String>[], left = <String>[];
+  bool fresh = false;
+  final posts = <Json>[];
 
   Iterable<Json> did(String op) => asked.where((q) => q['op'] == op);
 
@@ -98,7 +105,8 @@ class _Site {
       },
       'hits': same(guess),
       'same': same(mine),
-      if (ask != null) 'ask': ask,
+      'hello': ?hello,
+      if (talks.contains('host')) 'talk': true,
     };
   }
 
@@ -119,10 +127,11 @@ class _Site {
         },
     ],
     'done': true,
-    'person': _face('visitor', 'موج 498982', 5),
+    'person': _visitor,
     'hits': 1,
     'same': 1,
-    'ask': came,
+    'hello': came,
+    if (talks.contains('visitor')) 'talk': true,
   };
 
   Json row(Json meet, {bool fresh = false}) => {
@@ -132,10 +141,13 @@ class _Site {
     'of': 3,
     'hits': meet['hits'],
     'same': meet['same'],
-    if (meet['ask'] case final Json ask) ...{
-      'asked': true,
-      if (ask['answer'] != null) 'answered': true,
-    },
+    if (meet['hello'] case final Json hello)
+      if (hello['answered'] != null)
+        'answered': true
+      else ...{
+        'asked': true,
+        if (hello['passed'] == true) 'passed': true,
+      },
     if (fresh) 'fresh': true,
   };
 
@@ -161,21 +173,24 @@ class _Site {
         guess.add(q['guess'] as int);
         picks.add({'scene': _scenes[guess.length - 1], 'vote': q['mine']});
         return {'meet': meet(), 'card': card};
-      case 'ask':
-        ask = {
-          'round': q['round'],
-          'kind': q['kind'],
-          'at': '2026-04-08T16:20:00Z',
-        };
+      case 'hello':
+        hello = q['body'] == null ? null : {'at': _at, 'body': q['body']};
         return {'meet': meet()};
+      case 'pass':
+        came = {...came, 'passed': true};
+        news = {};
+        return {'meet': visit()};
+      case 'leave':
+        talks.remove(q['member']);
+        left.add(q['member'] as String);
+        return {};
       case 'one':
+        fresh = false;
         return {'meet': q['meet'] == _guest ? visit() : meet()};
       case 'reply':
-        came = {
-          ...came,
-          'answer': q['body'],
-          if (q['body'] != null) 'answered': '2026-04-08T17:20:00Z',
-        }..removeWhere((_, v) => v == null);
+        came = {...came, 'answer': q['body'], 'answered': _later}
+          ..remove('passed');
+        talks.add('visitor');
         news = {};
         return {'meet': visit()};
       case 'list':
@@ -218,6 +233,55 @@ class _Site {
     throw StateError('Unexpected ${q['op']}');
   }
 
+  http.Response direct(
+    http.Request request,
+    http.Response Function(Object, [int]) json,
+  ) {
+    final peer = request.headers['X-Ghareeb-Peer'];
+    if (request.method == 'POST') return json({'ok': true});
+    if (peer == null) {
+      return json({
+        'viewer': 'reader',
+        'conversations': [
+          for (final id in {...mutual, ...talks})
+            {'member': id, 'lastAt': _later, 'unread': fresh},
+        ],
+      });
+    }
+    if (!talks.contains(peer) && !mutual.contains(peer)) {
+      return json({'error': 'gh_forbidden'}, 403);
+    }
+    final guest = peer == 'host', words = guest ? hello : came;
+    return json({
+      'viewer': 'reader',
+      'member': peer,
+      'channel': _today,
+      'pub': 'test',
+      'receipts': true,
+      'paused': false,
+      'pausedByMe': false,
+      'sharePresence': false,
+      'active': false,
+      'typing': false,
+      'before': null,
+      'messages': <Object>[],
+      if (talks.contains(peer))
+        'opening': {
+          'meet': guest ? _today : _guest,
+          if (fresh) 'fresh': true,
+          'lines': [
+            {'part': 'hello', 'mine': guest, 'body': words!['body'], 'at': _at},
+            {
+              'part': 'answer',
+              'mine': !guest,
+              'body': words['answer'],
+              'at': _later,
+            },
+          ],
+        },
+    });
+  }
+
   Future<http.Response> handle(http.Request request) async {
     http.Response json(Object value, [int status = 200]) =>
         http.Response.bytes(utf8.encode(jsonEncode(value)), status);
@@ -242,7 +306,7 @@ class _Site {
       return json({'ok': true, ...meets(q)});
     }
     if (request.url.path == '/api/direct') {
-      return json({'viewer': 'reader', 'conversations': <Object>[]});
+      return direct(request, json);
     }
     if (request.method == 'POST') {
       final q = jsonDecode(utf8.decode(request.bodyBytes)) as Json;
@@ -255,11 +319,12 @@ class _Site {
       'post_intents': true,
       'extended72': true,
       'me': _face('reader', 'ورق 150832', 1),
-      'members': [_host],
+      'members': [_host, _visitor],
       'following': ['host'],
-      'mutual': <Object>[],
+      'mutual': mutual,
+      if (talks.isNotEmpty) 'talks': talks,
       'hasUnreadDirect': false,
-      'posts': <Object>[],
+      'posts': posts,
       if (news.isNotEmpty) 'meets': news,
     });
   }
@@ -313,9 +378,12 @@ Future<void> _start(
 Future<void> _see(WidgetTester t, Finder f) async {
   for (final step in const [-120.0, 120.0]) {
     for (var i = 0; i < 40 && f.hitTestable().evaluate().isEmpty; i++) {
-      final page = find.byType(Scrollable).hitTestable();
-      if (page.evaluate().isEmpty) return;
-      final area = t.getRect(page.first);
+      final page = find.byType(Scrollable).hitTestable().evaluate();
+      if (page.isEmpty) return;
+      // On a wide screen the page stands between two narrower columns.
+      final area = page
+          .map((e) => t.getRect(find.byWidget(e.widget)))
+          .reduce((a, b) => b.width > a.width ? b : a);
       await t.dragFrom(Offset(area.left + 5, area.center.dy), Offset(0, step));
       await t.pumpAndSettle();
     }
@@ -328,6 +396,9 @@ Future<void> _tap(WidgetTester t, Finder f) async {
   await t.pumpAndSettle();
   expect(t.takeException(), isNull);
 }
+
+String _choice(int round, int vote) =>
+    placeRounds69[_scenes[round]]!.choices[vote];
 
 /// Answers for oneself, then guesses.
 Future<void> _round(WidgetTester t, int mine, int guess) async {
@@ -373,9 +444,10 @@ void main() {
     testWidgets('A whole meeting fits ${size.width}×${size.height} at $scale', (
       t,
     ) async {
-      final site = _Site()..news = {'asked': 1, 'told': 0, 'came': 1};
+      final site = _Site()
+        ..news = {'asked': 1, 'told': 0, 'came': 1, 'hello': _guest};
       await _start(t, site, size: size, scale: scale);
-      await _tap(t, key('stranger88-open'));
+      await _tap(t, key('stranger90-line'));
       expect(key('meet88'), findsOneWidget);
       for (var i = 0; i < 3; i++) {
         await _round(t, i, 1);
@@ -384,8 +456,14 @@ void main() {
       }
       await _see(t, key('meet88-end'));
       expect(find.text('أفق 690206 مبقاش غريب'), findsOneWidget);
-      await _tap(t, key('ask88-kind-0'));
-      expect(site.did('ask'), hasLength(1));
+      for (var i = 0; i < 3; i++) {
+        await _see(t, key('hello90-start-$i'));
+        expect(key('hello90-start-$i'), findsOneWidget);
+      }
+      await _tap(t, key('hello90-start-2'));
+      await _tap(t, key('hello90-send'));
+      expect(site.did('hello'), hasLength(1));
+      expect(key('hello90-first'), findsOneWidget);
       await _tap(t, key('turn88-open'));
       expect(key('card88'), findsOneWidget);
       await _tap(t, key('card88-add'));
@@ -397,12 +475,17 @@ void main() {
       await t.pumpAndSettle();
       Navigator.of(t.element(key('meet88'))).pop();
       await t.pumpAndSettle();
-      await _tap(t, key('meet88-note'));
-      expect(key('met88'), findsOneWidget);
-      await _tap(t, key('met88-$_guest'));
+      // One message waits, so one tap leads to it.
+      await _tap(t, key('hello90-note'));
       expect(key('meeting88'), findsOneWidget);
       await _see(t, key('meeting88-face'));
       expect(key('meeting88-face'), findsOneWidget);
+      await _see(t, key('hello90-words'));
+      await t.enterText(key('hello90-words'), 'أهلًا بيك.');
+      await t.pumpAndSettle();
+      await _tap(t, key('hello90-send'));
+      expect(key('live-chat'), findsOneWidget);
+      expect(key('opening90'), findsOneWidget);
       await _finish(t);
     });
   }
@@ -413,10 +496,11 @@ void main() {
     _watchClipboard();
     final site = _Site();
     await _start(t, site);
-    expect(key('stranger88'), findsOneWidget);
-    // Looking at the home page does not use up the day.
+    // One quiet line, not a card, and looking at it does not use up the day.
+    expect(t.getSize(key('stranger90-line')).height, lessThan(72));
+    expect(key('stranger88'), findsNothing);
     expect(site.did('start'), isEmpty);
-    await _tap(t, key('stranger88-open'));
+    await _tap(t, key('stranger90-line'));
     expect(site.did('start'), hasLength(1));
     expect(_fog(t).clear, 0);
     expect(find.text('إنت تعمل إيه؟'), findsOneWidget);
@@ -452,23 +536,29 @@ void main() {
     await _tap(t, key('meet88-next'));
     expect(find.text('أفق 690206 مبقاش غريب'), findsOneWidget);
     expect(find.text('توقّعت ١ من ٣ · اتفقتوا في ١'), findsOneWidget);
-    // The first surprise is the one offered to ask about.
-    expect(t.widget<ChoiceChip>(key('ask88-round-0')).selected, isTrue);
+    // What surprised the visitor is the first thing worth writing about.
+    expect(find.text('ليه اخترت «${_choice(1, 0)}»؟'), findsOneWidget);
     // What is sent spoils nothing: no nickname, no situation, no answer.
     await _tap(t, key('meet89-send'));
     expect(_clip, startsWith('غريب النهارده 👻🌫️🌫️\n'));
     expect(Uri.parse(_clip!.split('\n').last).hasFragment, isFalse);
     expect(_clip, isNot(contains('أفق')));
-    await _tap(t, key('ask88-round-2'));
-    await _tap(t, key('ask88-kind-0'));
-    expect(site.did('ask').single, containsPair('round', 2));
-    expect(key('ask88-sent'), findsOneWidget);
     Navigator.of(t.element(key('meet88'))).pop();
     await t.pumpAndSettle();
-    expect(key('stranger88-known'), findsOneWidget);
-    expect(key('stranger88'), findsNothing);
-    await _tap(t, key('stranger88-known'));
+    // The line stays until the next step is taken, and then it leaves.
+    expect(find.text('ابعتله أول رسالة.'), findsOneWidget);
+    await _tap(t, key('stranger90-line'));
     expect(key('meeting88'), findsOneWidget);
+    await t.enterText(key('hello90-words'), '  سؤال عن الشغل.  ');
+    await t.pumpAndSettle();
+    await _tap(t, key('hello90-send'));
+    expect(site.did('hello').single['body'], 'سؤال عن الشغل.');
+    Navigator.of(t.element(key('meeting88'))).pop();
+    await t.pumpAndSettle();
+    expect(key('stranger90-line'), findsNothing);
+    await _tap(t, key('nav-discover67'));
+    await _see(t, key('stranger88-known'));
+    expect(find.text('رسالتك وصلت. غريب جديد هيستناك بكرة.'), findsOneWidget);
     await _finish(t);
   });
 
@@ -478,11 +568,8 @@ void main() {
       ..mine.add(0)
       ..guess.add(0);
     await _start(t, site);
-    expect(
-      find.text('الضباب بدأ يخفّ. فاضل ٢ من ٣ مواقف وتعرفه.'),
-      findsOneWidget,
-    );
-    await _tap(t, key('stranger88-open'));
+    expect(find.text('فاضل ٢ من ٣ مواقف وتعرفه.'), findsOneWidget);
+    await _tap(t, key('stranger90-line'));
     expect(_fog(t).sky, 4);
     expect(find.text(placeRounds69['friend']!.prompt), findsOneWidget);
     await _finish(t);
@@ -491,7 +578,7 @@ void main() {
   testWidgets('An answer given before is not asked for twice', (t) async {
     final site = _Site()..own = 2;
     await _start(t, site);
-    await _tap(t, key('stranger88-open'));
+    await _tap(t, key('stranger90-line'));
     expect(find.text('وتفتكر هو عمل إيه؟'), findsOneWidget);
     expect(key('meet88-mine'), findsNothing);
     expect(key('meet88-fair'), findsOneWidget);
@@ -504,7 +591,7 @@ void main() {
     final site = _Site();
     await _start(t, site);
     site.refuse = 'gh_meet_none';
-    await _tap(t, key('stranger88-open'));
+    await _tap(t, key('stranger90-line'));
     expect(key('meet88-error'), findsOneWidget);
     expect(find.text('مفيش غريب متاح دلوقتي. جرّب بعد شوية.'), findsOneWidget);
     await _tap(t, find.text('إعادة المحاولة'));
@@ -520,17 +607,58 @@ void main() {
     await _finish(t);
   });
 
-  testWidgets('A site that cannot answer keeps its older home page', (t) async {
+  testWidgets('A site that cannot answer shows no line at all', (t) async {
     final site = _Site()..broken = true;
     await _start(t, site);
-    expect(key('stranger88'), findsNothing);
+    expect(key('stranger90-line'), findsNothing);
+    // Nobody wrote here yet, so there is still something to do.
     expect(key('daily75-first'), findsOneWidget);
+    await _finish(t);
+  });
+
+  testWidgets('People come first at home, and questions live in Explore', (
+    t,
+  ) async {
+    final site = _Site()
+      ..posts.addAll([
+        for (var i = 0; i < 5; i++)
+          {
+            'id': 'post$i',
+            'author_id': 'host',
+            'topic': 'work',
+            'kind': 'story',
+            'helpful': 0,
+            'voted': false,
+            'body': 'موقف رقم $i حصل النهارده.',
+            'created_at': '2026-04-08T1$i:20:00Z',
+          },
+      ]);
+    await _start(t, site);
+    final write = t.getRect(key('live-create'));
+    final line = t.getRect(key('stranger90-line'));
+    final post = t.getRect(find.text('موقف رقم 4 حصل النهارده.'));
+    expect(write.top, lessThan(line.top));
+    expect(line.bottom, lessThan(post.top));
+    // The first post is read without scrolling.
+    expect(post.bottom, lessThan(500));
+    expect(find.text('لو كنت مكاني'), findsNothing);
+    expect(find.text('الغرباء شايفينك إزاي'), findsNothing);
+    await _tap(t, key('nav-discover67'));
+    await _see(t, key('stranger88-open'));
+    expect(key('stranger88-open'), findsOneWidget);
+    await _see(t, find.text('لو كنت مكاني'));
+    expect(find.text('لو كنت مكاني'), findsOneWidget);
+    await _see(t, key('live-daily'));
+    expect(key('live-daily'), findsOneWidget);
     await _finish(t);
   });
 
   testWidgets('With nobody to meet, a drawn example shows the idea', (t) async {
     final site = _Site(ready: false);
     await _start(t, site);
+    // Home has nothing to offer here. Explore explains the idea.
+    expect(key('stranger90-line'), findsNothing);
+    await _tap(t, key('nav-discover67'));
     await _tap(t, key('stranger88-open'));
     expect(key('meet88-drawn'), findsOneWidget);
     // It never pretends to be somebody who will see the answers.
@@ -542,7 +670,7 @@ void main() {
       await _tap(t, key('meet88-next'));
     }
     expect(find.text('كده الضباب راح'), findsOneWidget);
-    expect(key('ask88'), findsNothing);
+    expect(key('hello90'), findsNothing);
     expect(site.did('play'), isEmpty);
     expect(site.did('pick'), isEmpty);
     // The answers reach the card only if the member opens it.
@@ -553,75 +681,167 @@ void main() {
     await _finish(t);
   });
 
-  testWidgets('A stranger’s question is answered once and can be taken back', (
+  testWidgets('Answering a first message opens the conversation', (t) async {
+    final site = _Site()
+      ..started = true
+      ..news = {'asked': 1, 'told': 0, 'came': 1, 'hello': _guest};
+    await _start(t, site);
+    expect(find.text('غريب كتبلك'), findsOneWidget);
+    // It waits among the messages as well.
+    await _tap(t, key('live-tab-3'));
+    expect(key('live-direct-visitor'), findsNothing);
+    await _tap(t, key('hello90-door'));
+    expect(find.text('قابلك وتوقّع ١ من ٣ · اتفقتوا في ١'), findsOneWidget);
+    expect(find.text('عجبني سببك في موقف الشغل.'), findsOneWidget);
+    // One's own reasons, so there is nothing to report in them.
+    expect(find.text('ليه؟ بكلامك'), findsWidgets);
+    expect(key('why88-flag-0'), findsNothing);
+    expect(t.widget<FilledButton>(key('hello90-send')).onPressed, isNull);
+    // Contact details never leave the page.
+    await t.enterText(key('hello90-words'), 'كلمني على 01012345678');
+    await t.pumpAndSettle();
+    await _tap(t, key('hello90-send'));
+    expect(site.did('reply'), isEmpty);
+    expect(key('hello90-error'), findsOneWidget);
+    await t.enterText(key('hello90-words'), '  حصلتلي قبل كده.  ');
+    await t.pumpAndSettle();
+    await _tap(t, key('hello90-send'));
+    expect(site.did('reply').single['body'], 'حصلتلي قبل كده.');
+    expect(key('live-chat'), findsOneWidget);
+    // The words that began it stay above the rest, the other side's to report.
+    expect(find.text('عجبني سببك في موقف الشغل.'), findsOneWidget);
+    expect(find.text('حصلتلي قبل كده.'), findsOneWidget);
+    expect(key('line90-flag-hello'), findsOneWidget);
+    expect(key('line90-flag-answer'), findsNothing);
+    // Nobody follows anybody here, so there is another way out.
+    await _tap(t, key('chat-privacy'));
+    await _tap(t, key('chat-leave90'));
+    await _tap(t, find.text('إلغاء'));
+    expect(site.left, isEmpty);
+    await _tap(t, key('chat-privacy'));
+    await _tap(t, key('chat-leave90'));
+    await _tap(t, key('live-confirm'));
+    expect(site.left, ['visitor']);
+    expect(key('live-chat-body'), findsNothing);
+    await _finish(t);
+  });
+
+  testWidgets('A first message can wait without anybody being told', (t) async {
+    final site = _Site()
+      ..started = true
+      ..news = {'asked': 2, 'told': 0, 'came': 2, 'hello': _guest};
+    await _start(t, site);
+    // More than one, so the list comes first.
+    await _tap(t, key('hello90-note'));
+    expect(t.widget<ChoiceChip>(key('met88-came')).selected, isTrue);
+    expect(find.text('كتبلك ومستني ردّك'), findsOneWidget);
+    // What strangers expected belongs to the card, not to this list.
+    expect(key('mirror89-door'), findsNothing);
+    await _tap(t, key('met88-$_guest'));
+    await _tap(t, key('hello90-pass'));
+    expect(site.did('pass'), hasLength(1));
+    expect(key('hello90-pass'), findsNothing);
+    expect(
+      find.text('عدّيتها، وهو مش هيعرف. تقدر تردّ في أي وقت.'),
+      findsOneWidget,
+    );
+    expect(key('hello90-words'), findsOneWidget);
+    Navigator.of(t.element(key('meeting88'))).pop();
+    await t.pumpAndSettle();
+    expect(find.text('كتبلك'), findsOneWidget);
+    await _finish(t);
+  });
+
+  testWidgets('A message is changed or taken back until it is answered', (
     t,
   ) async {
     final site = _Site()
       ..started = true
-      ..news = {'asked': 1, 'told': 0, 'came': 1};
+      ..mine.addAll([0, 0, 0])
+      ..guess.addAll([1, 1, 1]);
     await _start(t, site);
-    expect(find.text('فيه غريب سألك سؤال ومستني ردّك'), findsOneWidget);
-    await _tap(t, key('meet88-note'));
-    expect(t.widget<ChoiceChip>(key('met88-came')).selected, isTrue);
-    expect(find.text('سألك ومستني ردّك'), findsOneWidget);
-    await _tap(t, key('met88-$_guest'));
-    expect(find.text('قابلك وتوقّع ١ من ٣ · اتفقتوا في ١'), findsOneWidget);
-    // One's own words, so there is nothing to report.
-    expect(find.text('ليه؟ بكلامك'), findsWidgets);
-    expect(key('why88-flag-0'), findsNothing);
-    expect(t.widget<FilledButton>(key('asked88-send')).onPressed, isNull);
-    await t.enterText(key('asked88-words'), '  حصلتلي قبل كده.  ');
+    await _tap(t, key('stranger90-line'));
+    await _tap(t, key('hello90-start-0'));
+    await _tap(t, key('hello90-send'));
+    expect(site.did('hello').single['body'], 'ليه اخترت «${_choice(1, 0)}»؟');
+    expect(find.text('رسالتك وصلت'), findsOneWidget);
+    expect(key('hello90-words'), findsNothing);
+    await _tap(t, key('hello90-edit'));
+    await t.enterText(key('hello90-words'), 'حصل معاك فعلًا؟');
     await t.pumpAndSettle();
-    await _tap(t, key('asked88-send'));
-    expect(site.did('reply').single['body'], 'حصلتلي قبل كده.');
-    expect(key('answer88'), findsOneWidget);
-    await _tap(t, key('asked88-edit'));
-    await t.enterText(key('asked88-words'), 'حصلتلي مرتين.');
+    await _tap(t, key('hello90-send'));
+    expect(find.text('حصل معاك فعلًا؟'), findsOneWidget);
+    await _tap(t, key('hello90-take'));
+    expect(site.did('hello').last['body'], isNull);
+    expect(key('hello90-words'), findsOneWidget);
+    // Answered meanwhile. The second message has a better place to go.
+    await t.enterText(key('hello90-words'), 'رسالة تانية');
     await t.pumpAndSettle();
-    await _tap(t, key('asked88-send'));
-    expect(find.text('حصلتلي مرتين.'), findsOneWidget);
-    await _tap(t, key('asked88-remove'));
-    expect(site.did('reply').last['body'], isNull);
-    expect(key('asked88-words'), findsOneWidget);
-    // Contact details never leave the page.
-    site.asked.clear();
-    await t.enterText(key('asked88-words'), 'كلمني على 01012345678');
-    await t.pumpAndSettle();
-    await _tap(t, key('asked88-send'));
-    expect(site.did('reply'), isEmpty);
-    expect(key('asked88-words'), findsOneWidget);
+    site.refuse = 'gh_meet_answered';
+    await _tap(t, key('hello90-send'));
+    expect(
+      find.text('ردّ على رسالتك خلاص. كمّلوا في الرسائل.'),
+      findsOneWidget,
+    );
     await _finish(t);
   });
 
-  testWidgets('Reported words go away for the reporter at once', (t) async {
+  testWidgets('An answer leads straight into the conversation', (t) async {
     final site = _Site()
       ..started = true
       ..mine.addAll([0, 0, 0])
       ..guess.addAll([1, 1, 1])
-      ..ask = {
-        'round': 0,
-        'kind': 0,
-        'at': '2026-04-08T16:20:00Z',
+      ..hello = {
+        'at': _at,
+        'body': 'ليه كده؟',
         'answer': 'ردّ مؤذي',
-        'answered': '2026-04-08T17:20:00Z',
+        'answered': _later,
       }
-      ..news = {'asked': 0, 'told': 1, 'came': 0};
+      ..talks.add('host')
+      ..fresh = true
+      ..news = {'asked': 0, 'told': 1, 'came': 0, 'by': 'host'};
     await _start(t, site);
-    expect(find.text('الغريب اللي سألته ردّ عليك'), findsOneWidget);
-    await _tap(t, key('stranger88-known'));
+    await _tap(t, key('hello90-note'));
+    expect(key('live-chat'), findsOneWidget);
+    // Reading it here is enough to settle the mark.
+    expect(site.did('one'), hasLength(1));
+    expect(find.text('ليه كده؟'), findsOneWidget);
     expect(find.text('ردّ مؤذي'), findsOneWidget);
-    await _tap(t, key('answer88-flag'));
+    await _tap(t, key('line90-flag-answer'));
     await _tap(t, find.text('إلغاء'));
     expect(site.did('report'), isEmpty);
-    await _tap(t, key('answer88-flag'));
+    await _tap(t, key('line90-flag-answer'));
     await _tap(t, key('report88-abuse'));
     expect(site.did('report').single, containsPair('part', 'answer'));
+    expect(find.text('ردّ مؤذي'), findsNothing);
+    Navigator.of(t.element(key('live-chat'))).pop();
+    await t.pumpAndSettle();
+    // The conversation is in the inbox, and the meeting leads to it too.
+    await _tap(t, key('live-tab-3'));
+    expect(key('live-direct-host'), findsOneWidget);
+    await _tap(t, key('nav-discover67'));
+    await _tap(t, key('stranger88-known'));
     expect(find.text('ردّ مؤذي'), findsNothing);
     await _tap(t, key('why88-flag-2'));
     await _tap(t, key('report88-privacy'));
     expect(site.did('report').last, containsPair('part', 2));
     expect(find.text('اللي في الصورة أهم.'), findsNothing);
     expect(find.text('يمكن عنده سبب.'), findsOneWidget);
+    await _tap(t, key('hello90-talk'));
+    expect(key('live-chat'), findsOneWidget);
+    await _finish(t);
+  });
+
+  testWidgets('Friends who follow each other close a chat the usual way', (
+    t,
+  ) async {
+    final site = _Site()..mutual.add('host');
+    await _start(t, site);
+    await _tap(t, key('live-tab-3'));
+    await _tap(t, key('live-direct-host'));
+    expect(key('opening90'), findsNothing);
+    await _tap(t, key('chat-privacy'));
+    expect(key('chat-leave90'), findsNothing);
     await _finish(t);
   });
 
@@ -726,7 +946,7 @@ void main() {
           ]),
         );
         // The page's own example makes way for the friend.
-        expect(key('taste88'), findsNothing);
+        expect(key('shape90'), findsNothing);
         await _tap(t, key('guest88-start'));
         for (var i = 0; i < 3; i++) {
           await _round(t, i, 1);
@@ -757,12 +977,41 @@ void main() {
     );
   }
 
+  for (final (size, scale) in const [
+    (Size(320, 640), 1.0),
+    (Size(320, 640), 2.0),
+    (Size(390, 844), 1.0),
+    (Size(844, 390), 1.0),
+    (Size(1280, 860), 1.0),
+  ]) {
+    testWidgets(
+      'The first page shows what is inside at ${size.width}×${size.height} and $scale',
+      (t) async {
+        final site = _Site(signed: false);
+        await _start(t, site, size: size, scale: scale);
+        await _see(t, key('shape90'));
+        expect(key('shape90'), findsOneWidget);
+        await _see(t, key('taste88-open'));
+        // Signing in is still on this page, right after it.
+        await _see(t, key('live-signin'));
+        expect(key('live-signin'), findsOneWidget);
+        expect(t.takeException(), isNull);
+        await _finish(t);
+      },
+    );
+  }
+
   testWidgets('A visitor tries the idea, joins, and finds the answers', (
     t,
   ) async {
     final site = _Site(signed: false);
     await _start(t, site);
     expect(key('live-signin'), findsOneWidget);
+    // A situation and what people answered, and it says it is an example.
+    expect(
+      find.descendant(of: key('shape90'), matching: find.text('مثال')),
+      findsOneWidget,
+    );
     await _tap(t, key('taste88-open'));
     expect(key('meet88-drawn'), findsOneWidget);
     for (var i = 0; i < 3; i++) {
@@ -771,7 +1020,7 @@ void main() {
     }
     await _tap(t, key('meet88-join'));
     // Joining comes next, with nothing left to try above it.
-    expect(key('taste88'), findsNothing);
+    expect(key('shape90'), findsNothing);
     expect(key('guest88-next'), findsOneWidget);
     await _see(t, key('live-username'));
     await t.enterText(key('live-username'), 'first_stranger');
@@ -871,8 +1120,10 @@ void main() {
             ],
           };
         await _start(t, site, size: size, scale: scale);
-        // Beside the people who came, as well as on the card.
-        await _tap(t, key('meet88-note'));
+        // It belongs to the card, and nowhere else.
+        await _tap(t, key('nav-discover67'));
+        await _tap(t, key('met88-door'));
+        await _tap(t, key('card88-door'));
         await _tap(t, key('mirror89-door'));
         expect(key('mirror89'), findsOneWidget);
         await _see(t, find.text('توقّعوك صح ٧ من ١٥'));

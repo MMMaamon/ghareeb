@@ -219,7 +219,8 @@ class _Discover67State extends ConsumerState<_Discover67> {
       ),
     );
 
-    final meets = _meetOn88(ref) && ref.watch(_meetProvider88) != null;
+    final strange = _meetOn88(ref);
+    final meets = strange && ref.watch(_meetProvider88) != null;
     List<Widget> talks() => [
       Wrap(
         spacing: 7,
@@ -233,8 +234,7 @@ class _Discover67State extends ConsumerState<_Discover67> {
       ),
       const SizedBox(height: 6),
       _HomeConversations(ref.watch(liveProvider), widget.hidden),
-      const SizedBox(height: 14),
-      _DailyQuestion(),
+      if (!strange) ...[const SizedBox(height: 14), _DailyQuestion()],
     ];
     return ListView(
       key: const PageStorageKey('discover67'),
@@ -246,9 +246,8 @@ class _Discover67State extends ConsumerState<_Discover67> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const _Meet69(),
+                _Meet69(place: !strange),
                 const SizedBox(height: 8),
-                if (meets) ...[const _MetDoor88(), const SizedBox(height: 8)],
                 if (_groupsOn87(ref)) ...[
                   const _GroupsDoor87(),
                   const SizedBox(height: 10),
@@ -305,9 +304,25 @@ class _Discover67State extends ConsumerState<_Discover67> {
                     board: board,
                   ),
                 ],
+                // Every question and game the app has, in one place.
+                if (strange) ...[
+                  const SizedBox(height: 18),
+                  title(context.tr('مواقف وأسئلة')),
+                  const SizedBox(height: 8),
+                  const _Stranger88(),
+                  const SizedBox(height: 8),
+                  _PlaceFeature70(ref.watch(liveProvider)),
+                  const SizedBox(height: 8),
+                  const _DayRow90(),
+                  if (meets) ...[const SizedBox(height: 8), const _MetDoor88()],
+                ],
                 if (alone) ...[
                   const SizedBox(height: 16),
-                  _FewPosts82(ref.watch(liveProvider), cold: false),
+                  _FewPosts82(
+                    ref.watch(liveProvider),
+                    cold: false,
+                    rounds: !strange,
+                  ),
                 ],
                 // Filters over nobody only look broken.
                 if (!alone) ...[

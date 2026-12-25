@@ -16,7 +16,10 @@ Future<void> _openWelcome69(BuildContext context, {int startAt = 0}) async {
 }
 
 class _Meet69 extends StatelessWidget {
-  const _Meet69();
+  const _Meet69({this.place = true});
+
+  /// Explore shows the situations themselves when it gathers every question.
+  final bool place;
 
   @override
   Widget build(BuildContext context) {
@@ -62,11 +65,12 @@ class _Meet69 extends StatelessWidget {
               alignment: WrapAlignment.spaceAround,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                TextButton(
-                  key: const ValueKey('discover69-place'),
-                  onPressed: () => _openPlace69(context),
-                  child: Text(context.tr('لو كنت مكاني')),
-                ),
+                if (place)
+                  TextButton(
+                    key: const ValueKey('discover69-place'),
+                    onPressed: () => _openPlace69(context),
+                    child: Text(context.tr('لو كنت مكاني')),
+                  ),
                 TextButton(
                   key: const ValueKey('discover69-welcome'),
                   onPressed: () => _openWelcome69(context),

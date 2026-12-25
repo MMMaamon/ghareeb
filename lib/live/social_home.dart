@@ -847,27 +847,10 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             !moves &&
             !effects &&
             !practice) ...[
-          if (strange) ...[
-            // Somebody to meet comes before anything to read or write. A site
-            // with nobody to meet keeps the page it had.
-            _Stranger88(
-              otherwise: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (introduction) ...[
-                    invitation(),
-                    const SizedBox(height: 8),
-                  ],
-                  if (cold)
-                    daily82()
-                  else if (!introduction)
-                    _PlaceFeature70(s),
-                ],
-              ),
-              after: cold ? daily82() : _PlaceFeature70(s),
-            ),
-            const SizedBox(height: 10),
-          ] else if (introduction) ...[
+          // Somebody waiting for a word comes before everything else.
+          if (strange)
+            const _HelloNote90()
+          else if (introduction) ...[
             invitation(),
             const SizedBox(height: 8),
           ],
@@ -895,7 +878,10 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                 ],
               ),
             ),
-          if (beforeFirst && !strange) ...[
+          // People's own words fill this page. Questions live in Explore, and
+          // one of them stands here only while nobody has written yet.
+          if (strange) const _Stranger88(line: true),
+          if (beforeFirst && (cold || !strange)) ...[
             const SizedBox(height: 10),
             // The introduction already opens the same questions.
             if (cold) daily82() else if (!introduction) _PlaceFeature70(s),
@@ -1291,7 +1277,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
           if (cold || count > 0 && i > count) {
             return Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: _FewPosts82(s, cold: cold),
+              child: _FewPosts82(s, cold: cold, rounds: !_meetOn88(ref)),
             );
           }
           if (count == 0) {
@@ -2121,10 +2107,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                   label: Text(context.tr('شارك رابط شخصيتي')),
                 ),
               const SizedBox(height: 6),
-              Text(
-                context.tr('الرسائل متاحة لما تتابعوا بعض.'),
-                textAlign: TextAlign.center,
-              ),
+              Text(_chatRule90(context, ref), textAlign: TextAlign.center),
             ],
           ),
         ),

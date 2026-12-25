@@ -36,13 +36,7 @@ class _MetDoor88 extends ConsumerWidget {
         leading: Badge(
           isLabelVisible: asked + told > 0,
           smallSize: 10,
-          child: const ClipRRect(
-            borderRadius: BorderRadius.all(Radius.circular(13)),
-            child: SizedBox.square(
-              dimension: 44,
-              child: FogScene(glimpse: Glimpse(sky: 0), ghost: 36),
-            ),
-          ),
+          child: const _FogFace90(),
         ),
         title: Text(
           context.tr('ناس مبقوش غرباء'),
@@ -50,9 +44,9 @@ class _MetDoor88 extends ConsumerWidget {
         ),
         subtitle: Text(
           asked > 0
-              ? context.tr('فيه غريب سألك سؤال ومستني ردّك')
+              ? context.tr('فيه غريب كتبلك ومستني ردّك')
               : told > 0
-              ? context.tr('الغريب اللي سألته ردّ عليك')
+              ? context.tr('الغريب اللي كتبتله ردّ عليك')
               : context.tr('اللي قابلتهم، واللي قابلوك، وكارتك'),
           style: asked + told > 0 ? TextStyle(color: c.primary) : null,
         ),
@@ -172,10 +166,6 @@ class _MetState88 extends ConsumerState<_Met88> {
                   ],
                 ),
                 const SizedBox(height: 10),
-                if (came && card != null && card['met'] != 0) ...[
-                  _MirrorDoor89(card),
-                  const SizedBox(height: 12),
-                ],
                 if (failed)
                   TextButton(
                     onPressed: load,
@@ -263,11 +253,17 @@ class _MetTile88 extends StatelessWidget {
     final c = Theme.of(context).colorScheme;
     final person = row['person'] as Json;
     final sky = Look.colors[Look.of(person['avatar'] as int).shownSky];
-    final waits = row['asked'] == true && row['answered'] != true;
+    final waits = row['asked'] == true, passed = row['passed'] == true;
     final (note, strong) = switch ((came, waits, row['answered'] == true)) {
-      (true, true, _) => (context.tr('سألك ومستني ردّك'), true),
-      (false, true, _) => (context.tr('سألته ولسه ما ردّش'), false),
-      (false, _, true) => (context.tr('ردّ على سؤالك'), row['fresh'] == true),
+      (true, true, _) => (
+        passed ? context.tr('كتبلك') : context.tr('كتبلك ومستني ردّك'),
+        !passed,
+      ),
+      (false, true, _) => (context.tr('كتبتله ولسه ما ردّش'), false),
+      (_, _, true) => (
+        context.tr('بدأتوا الكلام'),
+        !came && row['fresh'] == true,
+      ),
       _ => (
         came
             ? context.tr('توقّع {0} من {1} ليك', [
@@ -366,21 +362,13 @@ class _Meeting88 extends ConsumerStatefulWidget {
 }
 
 class _MeetingState88 extends ConsumerState<_Meeting88> {
-  final words = TextEditingController();
   Json? meet;
   String? error;
-  bool busy = false, editing = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => load());
-  }
-
-  @override
-  void dispose() {
-    words.dispose();
-    super.dispose();
   }
 
   Future<void> load() async {
@@ -400,54 +388,14 @@ class _MeetingState88 extends ConsumerState<_Meeting88> {
     }
   }
 
-  Future<void> answer(String? body) async {
-    if (busy) return;
-    setState(() {
-      busy = true;
-      error = null;
-    });
-    try {
-      final reply = await ref.read(_meetProvider88.notifier).ask({
-        'op': 'reply',
-        'meet': widget.id,
-        'body': body == null ? null : screenDemoText(body),
-      });
-      if (!mounted) return;
-      setState(() {
-        busy = editing = false;
-        meet = reply['meet'] as Json;
-        words.clear();
-      });
-      if (reply['care'] == true) {
-        ref.read(liveProvider.notifier).careOffer.value = true;
-      }
-    } on CommunityError catch (e) {
-      if (mounted) {
-        setState(() {
-          busy = false;
-          error = _liveError(e.code);
-        });
-      }
-    } on Object {
-      if (mounted) {
-        setState(() {
-          busy = false;
-          error = _liveError(null);
-        });
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     if (ref.watch(liveProvider.select((s) => s.me?.id)) != widget.viewer) {
       return const Scaffold();
     }
-    final c = Theme.of(context).colorScheme;
     final now = meet;
     final person = now?['person'] as Json?;
     final guest = now?['side'] == 'guest';
-    final ask = now?['ask'] as Json?;
     return Scaffold(
       key: const ValueKey('meeting88'),
       appBar: AppBar(title: Text(person?['name'] as String? ?? '')),
@@ -499,15 +447,13 @@ class _MeetingState88 extends ConsumerState<_Meeting88> {
                               ),
                             ),
                             const SizedBox(height: 14),
-                            if (guest)
-                              _Ask88(
+                            if (guest || now['hello'] != null) ...[
+                              _Hello90(
                                 meet: now,
                                 changed: (next) => setState(() => meet = next),
-                              )
-                            else if (ask != null)
-                              _asked(now, ask),
-                            if (guest || ask != null)
+                              ),
                               const SizedBox(height: 14),
+                            ],
                             _MeetRounds88(meet: now),
                             const SizedBox(height: 6),
                             Wrap(
@@ -530,19 +476,6 @@ class _MeetingState88 extends ConsumerState<_Meeting88> {
                                 ),
                               ],
                             ),
-                            Padding(
-                              padding: const EdgeInsets.only(top: 10),
-                              child: Text(
-                                context.tr(
-                                  'لو تابعتوا بعض، تقدروا تكمّلوا في الرسائل الخاصة.',
-                                ),
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: c.onSurfaceVariant,
-                                  height: 1.6,
-                                ),
-                              ),
-                            ),
                           ],
                         ),
                       ),
@@ -550,95 +483,6 @@ class _MeetingState88 extends ConsumerState<_Meeting88> {
                   ),
                 ],
               ),
-      ),
-    );
-  }
-
-  /// The question somebody asked this member, and room for one answer.
-  Widget _asked(Json now, Json ask) {
-    final c = Theme.of(context).colorScheme;
-    final said = ask['answer'] as String?;
-    final round = _tieItems(now['rounds'])[ask['round'] as int];
-    final choice = context.tr(
-      placeRounds69[round['scene']]!.choices[round['truth'] as int],
-    );
-    return Container(
-      key: const ValueKey('asked88'),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border.all(
-          color: said == null ? c.primary : c.outlineVariant,
-          width: said == null ? 1.6 : 1,
-        ),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            _question88(context, ask['kind'] as int),
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-          ),
-          Text(
-            context.tr('عن اختيارك «{0}»', [choice]),
-            style: TextStyle(color: c.onSurfaceVariant, height: 1.6),
-          ),
-          const SizedBox(height: 10),
-          if (ask['gone'] == true)
-            const _Away88()
-          else if (said != null && !editing) ...[
-            _Answer88(meet: now, words: said),
-            Wrap(
-              children: [
-                TextButton(
-                  key: const ValueKey('asked88-edit'),
-                  onPressed: busy
-                      ? null
-                      : () => setState(() {
-                          editing = true;
-                          words.text = said;
-                        }),
-                  child: Text(context.tr('تعديل')),
-                ),
-                TextButton(
-                  key: const ValueKey('asked88-remove'),
-                  onPressed: busy ? null : () => answer(null),
-                  child: Text(context.tr('اسحب الردّ')),
-                ),
-              ],
-            ),
-          ] else ...[
-            TextField(
-              key: const ValueKey('asked88-words'),
-              controller: words,
-              enabled: !busy,
-              minLines: 2,
-              maxLines: 6,
-              maxLength: _replyMost88,
-              decoration: InputDecoration(
-                hintText: context.tr('احكيله بكلامك. هو بس اللي هيشوف ردّك.'),
-              ),
-              onChanged: (_) => setState(() => error = null),
-            ),
-            const SizedBox(height: 6),
-            FilledButton(
-              key: const ValueKey('asked88-send'),
-              onPressed: busy || words.text.trim().isEmpty
-                  ? null
-                  : () => answer(words.text),
-              child: Text(context.tr('ابعت الردّ')),
-            ),
-          ],
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Semantics(
-                liveRegion: true,
-                child: Text(error!, style: TextStyle(color: c.error)),
-              ),
-            ),
-        ],
       ),
     );
   }

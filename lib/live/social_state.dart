@@ -34,6 +34,7 @@ class LiveState {
     this.pickSources = const {},
     this.following = const {},
     this.mutual = const {},
+    this.talks90 = const {},
     this.saved = const {},
     this.later = const {},
     this.watched = const {},
@@ -58,6 +59,10 @@ class LiveState {
   final Community? board;
   final String? error;
   final Set<String> following, mutual, saved, watched, later;
+
+  /// Strangers who met and answered each other. They can write privately
+  /// without following one another.
+  final Set<String> talks90;
   final bool hasUnreadDirect;
   final Map<String, Json> watch71;
   final List<Json> activity;
@@ -67,7 +72,7 @@ class LiveState {
   /// What waits in open groups. It travels beside the feed and never moves it.
   final Json rooms87;
 
-  /// Questions waiting for an answer, and answers not read yet.
+  /// First messages waiting for an answer, and answers not read yet.
   final Json meets88;
   final List<StoryPick> picks;
   final Set<String> pickSources;
@@ -152,6 +157,7 @@ class LiveState {
       watch71: branches,
       hasUnreadDirect: data['hasUnreadDirect'] == true,
       mutual: mutual,
+      talks90: read('talks'),
       activity: List.unmodifiable(
         _checkedActivity70(board, places, branches, data['activity']).where(
           (event) =>
@@ -189,6 +195,7 @@ class LiveState {
     watch71: watch71,
     hasUnreadDirect: hasUnreadDirect,
     mutual: mutual,
+    talks90: talks90,
     activity: activity,
     opinionInvites: opinionInvites,
     ties67: ties67,
@@ -715,6 +722,7 @@ String _liveError(String? code) => switch (code) {
   'gh_limit' => tr('وصلت لحدّ المشاركة مؤقتًا. جرّب بعد شوية.'),
   'gh_meet_none' => tr('مفيش غريب متاح دلوقتي. جرّب بعد شوية.'),
   'gh_meet_wait' => tr('قابلت غريب النهارده. الجاي بكرة.'),
+  'gh_meet_answered' => tr('ردّ على رسالتك خلاص. كمّلوا في الرسائل.'),
   'gh_meet_few' => tr('محتاج ٣ مواقف على الأقل.'),
   'gh_meet_full' => tr('الكارت بيشيل ٢٤ موقف. شيل واحد الأول.'),
   'gh_room_out' => tr('اللي بيديروا المجموعة دي قفلوا دخولك ليها.'),

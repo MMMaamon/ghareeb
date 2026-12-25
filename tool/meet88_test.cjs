@@ -157,56 +157,146 @@ test('A card belongs to its owner: closed by default, three answers at least', a
   assert.deepEqual([left.open, left.picks.length], [false, 2]);
 });
 
-test('One question, one answer, and words that can be taken back or reported', async t => {
-  const f = await fixture(t);
-  const boss = await f.member('ask_boss');
-  f.admin(boss.id);
-  const host = await f.member('ask_host'), guest = await f.member('ask_guest');
-  await card(host, { why: 'سبب مؤذي في الكارت' });
-  let { meet } = await start(guest);
-  await api(guest, 'ask', { meet: meet.id, round: 0, kind: 0 }, 404);
-  meet = await play(guest, meet);
-  assert.deepEqual((await host.board()).meets, { asked: 0, told: 0, came: 1 });
-  await api(host, 'ask', { meet: meet.id, round: 0, kind: 0 }, 404);
-  await api(host, 'reply', { meet: meet.id, body: 'محدش سألني' }, 404);
-  await api(guest, 'ask', { meet: meet.id, round: 0, kind: 3 }, 400);
-  await api(guest, 'ask', { meet: meet.id, round: 1, kind: 0 });
-  await api(guest, 'ask', { meet: meet.id, round: 1, kind: 0 });
-  await api(guest, 'ask', { meet: meet.id, round: 2, kind: 0 }, 409);
-  assert.equal((await host.board()).meets.asked, 1);
-  await api(host, 'reply', { meet: meet.id, body: 'ابعتلي على 01012345678' }, 400);
-  await api(host, 'reply', { meet: meet.id, body: 'حصلتلي قبل كده وندمت إني سكتّ.' });
-  assert.equal((await host.board()).meets, undefined);
-  assert.deepEqual((await guest.board()).meets, { asked: 0, told: 1, came: 0 });
-  assert.equal((await api(guest, 'list', { who: 'met' })).people[0].fresh, true);
-  assert.equal((await api(guest, 'one', { meet: meet.id })).meet.ask.answer, 'حصلتلي قبل كده وندمت إني سكتّ.');
-  assert.equal((await guest.board()).meets, undefined);
-  await api(host, 'reply', { meet: meet.id, body: null });
-  assert.equal((await api(guest, 'one', { meet: meet.id })).meet.ask.answer, undefined);
-  await api(host, 'reply', { meet: meet.id, body: 'ردّ مؤذي للي سأل' });
+/** Two members who met: the guest finished the host's three situations. */
+async function strangers(f, tag, options) {
+  const host = await f.member(tag + '_host'), guest = await f.member(tag + '_guest');
+  await card(host, options);
+  const meet = await play(guest, (await start(guest)).meet);
+  return { host, guest, meet };
+}
 
-  // Reported words leave the reporter at once and the site when removed.
-  const answer = randomUUID(), why = randomUUID();
-  await api(host, 'report', { meet: meet.id, id: randomUUID(), part: 'answer', reason: 'abuse' }, 404);
+test('A first message waits for an answer, and only the answer opens a conversation', async t => {
+  const f = await fixture(t);
+  const { host, guest, meet } = await strangers(f, 'talk');
+  assert.deepEqual((await host.board()).meets, { asked: 0, told: 0, came: 1 });
+  await guest.read(host, 403);
+  await api(host, 'hello', { meet: meet.id, body: 'محدش كتبلي حاجة' }, 404);
+  await api(host, 'reply', { meet: meet.id, body: 'محدش كتبلي حاجة' }, 404);
+  await api(guest, 'hello', { meet: meet.id, body: 'ابعتلي على 01012345678' }, 400);
+  await api(guest, 'hello', { meet: meet.id, body: 'ليه اخترت تسمعه للآخر؟' });
+  // Until somebody answers it is one message, which can still be reworded.
+  await api(guest, 'hello', { meet: meet.id, body: 'ليه اخترت تسمعه للآخر؟ حصل معايا كده.' });
+  assert.deepEqual((await host.board()).meets, { asked: 1, told: 0, came: 1, hello: meet.id });
+  const seen = (await api(host, 'one', { meet: meet.id })).meet;
+  assert.equal(seen.hello.body, 'ليه اخترت تسمعه للآخر؟ حصل معايا كده.');
+  assert.equal(seen.talk, undefined);
+  for (const [a, b] of [[guest, host], [host, guest]]) await a.direct(b, 'send', { id: randomUUID(), body: 'محاولة من بره' }, 403);
+  assert.equal((await host.read()).conversations.length, 0);
+
+  await api(host, 'reply', { meet: meet.id, body: 'ابعتلي على 01012345678' }, 400);
+  await api(host, 'reply', { meet: meet.id, body: 'عشان مرة محدش سمعني.' });
+  assert.equal((await host.board()).meets, undefined);
+  const board = await guest.board();
+  assert.deepEqual([board.meets.told, board.meets.by, board.hasUnreadDirect], [1, host.id, true]);
+  assert.deepEqual([board.talks, board.mutual], [[host.id], []]);
+  assert.ok(board.members.some(m => m.id === host.id), 'the conversation has a name');
+  assert.deepEqual((await host.board()).talks, [guest.id]);
+  await api(guest, 'hello', { meet: meet.id, body: 'رسالة تانية' }, 409);
+  await api(host, 'reply', { meet: meet.id, body: 'ردّ تاني' }, 409);
+
+  const [row] = (await guest.read()).conversations;
+  assert.deepEqual([row.member, row.unread, typeof row.lastAt], [host.id, true, 'string']);
+  const page = await guest.read(host);
+  assert.deepEqual(page.opening.lines.map(l => [l.mine, l.body]),
+    [[true, 'ليه اخترت تسمعه للآخر؟ حصل معايا كده.'], [false, 'عشان مرة محدش سمعني.']]);
+  assert.equal(page.opening.fresh, true);
+  await api(guest, 'one', { meet: meet.id });
+  assert.equal((await guest.board()).hasUnreadDirect, false);
+
+  // From here on it is an ordinary sealed conversation.
+  const id = randomUUID();
+  await guest.direct(host, 'send', { id, body: 'فاهمك. أنا كمان.' });
+  const theirs = await host.read(guest);
+  assert.equal(await host.open(theirs, theirs.messages[0]), 'فاهمك. أنا كمان.');
+  assert.deepEqual(theirs.opening.lines.map(l => l.mine), [false, true]);
+  // Following each other afterwards does not start it over.
+  await guest.follow(host);
+  await host.follow(guest);
+  const later = await guest.read(host);
+  assert.deepEqual([later.channel, later.messages.length], [page.channel, 1]);
+  assert.equal((await guest.read()).conversations.length, 1);
+});
+
+test('A conversation between strangers ends when either of them leaves', async t => {
+  const f = await fixture(t);
+  for (const [tag, end] of [
+    ['leave', (a, b) => api(a, 'leave', { member: b.id })],
+    ['unfollow', async (a, b) => { await a.follow(b); await a.submit({ op: 'follow', member: b.id, enabled: false }); }],
+    ['wall', (a, b) => a.block(b)],
+  ]) {
+    const { host, guest, meet } = await strangers(f, tag);
+    await api(guest, 'hello', { meet: meet.id, body: 'إيه اللي خلّاك تختار كده؟' });
+    await api(host, 'reply', { meet: meet.id, body: 'حصلتلي قبل كده.' });
+    await guest.direct(host, 'send', { id: randomUUID(), body: 'كمّل احكيلي' });
+    await end(host, guest);
+    await guest.read(host, 403);
+    await host.read(guest, 403);
+    await guest.direct(host, 'send', { id: randomUUID(), body: 'لسه هنا؟' }, 403);
+    assert.equal((await guest.board()).talks, undefined, tag);
+    // Nobody can be written to again by reopening the old meeting.
+    if (tag !== 'wall') await api(guest, 'hello', { meet: meet.id, body: 'رسالة تانية' }, 409);
+    await api(host, 'open', { enabled: false });
+  }
+});
+
+test('A stranger can be passed over quietly, reported, or answered later', async t => {
+  const f = await fixture(t);
+  const boss = await f.member('pass_boss');
+  f.admin(boss.id);
+  const { host, guest, meet } = await strangers(f, 'pass', { why: 'سبب مؤذي في الكارت' });
+  await api(guest, 'hello', { meet: meet.id, body: 'كلام مؤذي للي مستخبي' });
+  await api(guest, 'pass', { meet: meet.id }, 404);
+  await api(host, 'pass', { meet: meet.id });
+  assert.equal((await host.board()).meets, undefined);
+  // The guest sees a message without an answer, nothing more.
+  assert.deepEqual(Object.keys((await api(guest, 'one', { meet: meet.id })).meet.hello).sort(), ['at', 'body']);
+  assert.equal((await api(host, 'one', { meet: meet.id })).meet.hello.passed, true);
+
+  // Each side reports only what the other one wrote.
+  const hello = randomUUID(), why = randomUUID(), answer = randomUUID();
+  await api(guest, 'report', { meet: meet.id, id: randomUUID(), part: 'hello', reason: 'abuse' }, 404);
+  await api(host, 'report', { meet: meet.id, id: randomUUID(), part: 0, reason: 'abuse' }, 404);
+  await api(host, 'reply', { meet: meet.id, body: 'ردّ مؤذي للي كتب' });
+  await api(host, 'report', { meet: meet.id, id: hello, part: 'hello', reason: 'abuse' });
+  assert.deepEqual([(await api(host, 'one', { meet: meet.id })).meet.hello.away, (await host.read(guest)).opening.lines.length], [true, 1]);
   await api(guest, 'report', { meet: meet.id, id: answer, part: 'answer', reason: 'abuse' });
   await api(guest, 'report', { meet: meet.id, id: why, part: 0, reason: 'abuse' });
   const seen = (await api(guest, 'one', { meet: meet.id })).meet;
-  assert.equal(seen.ask.answer, undefined);
-  assert.equal(seen.rounds[0].why, undefined);
+  assert.deepEqual([seen.hello.answer, seen.hello.gone, seen.rounds[0].why], [undefined, true, undefined]);
   assert.ok(seen.rounds[1].why);
-  assert.equal((await boss.board()).safety67.help84, 2);
-  const item = await help(boss, 'read', { id: answer, queue: true });
-  assert.deepEqual([item.scope, item.what, item.thread[0].text], ['meet', 'answer', 'ردّ مؤذي للي سأل']);
+  assert.equal((await boss.board()).safety67.help84, 3);
+  const item = await help(boss, 'read', { id: hello, queue: true });
+  assert.deepEqual([item.scope, item.what, item.thread[0].text], ['meet', 'hello', 'كلام مؤذي للي مستخبي']);
   for (const u of [host, guest]) assert.ok(!JSON.stringify(item).includes(u.id));
-  for (const id of [answer, why]) await help(boss, 'resolve', { id, queue: true, answer: 'شكرًا، شلناها.', remove: true });
-  assert.equal((await f.db.prepare('SELECT answer FROM g88_meets').first()).answer, null);
+  for (const id of [hello, answer, why]) await help(boss, 'resolve', { id, queue: true, answer: 'شكرًا، شلناها.', remove: true });
+  const row = await f.db.prepare('SELECT hello,answer FROM g88_meets').first();
+  assert.deepEqual([row.hello, row.answer], [null, null]);
   for (const p of [host, guest]) {
-    const { ask } = (await api(p, 'one', { meet: meet.id })).meet;
-    assert.deepEqual([ask.gone, ask.answer], [true, undefined]);
+    const { hello } = (await api(p, 'one', { meet: meet.id })).meet;
+    assert.deepEqual([hello.away, hello.gone, hello.body, hello.answer], [true, true, undefined, undefined]);
     assert.equal((await p.board()).meets?.asked ?? 0, 0);
   }
-  await api(host, 'reply', { meet: meet.id, body: 'نفس الكلام تاني' }, 404);
   assert.equal((await home(host)).card.picks.filter(p => p.why).length, 2);
+});
+
+test('Words between strangers can be taken back, and people who met are not offered again', async t => {
+  const f = await fixture(t);
+  const { host, guest, meet } = await strangers(f, 'back');
+  await api(guest, 'hello', { meet: meet.id, body: 'رسالة هسحبها' });
+  await api(guest, 'hello', { meet: meet.id, body: null });
+  assert.equal((await host.board()).meets?.asked ?? 0, 0);
+  assert.equal((await api(host, 'one', { meet: meet.id })).meet.hello, undefined);
+  await api(host, 'reply', { meet: meet.id, body: 'ردّ على ولا حاجة' }, 404);
+  await api(guest, 'hello', { meet: meet.id, body: 'رسالة أحسن' });
+  await api(host, 'reply', { meet: meet.id, body: 'ردّ هسحبه' });
+  await api(host, 'reply', { meet: meet.id, body: null });
+  assert.equal((await api(guest, 'one', { meet: meet.id })).meet.hello.gone, true);
+  assert.deepEqual((await guest.read(host)).opening.lines.map(l => l.body), ['رسالة أحسن']);
+  // The host already knows this guest, so they are no stranger to them.
+  await api(guest, 'open', { enabled: true });
+  assert.equal((await home(host)).ready, false);
+  const { file } = await guest.submit({ op: 'safety67', choice: 'mine86' });
+  assert.deepEqual(file.messages_to_strangers.map(m => m.hello), ['رسالة أحسن']);
 });
 
 test('A block, a suspension and a closed account all end it cleanly', async t => {
@@ -241,6 +331,7 @@ test('A block, a suspension and a closed account all end it cleanly', async t =>
   const { file } = await host.submit({ op: 'safety67', choice: 'mine86' });
   assert.equal(file.my_card.length, 3);
   await host.account('closeAccount', login);
+  assert.equal((await f.db.prepare('SELECT COUNT(*) AS n FROM g88_talks WHERE a=?1 OR b=?1').bind(host.id).first()).n, 0);
   for (const table of ['g88_cards', 'g88_picks']) {
     assert.equal((await f.db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE member=?`).bind(host.id).first()).n, 0, table);
   }

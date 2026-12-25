@@ -230,7 +230,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
     if (!active ||
         self ||
         (!revealed && !_readCommunity72(ref)) ||
-        !ref.read(liveProvider).mutual.contains(person)) {
+        !ref.read(liveProvider).talksTo(person)) {
       return;
     }
     _chat(context, person);
@@ -322,13 +322,13 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                   onSection: (section) => portraitSection = section,
                   board: board,
                   revealed: revealed,
-                  mutual: state.mutual.contains(person),
+                  mutual: state.talksTo(person),
                   onReveal: () {
                     if (active) setState(() => revealed = !revealed);
                   },
                   onMessage: message,
                 )
-              : _content(board, author, state.mutual.contains(person)),
+              : _content(board, author, state.talksTo(person)),
         ),
       ),
     );

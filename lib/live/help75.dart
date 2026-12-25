@@ -545,7 +545,9 @@ class _HelpState75 extends ConsumerState<_Help75> with WidgetsBindingObserver {
                     ),
                     subtitle: Text(
                       item['scope'] == 'meet'
-                          ? context.tr('هيختفي من عند أي حد يقابله.')
+                          ? item['what'] == 'why'
+                                ? context.tr('هيختفي من عند أي حد يقابله.')
+                                : context.tr('هيختفي من عند الطرفين.')
                           : item['what'] == 'group'
                           ? context.tr(
                               'الأعضاء يقدروا يقروا القديم. محدش يدخل أو يكتب لحد ما المالك يرجّعها.',
