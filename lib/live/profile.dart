@@ -137,6 +137,9 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
   late bool revealed = widget.revealed;
   bool revoked = false;
   bool archive = false;
+
+  /// What the answers say about this member, behind their page.
+  bool deep = false;
   _PortraitSection? portraitSection;
   String? currentRoot;
   String? expandedReply;
@@ -182,7 +185,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.memberId != person) {
       revealed = widget.revealed;
-      archive = false;
+      archive = deep = false;
       portraitSection = null;
       effectsReceived = null;
       selected = _initialTab();
@@ -213,15 +216,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
     if (!active) return;
     final entry = ref.read(liveProvider).board?.entries[id];
     if (entry == null || entry.authorId != person) return;
-    _thread(
-      context,
-      id,
-      hidden:
-          !revealed ||
-          entry.practice != null ||
-          entry.understanding != null ||
-          entry.publicEffect != null,
-    );
+    _thread(context, id, hidden: !revealed);
   }
 
   void message() {
@@ -249,12 +244,13 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
     // Older servers can preview the reader without enabling newer writes.
     final overview =
         enhanced || const bool.fromEnvironment('GHAREEB_PORTRAIT_PREVIEW');
+    // Somebody reading without names starts from the words instead.
+    final page = overview && !archive && !deep && (self || revealed);
+    void back() => setState(() => archive ? archive = false : deep = false);
     return PopScope(
-      canPop: !overview || !archive,
+      canPop: !overview || !archive && !deep,
       onPopInvokedWithResult: (popped, _) {
-        if (!popped && mounted && overview && archive) {
-          setState(() => archive = false);
-        }
+        if (!popped && mounted) back();
       },
       child: Scaffold(
         key: const ValueKey('live-profile'),
@@ -262,8 +258,8 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
           leading: IconButton(
             tooltip: context.tr('رجوع'),
             onPressed: () {
-              if (overview && archive) {
-                setState(() => archive = false);
+              if (overview && (archive || deep)) {
+                back();
               } else {
                 closePage(context);
               }
@@ -273,8 +269,14 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
           title: Text(
             overview && archive
                 ? context.tr('كل المشاركات')
+                : overview && deep
+                ? self
+                      ? context.tr('اعرف نفسك أكتر')
+                      : context.tr('اعرفه أكتر')
                 : self
                 ? context.tr('شخصيتي')
+                : overview && revealed
+                ? context.tr('الصفحة الشخصية')
                 : context.tr('من مواقفه'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -293,7 +295,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                 },
                 icon: const Icon(Icons.link),
               ),
-            if (author != null && overview && !archive)
+            if (author != null && overview && !archive && !page)
               IconButton(
                 key: const ValueKey('portrait-all'),
                 tooltip: context.tr('كل المشاركات'),
@@ -313,6 +315,16 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                     child: Text(context.tr('المشاركات دي مبقتش متاحة.')),
                   ),
                 )
+              : page
+              ? _Person91(
+                  key: ValueKey(('person91', person)),
+                  author: author,
+                  board: board,
+                  onMessage: message,
+                  onMore: () {
+                    if (active) setState(() => deep = true);
+                  },
+                )
               : overview && !archive
               ? _PortraitOverview(
                   key: ValueKey(person),
@@ -321,6 +333,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                   originId: widget.origin?.id,
                   onSection: (section) => portraitSection = section,
                   board: board,
+                  deep: deep,
                   revealed: revealed,
                   mutual: state.talksTo(person),
                   onReveal: () {
@@ -835,7 +848,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                     ),
-                    _GroundCard(turn: ground, hidden: true),
+                    _GroundCard(turn: ground, hidden: !revealed),
                   ],
                 );
               }
@@ -854,7 +867,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
                   ),
-                  _CareCard(turn: row, hidden: true),
+                  _CareCard(turn: row, hidden: !revealed),
                 ],
               );
             }
@@ -867,7 +880,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                   padding: const EdgeInsets.all(12),
                   child: _EffectCard(
                     item: item,
-                    hidden: true,
+                    hidden: !revealed,
                     actions: false,
                     onOpen: (entry) {
                       if (!active) return;
@@ -881,7 +894,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                       ).byReply[item.reply.id];
                       if (fresh?.target.id != item.target.id) return;
                       // A profile reveal never reveals either side in the thread.
-                      _thread(context, entry.id, hidden: true);
+                      _thread(context, entry.id);
                     },
                   ),
                 ),
@@ -894,7 +907,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
               return _PracticeCard(
                 key: ValueKey('live-profile-practice-story-${item.story.id}'),
                 item: item,
-                hidden: true,
+                hidden: !revealed,
                 showAuthor: bySuggestion,
               );
             }
@@ -908,7 +921,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                   final current = ref.read(liveProvider).board;
                   if (current?.entries[entry.id] != entry) return;
                   // Reveal belongs to this profile, never to the other speaker.
-                  _thread(context, entry.id, hidden: true);
+                  _thread(context, entry.id);
                 },
               );
             }
@@ -933,7 +946,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                         _DialogueCard(
                           dialogue: dialogues[contribution.id]!,
                           compact: true,
-                          hidden: true,
+                          hidden: !revealed,
                         )
                       else ...[
                         if (dialogueFilter == null)
@@ -962,13 +975,13 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                           ),
                         _UnderstandingCard(
                           item: exchange,
-                          hidden: true,
+                          hidden: !revealed,
                           actions: false,
                           onOpen: (entry) {
                             if (!active) return;
                             final current = ref.read(liveProvider).board;
                             if (current?.entries[entry.id] != entry) return;
-                            _thread(context, entry.id, hidden: true);
+                            _thread(context, entry.id);
                           },
                         ),
                       ],
@@ -976,7 +989,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                       _EntryActions(
                         entryId: contribution.id,
                         inThread: true,
-                        hidden: true,
+                        hidden: !revealed,
                       ),
                     ],
                   ),
@@ -989,7 +1002,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
               return _BridgeCard(
                 key: ValueKey('live-profile-bridge-${bridge.story.id}'),
                 bridge: bridge,
-                hidden: true,
+                hidden: !revealed,
                 showAuthor: byOthers,
               );
             }
@@ -998,7 +1011,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
               return _OutcomeCard(
                 key: ValueKey('live-profile-outcome-${story.update.id}'),
                 story: story,
-                hidden: byLink || !revealed,
+                hidden: !revealed,
                 showAuthor: byLink,
               );
             }
@@ -1057,11 +1070,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                       );
                     },
               self: self,
-              hidden:
-                  !revealed ||
-                  entry.practice != null ||
-                  entry.understanding != null ||
-                  entry.publicEffect != null,
+              hidden: !revealed,
               read: () => open(last?.id ?? entry.id),
             );
           },
@@ -1493,7 +1502,11 @@ class _ProfileMoveCard extends StatelessWidget {
               ),
             ),
             const Divider(height: 2),
-            _EntryActions(entryId: answer.id, inThread: true, hidden: true),
+            _EntryActions(
+              entryId: answer.id,
+              inThread: true,
+              hidden: _nameless91(context),
+            ),
           ],
         ),
       ),
@@ -1601,7 +1614,7 @@ class _ProfileScene extends StatelessWidget {
                   source,
                   source.authorId == entry.authorId
                       ? context.tr('نفس الشخص')
-                      : context.tr('الطرف التاني'),
+                      : _other91(context, source),
                   focus: source.authorId == entry.authorId,
                 ),
               if (entry.replyTargetUnavailable)
@@ -1687,7 +1700,7 @@ class _ProfileScene extends StatelessWidget {
           ? self
                 ? context.tr('أنت')
                 : context.tr('نفس الشخص')
-          : context.tr('الطرف التاني'),
+          : _other91(context, item),
       focus: focus,
     );
   }

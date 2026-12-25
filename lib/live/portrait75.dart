@@ -21,8 +21,11 @@ Entry? _unanswered75(Community board, String viewer) {
 }
 
 class _ProfileLinks75 extends ConsumerWidget {
-  const _ProfileLinks75(this.person);
+  const _ProfileLinks75(this.person, {this.deep = false});
   final String person;
+
+  /// The member's own page already leads to the character.
+  final bool deep;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -56,7 +59,7 @@ class _ProfileLinks75 extends ConsumerWidget {
         alignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          if (self)
+          if (self && !deep)
             FilledButton.icon(
               key: const ValueKey('profile-design86'),
               onPressed: () => _openDesign86(context),
@@ -295,7 +298,7 @@ class _FootprintState75 extends ConsumerState<_Footprint75> {
         !_circleAnchorMatches(s.board!, e)) {
       return;
     }
-    _thread(context, e.id, hidden: true);
+    _thread(context, e.id);
   }
 
   @override

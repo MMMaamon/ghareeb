@@ -80,8 +80,12 @@ class _PickManager extends ConsumerWidget {
             children: [
               InkWell(
                 key: ValueKey('story-view-$id'),
-                onTap: () =>
-                    _readStory(context, owner, hidden: true, start: id),
+                onTap: () => _readStory(
+                  context,
+                  owner,
+                  hidden: _nameless91(context),
+                  start: id,
+                ),
                 borderRadius: BorderRadius.circular(12),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
@@ -233,8 +237,11 @@ class _PickManager extends ConsumerWidget {
                       if (picks.isNotEmpty)
                         FilledButton.tonal(
                           key: const ValueKey('story-see'),
-                          onPressed: () =>
-                              _readStory(context, owner, hidden: true),
+                          onPressed: () => _readStory(
+                            context,
+                            owner,
+                            hidden: _nameless91(context),
+                          ),
                           child: Text(context.tr('شوف حكايتي')),
                         ),
                     ],

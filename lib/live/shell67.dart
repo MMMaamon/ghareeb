@@ -235,17 +235,13 @@ class _Shell67 extends ConsumerWidget {
                     : const Wordmark())
               : Text(names[page], maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: [
-            if (page == 2 || page == 5)
+            // Names are shown unless the reader chose otherwise. The way
+            // back stands here, and the choice itself is with the colours.
+            if (hidden && (page == 0 || page == 2 || page == 5))
               IconButton(
                 key: const ValueKey('social-mask68'),
-                tooltip: hidden
-                    ? context.tr('إظهار الألقاب')
-                    : context.tr('إخفاء الألقاب'),
-                icon: Icon(
-                  hidden
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                ),
+                tooltip: context.tr('إظهار الألقاب'),
+                icon: const Icon(Icons.visibility_outlined),
                 onPressed: toggleAliases,
               ),
             if (page == 0 || page == 1)
@@ -331,9 +327,8 @@ class _Shell67 extends ConsumerWidget {
                             _ImpactPanel(board: s.board!),
                             if (page == 0 || page == 2)
                               _Continue68(hidden: hidden),
-                            // The home page is for what people wrote.
-                            if (page != 5 && (page != 0 || !_meetOn88(ref)))
-                              _DailyQuestion(),
+                            // These pages are for what people wrote.
+                            if (page != 5 && !_meetOn88(ref)) _DailyQuestion(),
                           ],
                         ),
                       ),

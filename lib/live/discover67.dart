@@ -192,9 +192,13 @@ class _Discover67State extends ConsumerState<_Discover67> {
     final dailyExamples = daily == null
         ? const <Entry>[]
         : circle.examples(daily, anchor: focus?.id);
+    final strange = _meetOn88(ref);
+    final meets = strange && ref.watch(_meetProvider88) != null;
+    // The day already has its stranger, so nobody else is set apart.
+    final spotlight = dailyExamples.isNotEmpty && !meets;
     final people = index.select(selected, {
       ...excluded,
-      if (selected == null && daily != null) daily,
+      if (selected == null && spotlight) daily!,
     });
     // Nobody else has written yet.
     final alone =
@@ -219,8 +223,6 @@ class _Discover67State extends ConsumerState<_Discover67> {
       ),
     );
 
-    final strange = _meetOn88(ref);
-    final meets = strange && ref.watch(_meetProvider88) != null;
     List<Widget> talks() => [
       Wrap(
         spacing: 7,
@@ -246,7 +248,7 @@ class _Discover67State extends ConsumerState<_Discover67> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _Meet69(place: !strange),
+                _Meet69(links: !strange),
                 const SizedBox(height: 8),
                 if (_groupsOn87(ref)) ...[
                   const _GroupsDoor87(),
@@ -290,8 +292,7 @@ class _Discover67State extends ConsumerState<_Discover67> {
                       ),
                   ],
                 ),
-                // The day already has its stranger, met another way.
-                if (dailyExamples.isNotEmpty && !meets) ...[
+                if (spotlight) ...[
                   const SizedBox(height: 12),
                   _Spotlight67(
                     entry: dailyExamples.firstWhere(
@@ -304,36 +305,17 @@ class _Discover67State extends ConsumerState<_Discover67> {
                     board: board,
                   ),
                 ],
-                // Every question and game the app has, in one place.
-                if (strange) ...[
-                  const SizedBox(height: 18),
-                  title(context.tr('مواقف وأسئلة')),
-                  const SizedBox(height: 8),
-                  const _Stranger88(),
-                  const SizedBox(height: 8),
-                  // The same first three questions, said to a newcomer.
-                  if (!ref.watch(_introSkipped75) &&
-                      _newHere75(ref.watch(liveProvider)))
-                    _Invitation75(
-                      state: ref.watch(liveProvider),
-                      skip: ref.read(_introSkipped75.notifier).skip,
-                    )
-                  else
-                    _PlaceFeature70(ref.watch(liveProvider)),
-                  const SizedBox(height: 8),
-                  const _DayRow90(),
-                  if (meets) ...[const SizedBox(height: 8), const _MetDoor88()],
-                ],
                 if (alone) ...[
                   const SizedBox(height: 16),
-                  _FewPosts82(
-                    ref.watch(liveProvider),
-                    cold: false,
-                    rounds: !strange,
-                  ),
+                  if (strange)
+                    const _Invite91()
+                  else
+                    _FewPosts82(ref.watch(liveProvider), cold: false),
                 ],
                 // Filters over nobody only look broken.
-                if (!alone) ...[
+                if (people.isNotEmpty ||
+                    selected != null ||
+                    excluded.isNotEmpty) ...[
                   const SizedBox(height: 18),
                   title(context.tr('ناس ممكن تفهمك')),
                   const SizedBox(height: 6),
@@ -389,6 +371,11 @@ class _Discover67State extends ConsumerState<_Discover67> {
                       onPressed: () => setState(() => limit += 4),
                       child: Text(context.tr('عرض المزيد')),
                     ),
+                ],
+                // Every question and game the app has, behind one row.
+                if (strange) ...[
+                  const SizedBox(height: 16),
+                  const _QuestionsDoor91(),
                 ],
                 if (index.waiting != null) ...[
                   const SizedBox(height: 16),
@@ -471,7 +458,9 @@ class _Spotlight67 extends ConsumerWidget {
                     child: CharacterScene.listen(),
                   )
                 else
-                  PersonaAvatar(index: member.avatar, size: 42),
+                  ExcludeSemantics(
+                    child: PersonaAvatar(index: member.avatar, size: 42),
+                  ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -548,6 +537,7 @@ class _Spotlight67 extends ConsumerWidget {
                   style: TextButton.styleFrom(foregroundColor: Colors.white),
                   child: Text(context.tr('افتح النقاش كامل')),
                 ),
+                if (!hidden) _CircleQuick(entry, hidden: false),
               ],
             ),
           ],
@@ -592,7 +582,9 @@ class _Person67 extends ConsumerWidget {
                     child: CharacterScene.listen(),
                   )
                 else
-                  PersonaAvatar(index: member.avatar, size: 34),
+                  ExcludeSemantics(
+                    child: PersonaAvatar(index: member.avatar, size: 34),
+                  ),
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(
@@ -630,7 +622,11 @@ class _Person67 extends ConsumerWidget {
                   key: ValueKey('discover67-profile-${member.id}'),
                   onPressed: () =>
                       _profile(context, member.id, revealed: !hidden),
-                  child: Text(context.tr('من مواقفه')),
+                  child: Text(
+                    hidden
+                        ? context.tr('من مواقفه')
+                        : context.tr('الصفحة الشخصية'),
+                  ),
                 ),
                 TextButton(
                   key: ValueKey('discover67-thread-${entry.id}'),

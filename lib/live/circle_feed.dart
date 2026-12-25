@@ -57,7 +57,9 @@ class _CircleFilters extends ConsumerWidget {
                           height: 36,
                           child: CharacterScene.invite(),
                         )
-                      : PersonaAvatar(index: member.avatar, size: 38),
+                      : ExcludeSemantics(
+                          child: PersonaAvatar(index: member.avatar, size: 38),
+                        ),
                   title: Text(member?.name ?? context.tr('كل اللي بتابعهم')),
                   trailing: selected ? const Icon(Icons.check_rounded) : null,
                   onTap: () => closePage<({String? person})>(sheet, (
@@ -141,6 +143,7 @@ class _CircleFilters extends ConsumerWidget {
 /// Keep every action, including a reply to a reply, on that precise entry.
 class _CirclePost extends StatelessWidget {
   const _CirclePost({
+    super.key,
     required this.entry,
     required this.board,
     required this.hidden,

@@ -336,7 +336,10 @@ class _VoiceRoundState extends ConsumerState<_VoiceRound> {
       key: const ValueKey('voice-round'),
       appBar: AppBar(
         title: Text(context.tr('نفس الموقف')),
-        actions: [_VoiceMask(hidden, () => setState(() => hidden = !hidden))],
+        actions: [
+          if (widget.hidden)
+            _VoiceMask(hidden, () => setState(() => hidden = !hidden)),
+        ],
       ),
       body: SafeArea(
         top: false,

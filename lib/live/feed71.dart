@@ -320,9 +320,11 @@ class _Words71 extends ConsumerWidget {
                         child: Row(
                           children: [
                             if (!hidden || mine)
-                              PersonaAvatar(
-                                index: board.members[e.authorId]!.avatar,
-                                size: 28,
+                              ExcludeSemantics(
+                                child: PersonaAvatar(
+                                  index: board.members[e.authorId]!.avatar,
+                                  size: 28,
+                                ),
                               )
                             else
                               ExcludeSemantics(

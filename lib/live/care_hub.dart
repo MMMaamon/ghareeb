@@ -86,7 +86,7 @@ class _CareHubState extends ConsumerState<_CareHub> {
           onPressed: () => closePage(context),
         ),
         actions: [
-          if (!saved)
+          if (!saved && widget.hidden)
             IconButton(
               key: const ValueKey('care-mask'),
               tooltip: hidden

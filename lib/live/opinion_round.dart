@@ -401,18 +401,19 @@ class _OpinionRoundState extends ConsumerState<_OpinionRound> {
         title: title,
         titleSpacing: 8,
         actions: [
-          IconButton(
-            key: const ValueKey('opinion-reveal'),
-            onPressed: () => setState(() => hidden = !hidden),
-            tooltip: hidden
-                ? context.tr('إظهار الألقاب')
-                : context.tr('إخفاء الألقاب'),
-            icon: Icon(
-              hidden
-                  ? Icons.visibility_outlined
-                  : Icons.visibility_off_outlined,
+          if (widget.hidden)
+            IconButton(
+              key: const ValueKey('opinion-reveal'),
+              onPressed: () => setState(() => hidden = !hidden),
+              tooltip: hidden
+                  ? context.tr('إظهار الألقاب')
+                  : context.tr('إخفاء الألقاب'),
+              icon: Icon(
+                hidden
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
             ),
-          ),
         ],
       ),
       body: SafeArea(

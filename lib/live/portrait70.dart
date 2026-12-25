@@ -92,8 +92,8 @@ class _PortraitConversation70 extends ConsumerStatefulWidget {
 
 class _PortraitConversationState70
     extends ConsumerState<_PortraitConversation70> {
-  // Opening a profile discloses neither side of another exchange.
-  bool hidden = true;
+  // Reading without names covers both sides of another exchange.
+  late bool hidden = ref.read(_names91) == Names91.hidden;
   late int position = widget.first;
   final retired = <int>{};
 
@@ -136,12 +136,12 @@ class _PortraitConversationState70
       if (retired.contains(next)) return;
       setState(() {
         position = next;
-        hidden = true;
+        hidden = ref.read(_names91) == Names91.hidden;
       });
     }
 
     void open(Entry e) {
-      if (_current(path)) _thread(context, e.id, hidden: true);
+      if (_current(path)) _thread(context, e.id);
     }
 
     void contributor(String id) {

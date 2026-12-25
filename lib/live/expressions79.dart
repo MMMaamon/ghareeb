@@ -315,7 +315,7 @@ class _ReactionNextState79 extends ConsumerState<_ReactionNext79> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                _CircleContext(row.source, hidden: true),
+                _CircleContext(row.source, hidden: _nameless91(context)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -361,7 +361,7 @@ class _ReactionNextState79 extends ConsumerState<_ReactionNext79> {
                       key: ValueKey('other79-thread-$id'),
                       onPressed: () {
                         if (_current(row.source, row.reply)) {
-                          _thread(context, row.reply.id, hidden: true);
+                          _thread(context, row.reply.id);
                         }
                       },
                       child: Text(context.tr('افتح النقاش كامل')),

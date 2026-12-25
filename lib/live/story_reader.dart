@@ -65,7 +65,6 @@ class _StoryReaderState extends ConsumerState<_StoryReader> {
     final picks = _picksFor(state, widget.person);
     final index = picks.indexWhere((p) => p.post == entry.id);
     final selected = picks[index];
-    final own = viewer == author.id;
     final c = Theme.of(context).colorScheme;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     void step(int delta) {
@@ -125,7 +124,7 @@ class _StoryReaderState extends ConsumerState<_StoryReader> {
                 ),
               ),
         actions: [
-          if (!own || hidden)
+          if (widget.hidden)
             IconButton(
               key: const ValueKey('story-reveal'),
               tooltip: hidden

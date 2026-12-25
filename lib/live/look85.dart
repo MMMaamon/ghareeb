@@ -198,6 +198,10 @@ class _Look85 extends ConsumerWidget {
                   ),
                   style: TextStyle(color: c.onSurfaceVariant, height: 1.6),
                 ),
+                if (ref.watch(liveProvider.select((s) => s.me != null))) ...[
+                  const SizedBox(height: 8),
+                  const _NamesSwitch91(),
+                ],
               ],
             );
           },
