@@ -65,7 +65,7 @@ class _Shape90 extends StatelessWidget {
             color: c.surface,
             borderRadius: BorderRadius.circular(18),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(13, 11, 13, 13),
+              padding: const EdgeInsets.fromLTRB(13, 10, 13, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -117,7 +117,7 @@ class _Shape90 extends StatelessWidget {
                   reply(
                     _knows.code,
                     ReplyStyle.relate,
-                    context.tr('سألته من غير عتاب، وطلع مضغوط في الشغل.'),
+                    context.tr('سألته من غير عتاب، وطلع مضغوط.'),
                   ),
                   reply(
                     _differs.code,
@@ -129,14 +129,14 @@ class _Shape90 extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 2),
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
             key: const ValueKey('taste88-open'),
             style: TextButton.styleFrom(
               foregroundColor: const Color(0xffffd8aa),
-              minimumSize: const Size(48, 46),
+              minimumSize: const Size(48, 44),
               padding: const EdgeInsets.symmetric(horizontal: 10),
               textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
                 fontSize: 15.5,

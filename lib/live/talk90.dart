@@ -449,10 +449,11 @@ class _HelloState90 extends ConsumerState<_Hello90> {
                   child: OutlinedButton(
                     key: ValueKey('hello90-start-$i'),
                     style: OutlinedButton.styleFrom(
+                      visualDensity: VisualDensity.standard,
                       minimumSize: const Size(48, 44),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
-                        vertical: 7,
+                        vertical: 8,
                       ),
                       side: BorderSide(color: c.outlineVariant),
                       foregroundColor: c.onSurface,
