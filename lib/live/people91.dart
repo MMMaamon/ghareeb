@@ -6,6 +6,8 @@ part of 'network.dart';
 
 enum Names91 { shown, hidden }
 
+const _namesKey91 = 'ghareeb.names91';
+
 /// Kept on this device, like the colours. Nobody else is told.
 final _names91 = NotifierProvider<_NamesChoice91, Names91>(_NamesChoice91.new);
 
@@ -42,6 +44,13 @@ class _NamesSwitch91 extends ConsumerWidget {
     onChanged: (on) => _setNameless91(context, ref, on),
   );
 }
+
+String _listed91(BuildContext context, Iterable<String> items) =>
+    items.join(switch (Localizations.localeOf(context).languageCode) {
+      'ar' => '، ',
+      'zh' => '、',
+      _ => ', ',
+    });
 
 /// The other side of a quoted exchange: a nickname, unless the reader chose
 /// to read without them.
@@ -366,6 +375,7 @@ class _PersonState91 extends ConsumerState<_Person91> {
           ..sort(_byNewest);
     final posts = own.where((e) => e.parent == null).toList();
     final answers = own.where((e) => e.parent != null).toList();
+    final nameless = ref.watch(_names91) == Names91.hidden;
     final second = replies ?? (posts.isEmpty && answers.isNotEmpty);
     final rows = second ? answers : posts;
     final counts = <String, int>{};
@@ -374,11 +384,12 @@ class _PersonState91 extends ConsumerState<_Person91> {
         counts[e.topic] = (counts[e.topic] ?? 0) + 1;
       }
     }
-    final favourite =
-        (counts.keys.toList()..sort((a, b) => counts[b]!.compareTo(counts[a]!)))
-            .take(3)
-            .map((t) => topics[t]!.label)
-            .join('، ');
+    final favourite = _listed91(
+      context,
+      (counts.keys.toList()..sort((a, b) => counts[b]!.compareTo(counts[a]!)))
+          .take(3)
+          .map((t) => topics[t]!.label),
+    );
 
     Widget tab(bool value, String id, String label, int count) {
       final on = second == value;
@@ -433,6 +444,7 @@ class _PersonState91 extends ConsumerState<_Person91> {
                 entry: rows[i - 1],
                 board: widget.board,
                 hidden: false,
+                others: nameless,
               );
             }
             return Column(

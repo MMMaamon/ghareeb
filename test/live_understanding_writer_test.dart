@@ -13,7 +13,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'review_helpers.dart';
-import 'widget_helpers.dart' show key;
+import 'widget_helpers.dart' show key, nameless91;
 
 const _root = <String, dynamic>{
   'id': 'meeting',
@@ -133,7 +133,7 @@ Future<List<Json>> _open(
     return http.Response('{"ok":true}', 200);
   });
   addTearDown(client.close);
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(nameless91);
   final prefs = await SharedPreferences.getInstance();
   await t.pumpWidget(
     ProviderScope(

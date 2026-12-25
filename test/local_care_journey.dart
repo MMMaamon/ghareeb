@@ -152,6 +152,8 @@ void _careJourney() {
         findsWidgets,
       );
       await _press(t, 'care-profile-question-$id');
+      await _press(t, 'person91-more');
+      await _press(t, 'portrait-all');
       await _press(t, 'live-profile-care');
       expect(key('care-profile-row-$id'), findsOneWidget);
       expect(key('care-profile-row-${incoming['id']}'), findsNothing);

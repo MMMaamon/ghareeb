@@ -11,7 +11,7 @@ import 'package:ghareeb/local/world.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'review_helpers.dart';
-import 'widget_helpers.dart' show key;
+import 'widget_helpers.dart' show key, nameless91;
 
 Future<void> _tap(WidgetTester t, String id) async {
   final target = key(id);
@@ -168,12 +168,16 @@ void main() {
             }
           });
         }
-        SharedPreferences.setMockInitialValues({});
+        SharedPreferences.setMockInitialValues(nameless91);
         final world = LocalWorld.seeded();
         await t.pumpWidget(
           RepaintBoundary(
             key: const ValueKey('review-screen'),
-            child: LocalPlayground(temporary: true, world: world),
+            child: LocalPlayground(
+              nameless: true,
+              temporary: true,
+              world: world,
+            ),
           ),
         );
         await t.pumpAndSettle();
@@ -241,7 +245,24 @@ void main() {
         expect(find.textContaining(alias), findsNothing);
         await _tap(t, 'social-mask68');
         expect(find.textContaining(alias), findsWidgets);
-        await _tap(t, 'social-mask68');
+        expect(key('social-mask68'), findsNothing);
+        // Hiding them again is a choice beside the colours.
+        await _tap(t, 'live-tab-4');
+        await t.scrollUntilVisible(
+          key('look85-open'),
+          200,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const PageStorageKey('live-account')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await _tap(t, 'look85-open');
+        await _tap(t, 'names91');
+        await t.binding.handlePopRoute();
+        await t.pumpAndSettle();
+        await _tap(t, 'live-tab-2');
         expect(find.textContaining(alias), findsNothing);
         if (size.width < 1200) await _tap(t, 'live-activity-reply');
         expect(key('continue68'), findsOneWidget);

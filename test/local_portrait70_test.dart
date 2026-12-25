@@ -6,7 +6,7 @@ import 'package:ghareeb/local/world.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'review_helpers.dart';
-import 'widget_helpers.dart' show key;
+import 'widget_helpers.dart' show key, nameless91;
 
 Future<void> _tap(WidgetTester t, String id) async {
   final target = key(id);
@@ -21,11 +21,11 @@ Future<void> _tap(WidgetTester t, String id) async {
 }
 
 Future<void> _mount(WidgetTester t, LocalWorld world) async {
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(nameless91);
   await t.pumpWidget(
     RepaintBoundary(
       key: const ValueKey('review-screen'),
-      child: LocalPlayground(temporary: true, world: world),
+      child: LocalPlayground(nameless: true, temporary: true, world: world),
     ),
   );
   await t.pumpAndSettle();
@@ -196,6 +196,7 @@ void main() {
     w.useExample(first['author_id'] as String);
     await _mount(t, w);
     await _tap(t, 'nav-portrait67');
+    await _tap(t, 'person91-more');
     expect(key('profile-path70'), findsNothing);
     expect(key('portrait-caption69-stories'), findsNothing);
     await _finish(t);
@@ -223,6 +224,7 @@ void main() {
     w.useExample(first['author_id'] as String);
     await _mount(t, w);
     await _tap(t, 'nav-portrait67');
+    await _tap(t, 'person91-more');
     expect(key('profile-path70'), findsNothing);
     await _finish(t);
   });

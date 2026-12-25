@@ -986,12 +986,12 @@ String _seen88(BuildContext context, Json? meet) {
   final look = g.look == null ? null : Look.of(g.look!);
   final sky = look?.shownSky ?? g.sky, scene = look?.scene ?? g.scene ?? 0;
   if (sky == null) return context.tr('حد واقف في الضباب');
-  return [
+  return _listed91(context, [
     look == null ? context.tr('الضباب بيخفّ') : context.tr('الضباب راح خالص'),
     context.tr(Look.skyNames[sky]),
     if (scene > 0) context.tr(Look.sceneNames[scene]),
     if (look != null && look.item > 0) context.tr(Look.itemNames[look.item]),
-  ].join('، ');
+  ]);
 }
 
 /// One thing somebody could do, and who did it. The marks are words as well as

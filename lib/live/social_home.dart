@@ -782,12 +782,6 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
     final strange = beforeFirst && _meetOn88(ref);
     Widget invitation() =>
         _Invitation75(state: s, skip: ref.read(_introSkipped75.notifier).skip);
-    Widget daily82() => _RoundCard82(
-      s,
-      dailyRound75(DateTime.now(), arabic: displayMessages.code == 'ar'),
-      key: const ValueKey('daily75-first'),
-      today: true,
-    );
     final secondaryFeed =
         home && filtered && !circle && !advice && !missed && !dialogues;
     void show(_FeedMode scope) => setState(() {
@@ -874,11 +868,9 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
           if (strange) const _Stranger88(line: true),
           if (beforeFirst && (cold || !strange)) ...[
             const SizedBox(height: 10),
-            if (strange)
+            if (cold)
               const _FirstPost91()
             // The introduction already opens the same questions.
-            else if (cold)
-              daily82()
             else if (!introduction)
               _PlaceFeature70(s),
           ],
@@ -1273,9 +1265,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
           if (cold || count > 0 && i > count) {
             return Padding(
               padding: const EdgeInsets.only(top: 10),
-              child: _meetOn88(ref)
-                  ? const _Invite91()
-                  : _FewPosts82(s, cold: cold),
+              child: const _Invite91(),
             );
           }
           if (count == 0) {
@@ -1417,19 +1407,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                empty,
-                const SizedBox(height: 10),
-                if (_meetOn88(ref))
-                  const _Invite91()
-                else
-                  _InviteRow82(
-                    id: dailyRound75(
-                      DateTime.now(),
-                      arabic: displayMessages.code == 'ar',
-                    ),
-                  ),
-              ],
+              children: [empty, const SizedBox(height: 10), const _Invite91()],
             );
           }
           if (missed) {

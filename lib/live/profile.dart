@@ -212,11 +212,19 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
   bool get active =>
       mounted && canOpenPage(context) && allowed(ref.read(liveProvider));
 
+  /// One nickname can be shown without the others' beside it.
+  bool get masked => !revealed || _nameless91(context);
+
   void open(String id) {
     if (!active) return;
     final entry = ref.read(liveProvider).board?.entries[id];
     if (entry == null || entry.authorId != person) return;
-    _thread(context, id, hidden: !revealed);
+    // These stand on somebody else's words, so the other name stays out.
+    final shared =
+        entry.practice != null ||
+        entry.understanding != null ||
+        entry.publicEffect != null;
+    _thread(context, id, hidden: shared ? masked : !revealed);
   }
 
   void message() {
@@ -244,8 +252,9 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
     // Older servers can preview the reader without enabling newer writes.
     final overview =
         enhanced || const bool.fromEnvironment('GHAREEB_PORTRAIT_PREVIEW');
-    // Somebody reading without names starts from the words instead.
-    final page = overview && !archive && !deep && (self || revealed);
+    // Somebody reading without names starts from the words instead, and can
+    // show this one name where they stand.
+    final page = overview && !archive && !deep && (self || widget.revealed);
     void back() => setState(() => archive ? archive = false : deep = false);
     return PopScope(
       canPop: !overview || !archive && !deep,
@@ -848,7 +857,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                     ),
-                    _GroundCard(turn: ground, hidden: !revealed),
+                    _GroundCard(turn: ground, hidden: masked),
                   ],
                 );
               }
@@ -867,7 +876,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
                   ),
-                  _CareCard(turn: row, hidden: !revealed),
+                  _CareCard(turn: row, hidden: masked),
                 ],
               );
             }
@@ -880,7 +889,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                   padding: const EdgeInsets.all(12),
                   child: _EffectCard(
                     item: item,
-                    hidden: !revealed,
+                    hidden: masked,
                     actions: false,
                     onOpen: (entry) {
                       if (!active) return;
@@ -907,7 +916,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
               return _PracticeCard(
                 key: ValueKey('live-profile-practice-story-${item.story.id}'),
                 item: item,
-                hidden: !revealed,
+                hidden: masked,
                 showAuthor: bySuggestion,
               );
             }
@@ -946,7 +955,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                         _DialogueCard(
                           dialogue: dialogues[contribution.id]!,
                           compact: true,
-                          hidden: !revealed,
+                          hidden: masked,
                         )
                       else ...[
                         if (dialogueFilter == null)
@@ -975,7 +984,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                           ),
                         _UnderstandingCard(
                           item: exchange,
-                          hidden: !revealed,
+                          hidden: masked,
                           actions: false,
                           onOpen: (entry) {
                             if (!active) return;
@@ -989,7 +998,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                       _EntryActions(
                         entryId: contribution.id,
                         inThread: true,
-                        hidden: !revealed,
+                        hidden: masked,
                       ),
                     ],
                   ),
@@ -1002,7 +1011,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
               return _BridgeCard(
                 key: ValueKey('live-profile-bridge-${bridge.story.id}'),
                 bridge: bridge,
-                hidden: !revealed,
+                hidden: masked,
                 showAuthor: byOthers,
               );
             }
@@ -1011,7 +1020,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
               return _OutcomeCard(
                 key: ValueKey('live-profile-outcome-${story.update.id}'),
                 story: story,
-                hidden: !revealed,
+                hidden: masked,
                 showAuthor: byLink,
               );
             }
@@ -1025,7 +1034,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                   child: _PublicDialogue(
                     turn: turn,
                     person: person,
-                    hidden: !revealed,
+                    hidden: masked,
                     shared: true,
                   ),
                 ),
@@ -1070,7 +1079,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
                       );
                     },
               self: self,
-              hidden: !revealed,
+              hidden: masked,
               read: () => open(last?.id ?? entry.id),
             );
           },

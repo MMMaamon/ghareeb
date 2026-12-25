@@ -244,7 +244,7 @@ class _LiveThreadState extends ConsumerState<_LiveThread> {
           ),
           title: Text(context.tr('النقاش')),
           actions: [
-            if (ready && (widget.hidden || _hidden))
+            if (ready && (widget.hidden || _hidden || _nameless91(context)))
               Tooltip(
                 message: revealLabel,
                 child: TextButton.icon(

@@ -10,9 +10,13 @@ class LocalPlayground extends StatefulWidget {
     this.world,
     this.vault,
     this.hosted = false,
+    this.nameless = false,
     this.events69,
   });
   final bool temporary, hosted;
+
+  /// Opens as a reader who chose to read without nicknames would see it.
+  final bool nameless;
   final LocalEvents69? events69;
   final SharedPreferences? store;
   final LocalWorld? world;
@@ -38,6 +42,7 @@ class _PlaygroundState extends State<LocalPlayground> {
   void initState() {
     super.initState();
     temporary = widget.temporary;
+    if (widget.nameless) trial.setString(_namesKey91, Names91.hidden.name);
     LocalWorld? restored;
     if (!temporary && widget.world == null) {
       final raw = readPlayground();

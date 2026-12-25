@@ -12,7 +12,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'review_helpers.dart';
-import 'widget_helpers.dart' show key;
+import 'widget_helpers.dart' show key, nameless91;
 
 const _owner = 'ورق 839554';
 const _speaker = 'وتر 272512';
@@ -189,7 +189,7 @@ Future<_PracticeApi> _launch(
     });
   }
 
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(nameless91);
   final prefs = await SharedPreferences.getInstance();
   final api = _PracticeApi()..loaded = fromStory;
   final httpClient = MockClient(api.handle);

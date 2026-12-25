@@ -147,11 +147,15 @@ class _CirclePost extends StatelessWidget {
     required this.entry,
     required this.board,
     required this.hidden,
-  });
+    bool? others,
+  }) : others = others ?? hidden;
 
   final Entry entry;
   final Community board;
   final bool hidden;
+
+  /// Everybody else in the same discussion.
+  final bool others;
 
   @override
   Widget build(BuildContext context) {
@@ -161,7 +165,7 @@ class _CirclePost extends StatelessWidget {
     if (entry.parent != null && parent == null) return const SizedBox.shrink();
     final topic = topics[entry.topic];
     final c = Theme.of(context).colorScheme;
-    void open() => _thread(context, entry.id, hidden: hidden);
+    void open() => _thread(context, entry.id, hidden: others);
     return Padding(
       padding: const EdgeInsets.only(bottom: 13),
       child: Paper(
@@ -204,11 +208,11 @@ class _CirclePost extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             if (parent != null) ...[
-              _CircleContext(parent, hidden: hidden),
+              _CircleContext(parent, hidden: others),
               const SizedBox(height: 8),
             ],
             if (entry.quoteId != null && entry.quoteId != parent?.id)
-              _SourceQuote(story: entry, hidden: hidden),
+              _SourceQuote(story: entry, hidden: others),
             if (entry.publicEffect case final kind?
                 when _effectIndex(board).byReply.containsKey(entry.id))
               _EffectStamp(kind, small: true),
@@ -232,7 +236,7 @@ class _CirclePost extends StatelessWidget {
                   TextButton(
                     key: ValueKey('circle-more-${entry.id}'),
                     onPressed: () =>
-                        _openCircle(context, hidden, anchor: entry),
+                        _openCircle(context, others, anchor: entry),
                     child: Text(context.tr('شوفه في موقف تاني')),
                   ),
               ],
@@ -241,7 +245,7 @@ class _CirclePost extends StatelessWidget {
             _EntryActions(
               entryId: entry.id,
               inThread: true,
-              hidden: hidden,
+              hidden: others,
               includeCircleLink: false,
             ),
           ],

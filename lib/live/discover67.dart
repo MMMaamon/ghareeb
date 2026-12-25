@@ -305,13 +305,7 @@ class _Discover67State extends ConsumerState<_Discover67> {
                     board: board,
                   ),
                 ],
-                if (alone) ...[
-                  const SizedBox(height: 16),
-                  if (strange)
-                    const _Invite91()
-                  else
-                    _FewPosts82(ref.watch(liveProvider), cold: false),
-                ],
+                if (alone) ...[const SizedBox(height: 16), const _Invite91()],
                 // Filters over nobody only look broken.
                 if (people.isNotEmpty ||
                     selected != null ||

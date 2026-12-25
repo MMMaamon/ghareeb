@@ -6,7 +6,7 @@ import 'package:ghareeb/live/network.dart';
 import 'package:ghareeb/local/world.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'review_helpers.dart';
-import 'widget_helpers.dart' show key;
+import 'widget_helpers.dart' show key, nameless91;
 
 class _Scenario {
   final w = LocalWorld.seeded();
@@ -203,13 +203,13 @@ void main() {
             }
           });
         }
-        SharedPreferences.setMockInitialValues({});
+        SharedPreferences.setMockInitialValues(nameless91);
         final x = _Scenario();
         x.pin(x.different);
         await t.pumpWidget(
           RepaintBoundary(
             key: const ValueKey('review-screen'),
-            child: LocalPlayground(temporary: true, world: x.w),
+            child: LocalPlayground(nameless: true, temporary: true, world: x.w),
           ),
         );
         await t.pumpAndSettle();

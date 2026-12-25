@@ -397,6 +397,12 @@ Future<void> _tap(WidgetTester t, Finder f) async {
   expect(t.takeException(), isNull);
 }
 
+/// Explore keeps every question behind one door.
+Future<void> _questions(WidgetTester t) async {
+  await _tap(t, key('nav-discover67'));
+  await _tap(t, key('questions91-door'));
+}
+
 String _choice(int round, int vote) =>
     placeRounds69[_scenes[round]]!.choices[vote];
 
@@ -556,7 +562,7 @@ void main() {
     Navigator.of(t.element(key('meeting88'))).pop();
     await t.pumpAndSettle();
     expect(key('stranger90-line'), findsNothing);
-    await _tap(t, key('nav-discover67'));
+    await _questions(t);
     await _see(t, key('stranger88-known'));
     expect(find.text('رسالتك وصلت. غريب جديد هيستناك بكرة.'), findsOneWidget);
     await _finish(t);
@@ -612,7 +618,7 @@ void main() {
     await _start(t, site);
     expect(key('stranger90-line'), findsNothing);
     // Nobody wrote here yet, so there is still something to do.
-    expect(key('daily75-first'), findsOneWidget);
+    expect(key('first91'), findsOneWidget);
     await _finish(t);
   });
 
@@ -643,7 +649,7 @@ void main() {
     expect(post.bottom, lessThan(500));
     expect(find.text('لو كنت مكاني'), findsNothing);
     expect(find.text('الغرباء شايفينك إزاي'), findsNothing);
-    await _tap(t, key('nav-discover67'));
+    await _questions(t);
     await _see(t, key('stranger88-open'));
     expect(key('stranger88-open'), findsOneWidget);
     await _see(t, find.text('لو كنت مكاني'));
@@ -658,7 +664,7 @@ void main() {
     await _start(t, site);
     // Home has nothing to offer here. Explore explains the idea.
     expect(key('stranger90-line'), findsNothing);
-    await _tap(t, key('nav-discover67'));
+    await _questions(t);
     await _tap(t, key('stranger88-open'));
     expect(key('meet88-drawn'), findsOneWidget);
     // It never pretends to be somebody who will see the answers.
@@ -821,7 +827,7 @@ void main() {
     // The conversation is in the inbox, and the meeting leads to it too.
     await _tap(t, key('live-tab-3'));
     expect(key('live-direct-host'), findsOneWidget);
-    await _tap(t, key('nav-discover67'));
+    await _questions(t);
     await _tap(t, key('stranger88-known'));
     expect(find.text('ردّ مؤذي'), findsNothing);
     await _tap(t, key('why88-flag-2'));
@@ -857,7 +863,7 @@ void main() {
         {'scene': 'friend', 'vote': 0, 'why': 'المقابلة أهم.'},
       ]);
     await _start(t, site);
-    await _tap(t, key('nav-discover67'));
+    await _questions(t);
     await _tap(t, key('met88-door'));
     expect(key('met88-empty'), findsOneWidget);
     await _tap(t, key('card88-door'));
@@ -1123,7 +1129,7 @@ void main() {
           };
         await _start(t, site, size: size, scale: scale);
         // It belongs to the card, and nowhere else.
-        await _tap(t, key('nav-discover67'));
+        await _questions(t);
         await _tap(t, key('met88-door'));
         await _tap(t, key('card88-door'));
         await _tap(t, key('mirror89-door'));
@@ -1161,7 +1167,7 @@ void main() {
         for (final id in _scenes) {'scene': id, 'vote': 1},
       ]);
     await _start(t, site);
-    await _tap(t, key('nav-discover67'));
+    await _questions(t);
     await _tap(t, key('met88-door'));
     await _tap(t, key('card88-door'));
     await _see(t, key('mirror89-door'));
@@ -1176,7 +1182,7 @@ void main() {
   ) async {
     final site = _Site()..earlier = 3;
     await _start(t, site);
-    await _tap(t, key('nav-discover67'));
+    await _questions(t);
     await _tap(t, key('met88-door'));
     await _tap(t, key('card88-door'));
     await _see(t, key('earlier89'));
@@ -1199,7 +1205,7 @@ void main() {
         {'scene': 'friend', 'vote': 0},
       ]);
     await _start(t, site);
-    await _tap(t, key('nav-discover67'));
+    await _questions(t);
     await _tap(t, key('met88-door'));
     await _tap(t, key('card88-door'));
     await _tap(t, key('card88-pick-work'));

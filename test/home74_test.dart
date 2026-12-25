@@ -10,7 +10,7 @@ import 'package:ghareeb/local/world.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'review_helpers.dart' show loadReviewFonts;
-import 'widget_helpers.dart' show key;
+import 'widget_helpers.dart' show key, nameless91;
 
 Json _user(String id) => {
   'id': id,
@@ -150,9 +150,11 @@ void main() {
       t.view.physicalSize = const Size(390, 844);
       addTearDown(t.view.resetDevicePixelRatio);
       addTearDown(t.view.resetPhysicalSize);
-      SharedPreferences.setMockInitialValues({});
+      SharedPreferences.setMockInitialValues(nameless91);
       final (w, _) = LocalWorld.pair69();
-      await t.pumpWidget(LocalPlayground(temporary: true, world: w));
+      await t.pumpWidget(
+        LocalPlayground(nameless: true, temporary: true, world: w),
+      );
       await t.pumpAndSettle();
       final scope = ProviderScope.containerOf(
         t.element(key('live-home')),
