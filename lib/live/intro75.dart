@@ -13,6 +13,26 @@ String _number75(int value) => displayMessages.code == 'ar'
     ? String.fromCharCode(0x660 + value)
     : value.toString();
 
+/// Somebody who follows nobody, has written nothing and has not yet answered
+/// the first three situations.
+bool _newHere75(LiveState s) =>
+    s.following.isEmpty &&
+    !s.board!.entries.values.any((e) => e.authorId == s.me!.id) &&
+    _answeredIntro75(s).length < _starter75.length;
+
+/// Set aside until the next visit. Nothing is written about it anywhere.
+final _introSkipped75 = NotifierProvider<_IntroSkip75, bool>(_IntroSkip75.new);
+
+class _IntroSkip75 extends Notifier<bool> {
+  @override
+  bool build() {
+    ref.watch(liveProvider.select((s) => s.me?.id));
+    return false;
+  }
+
+  void skip() => state = true;
+}
+
 /// This prompt never opens a route on its own. Following a shared link,
 /// backing out or declining an introduction cannot submit a public answer.
 class _Invitation75 extends StatelessWidget {

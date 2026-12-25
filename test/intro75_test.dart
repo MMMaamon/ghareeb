@@ -105,13 +105,18 @@ void main() {
       (t) async {
         final api = _Server();
         await _launch(t, api, size, scale);
-        expect(key('intro75'), findsOneWidget);
         expect(key('daily75-first'), findsOneWidget);
         expect(key('live-create'), findsOneWidget);
         expect(find.text('شارك رابط شخصيتي'), findsNothing);
+        // The introduction waits in Explore, with the other questions.
+        expect(key('intro75'), findsNothing);
+        await _tap(t, 'nav-discover67');
+        expect(key('place-home69'), findsNothing);
         await _tap(t, 'intro75-skip');
         expect(key('intro75'), findsNothing);
+        expect(key('place-home69'), findsOneWidget);
         expect(api.writes, isEmpty);
+        await _tap(t, 'live-tab-0');
         final before = dailyRound75(DateTime.now());
         await _tap(t, 'round82-$before-0');
         expect(find.text(placeRounds69[before]!.prompt), findsWidgets);
@@ -127,11 +132,11 @@ void main() {
       final api = _Server();
       await _launch(t, api, const Size(390, 844), 1);
       // The invitation goes straight to a question. Topics stay in Explore.
+      await _tap(t, 'nav-discover67');
       await _tap(t, 'intro75-start');
       expect(key('place-choice69-0'), findsOneWidget);
       expect(api.writes, isEmpty);
       await _back(t);
-      await _tap(t, 'nav-discover67');
       await _tap(t, 'discover69-welcome');
       await _tap(t, 'welcome69-next');
       expect(key('welcome69-topic-work'), findsOneWidget);
@@ -167,7 +172,6 @@ void main() {
       expect(api.writes.map((w) => w['task']), ['topic', 'vote', 'answer']);
       await _back(t);
       await _tap(t, 'welcome69-finish');
-      await _tap(t, 'live-tab-0');
       expect(find.text('جاوبت على ١ من ٣'), findsOneWidget);
       await _finish(t);
     },

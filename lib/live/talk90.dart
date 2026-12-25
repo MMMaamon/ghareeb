@@ -23,8 +23,13 @@ Future<void> _enterTalk90(
   WidgetRef ref,
   String member,
 ) async {
-  if (!ref.read(liveProvider).talksTo(member)) {
+  // The live stream may ask at the same moment, and then only the later of the
+  // two readings counts. Look again instead of leaving the member here.
+  for (var i = 0; i < 6 && !ref.read(liveProvider).talksTo(member); i++) {
+    if (i > 0) await Future<void>.delayed(const Duration(milliseconds: 400));
+    if (!context.mounted) return;
     await ref.read(liveProvider.notifier).refresh();
+    if (!context.mounted) return;
   }
   if (!context.mounted || !canOpenPage(context)) return;
   if (ref.read(liveProvider).talksTo(member)) await _chat(context, member);
@@ -632,7 +637,8 @@ Future<void> _leaveTalk90(
   final done = await _meetTry88(context, ref, {
     'op': 'leave',
     'member': member,
-  });
+  }, success: context.tr('المحادثة دي اتقفلت.'));
   if (done == null || !context.mounted) return;
-  await ref.read(liveProvider.notifier).refresh();
+  unawaited(ref.read(liveProvider.notifier).refresh());
+  closePage<void>(context);
 }

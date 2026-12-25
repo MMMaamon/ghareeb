@@ -25,6 +25,8 @@
     #opening :focus-visible {outline:3px solid #8870ed;outline-offset:3px}
     @media(prefers-color-scheme:dark){body,#opening{background:#141122}#opening{color:#e5ddfa}}
     @media(prefers-reduced-motion:no-preference){#opening:not(.lite) img{animation:pulse 1.5s ease-in-out infinite alternate}@keyframes pulse{to{transform:translateY(-6px)}}}
+    /* With a screen reader on, a small button's hidden name spills over the button beside it and takes its taps. */
+    flt-semantics[role="button"] {overflow:clip!important}
     /* Flutter positions embedded images from the left. Widgets set their own text direction. */
     flutter-view{direction:ltr}
   </style>

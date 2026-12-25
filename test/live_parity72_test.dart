@@ -94,7 +94,8 @@ void main() {
     (t) async {
       final api = _Server();
       await _launch(t, api);
-      expect(key('place-home69'), findsOneWidget);
+      // The home page is for what people wrote. Explore keeps the questions.
+      expect(key('place-home69'), findsNothing);
       await _tap(t, 'nav-publish67');
       expect(key('post-start-free'), findsOneWidget);
       await _tap(t, 'post-start-close');
@@ -103,6 +104,7 @@ void main() {
       expect(key('profile-share72'), findsOneWidget);
       await _back(t);
       await _tap(t, 'nav-discover67');
+      expect(key('place-home69'), findsOneWidget);
       await _tap(t, 'discover67-topic-work');
       await _tap(t, 'topic-follow67');
       expect(api.writes.any((data) => data['op'] == 'daily67'), isTrue);
@@ -151,6 +153,7 @@ void main() {
         containsAllInOrder(['post', 'delete']),
       );
       await _back(t);
+      await _tap(t, 'nav-discover67');
       await _tap(t, 'place-home69');
       expect(key('place-poll69'), findsNothing);
       await _tap(t, 'place-choice69-0');

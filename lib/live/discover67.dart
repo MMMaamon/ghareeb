@@ -311,7 +311,15 @@ class _Discover67State extends ConsumerState<_Discover67> {
                   const SizedBox(height: 8),
                   const _Stranger88(),
                   const SizedBox(height: 8),
-                  _PlaceFeature70(ref.watch(liveProvider)),
+                  // The same first three questions, said to a newcomer.
+                  if (!ref.watch(_introSkipped75) &&
+                      _newHere75(ref.watch(liveProvider)))
+                    _Invitation75(
+                      state: ref.watch(liveProvider),
+                      skip: ref.read(_introSkipped75.notifier).skip,
+                    )
+                  else
+                    _PlaceFeature70(ref.watch(liveProvider)),
                   const SizedBox(height: 8),
                   const _DayRow90(),
                   if (meets) ...[const SizedBox(height: 8), const _MetDoor88()],

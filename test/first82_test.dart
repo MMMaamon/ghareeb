@@ -266,13 +266,14 @@ void main() {
     await _finish(t);
   });
 
-  testWidgets('A short feed ends with one question, a full one does not', (
+  testWidgets('A short feed ends with an invitation, a full one does not', (
     t,
   ) async {
     await _launch(t, _Server(posts: 2), size: const Size(390, 2600));
     expect(key('daily75-first'), findsNothing);
     expect(key('invite82'), findsOneWidget);
-    expect(key('daily75-more'), findsOneWidget);
+    // Questions have their own place in Explore.
+    expect(key('daily75-more'), findsNothing);
     await _finish(t);
     await _launch(t, _Server(posts: 6), size: const Size(390, 6000));
     expect(key('invite82'), findsNothing);

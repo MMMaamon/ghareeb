@@ -50,7 +50,6 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
   String query = '';
   bool search = false;
   _FeedMode mode = _FeedMode.all;
-  String? _skippedIntro75;
   bool _splitsOnly = false;
   bool _sentencesOnly = false;
   String _circleScope = 'all';
@@ -781,16 +780,10 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
     final beforeFirst = showStories && !filtered;
     final cold = beforeFirst && list.isEmpty && _prompts70(s).isEmpty;
     final introduction =
-        beforeFirst &&
-        _skippedIntro75 != me.id &&
-        s.following.isEmpty &&
-        !b.entries.values.any((e) => e.authorId == me.id) &&
-        _answeredIntro75(s).length < _starter75.length;
+        beforeFirst && !ref.watch(_introSkipped75) && _newHere75(s);
     final strange = beforeFirst && _meetOn88(ref);
-    Widget invitation() => _Invitation75(
-      state: s,
-      skip: () => setState(() => _skippedIntro75 = me.id),
-    );
+    Widget invitation() =>
+        _Invitation75(state: s, skip: ref.read(_introSkipped75.notifier).skip);
     Widget daily82() => _RoundCard82(
       s,
       dailyRound75(DateTime.now(), arabic: displayMessages.code == 'ar'),

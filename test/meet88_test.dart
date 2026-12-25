@@ -722,7 +722,9 @@ void main() {
     await _tap(t, key('chat-leave90'));
     await _tap(t, key('live-confirm'));
     expect(site.left, ['visitor']);
-    expect(key('live-chat-body'), findsNothing);
+    // Back to the page it came from, with nothing left to open.
+    expect(key('live-chat'), findsNothing);
+    expect(find.text('المحادثة دي اتقفلت.'), findsWidgets);
     await _finish(t);
   });
 
