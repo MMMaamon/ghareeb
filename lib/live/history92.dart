@@ -222,6 +222,7 @@ class _Conversations92 extends ConsumerStatefulWidget {
 
 class _ConversationsState92 extends ConsumerState<_Conversations92> {
   String? _anchor;
+  final _expanded = <String>{};
   bool _reported = false;
   ScrollPosition? _viewport;
 
@@ -285,6 +286,19 @@ class _ConversationsState92 extends ConsumerState<_Conversations92> {
     final next = examples[(index + 1) % examples.length];
     final c = Theme.of(context).colorScheme;
     Widget line(Entry e) {
+      // A fixed line clamp could hide the second paragraph of a short
+      // answer (including the reason the other person replied). Keep a
+      // complete short turn and let the reader expand long ones in place.
+      final words = e.body.characters;
+      final long = words.length > 180 || '\n'.allMatches(e.body).length > 5;
+      final open = _expanded.contains(e.id);
+      final preview = long && !open;
+      final excerpt = preview
+          ? e.body.replaceAll(RegExp(r'\s+'), ' ').trim()
+          : e.body;
+      final text = preview && excerpt.characters.length > 180
+          ? '${excerpt.characters.take(180)}…'
+          : excerpt;
       final theirs = e.authorId == widget.person;
       final label = theirs
           ? widget.board.members[widget.person]!.name
@@ -316,12 +330,24 @@ class _ConversationsState92 extends ConsumerState<_Conversations92> {
               ),
             ),
             Text(
-              e.body,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
+              text,
               textDirection: contentDirection(e.body, null),
               style: TextStyle(fontSize: 15, height: 1.58, color: c.onSurface),
             ),
+            if (long)
+              TextButton(
+                key: ValueKey('moment-expand92-${e.id}'),
+                onPressed: () => setState(() {
+                  if (open) {
+                    _expanded.remove(e.id);
+                  } else {
+                    _expanded.add(e.id);
+                  }
+                }),
+                child: Text(
+                  open ? context.tr('اختصر الموقف') : context.tr('عرض المزيد'),
+                ),
+              ),
           ],
         ),
       );

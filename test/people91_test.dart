@@ -317,6 +317,41 @@ void main() {
     );
   }
 
+  testWidgets(
+    'A short multiline turn stays intact and long replies expand in the same exchange',
+    (t) async {
+      const middle =
+          'إنك رجعت له الأول. كان سهل تفترض إن القص كفاية.\n\nهسيب الصورة لينا، وأنزّل صورة السفرة بعد ما قمنا. كل واحد فينا هيعرف طبقه.';
+      final long = '${'سألته قبل ما أنزّلها. ' * 10} واتفقنا نحتفظ بالصورة.';
+      await _start(
+        t,
+        size: const Size(320, 720),
+        archive: true,
+        posts: [
+          _post('first', 'writer', 'كنا عايزين ننزل صورة.'),
+          _post('answer', 'other', middle, hour: 2, parent: 'first'),
+          {
+            ..._post('again', 'writer', long, hour: 3, parent: 'first'),
+            'reply_to': 'answer',
+          },
+        ],
+      );
+      await _tap(t, find.text(_writer).first);
+      final card = key('public-dialogue92');
+      final turn = find.descendant(of: card, matching: find.text(middle));
+      expect(t.widget<Text>(turn).maxLines, isNull);
+      final full = find.descendant(of: card, matching: find.text(long));
+      expect(full, findsNothing);
+      final expand = key('moment-expand92-again');
+      await _tap(t, expand);
+      expect(full, findsOneWidget);
+      await _tap(t, expand);
+      expect(full, findsNothing);
+      expect(turn, findsOneWidget);
+      await _finish(t);
+    },
+  );
+
   testWidgets('Words stand beside a nickname and a drawing from the start', (
     t,
   ) async {
