@@ -252,3 +252,36 @@ test('93 | Page distinct voices across a busy thread, preserving two contexts an
   assert(!blocked.history92.discover.voices.ids.includes(before));
   assert(!blocked.history92.discover.voices.ids.includes(second));
 });
+
+test('94 | Bookmark types, prompts and reading an individual alert stay private',async t=>{
+  const {writer,reader,third,add,save}=await setup(t);
+  const thread=await add(reader), first=await add(writer,'work',thread), second=await add(third,'life',thread);
+  await save(thread);
+  await save(first);
+  const posts=await view(reader,'savedPosts94'), replies=await view(reader,'savedReplies94');
+  assert.deepEqual(posts.history92.savedPosts94.items.ids,[thread]);
+  assert.deepEqual(replies.history92.savedReplies94.items.ids,[first]);
+  assert.deepEqual((await view(third,'savedReplies94')).history92.savedReplies94.items.ids,[]);
+  const place=(enabled,scenario='friend',status=200)=>reader.submit({
+    op:'safety67',choice:'savePlace94',scenario,enabled},status);
+  await place(true);
+  await place(true);
+  await place(true,'unknown',404);
+  const feed=await reader.board();
+  assert.deepEqual(feed.safety67.places94,['friend']);
+  assert(feed.safety67.shelf94);
+  assert.deepEqual((await writer.board()).safety67.places94,[]);
+  const notification=feed.activity.find(e=>e.post===first);
+  assert(notification && feed.activity.some(e=>e.post===second));
+  const receipt=[notification.kind,notification.id,notification.created_at].join('/');
+  await reader.submit({op:'safety67',choice:'read94',receipt});
+  const opened=await reader.board();
+  assert.deepEqual(opened.safety67.read94,[receipt]);
+  assert.equal(opened.seenAt,feed.seenAt);
+  assert.deepEqual((await writer.board()).safety67.read94,[]);
+  await place(false);
+  assert.deepEqual((await reader.board()).safety67.places94,[]);
+  await reader.block(writer);
+  assert.deepEqual((await reader.board()).safety67.read94,[]);
+  assert.deepEqual((await view(reader,'savedReplies94')).history92.savedReplies94.items.ids,[]);
+});

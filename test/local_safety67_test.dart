@@ -67,6 +67,42 @@ void main() {
   });
 
   test(
+    '94 | Saved scenarios and opened notifications are private per persona',
+    () {
+      void mark(bool on) => act(a, 'safety67', {
+        'choice': 'savePlace94',
+        'scenario': 'friend',
+        'enabled': on,
+      });
+      Json shelf(String id) {
+        w.useExample(id);
+        return w.feed()['safety67'] as Json;
+      }
+
+      mark(true);
+      mark(true);
+      act(a, 'safety67', {
+        'choice': 'read94',
+        'receipt': 'reply/a/2026-12-20T09:00:00Z',
+      });
+      expect(shelf(a)['places94'], ['friend']);
+      expect(shelf(a)['read94'], hasLength(1));
+      expect(shelf(b)['places94'], isEmpty);
+      expect(shelf(b)['read94'], isEmpty);
+      mark(false);
+      expect(shelf(a)['places94'], isEmpty);
+      expect(
+        () => act(a, 'safety67', {
+          'choice': 'savePlace94',
+          'scenario': 'missing',
+          'enabled': true,
+        }),
+        denied('gh_missing'),
+      );
+    },
+  );
+
+  test(
     'Private bookmarks belong to one viewer and a block clears both lists',
     () {
       void mark(String from, String to) => act(from, 'safety67', {

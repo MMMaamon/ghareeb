@@ -131,6 +131,7 @@ class _PlaceAlert70 extends ConsumerWidget {
               notice(context, context.tr('المشاركة دي مبقتش متاحة.'));
               return;
             }
+            unawaited(ref.read(liveProvider.notifier).readAlert94(event));
             await _openPlace69(context, scenario: scenario);
           },
           child: Padding(

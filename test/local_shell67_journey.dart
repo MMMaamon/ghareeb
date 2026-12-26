@@ -52,6 +52,7 @@ void _shellJourneys67() {
     (t) async {
       await _start(t);
       await _press(t, 'nav-discover67');
+      await _press(t, 'communities94');
       await _press(t, 'discover67-topic-work');
       await _press(t, 'topic-follow67');
       expect(_session(t).daily67['topics'], ['work']);

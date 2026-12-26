@@ -80,7 +80,7 @@ Future<void> _openPlace69(
       !_prompts70(state).any((q) => q['id'] == start)) {
     return;
   }
-  await pushPage<void>(
+  await _detail94(
     context,
     (_) => _Place69(
       viewer: viewer,
@@ -88,7 +88,6 @@ Future<void> _openPlace69(
       person: person,
       choice: scenario == null ? null : choice,
     ),
-    private: true,
   );
   scope.read(liveProvider.notifier).endAnswers();
 }
@@ -513,6 +512,8 @@ class _PlaceState69 extends ConsumerState<_Place69> {
             child: Text(context.tr('لو كنت مكاني')),
           ),
           actions: [
+            if (state.safety67['shelf94'] == true)
+              _MarkPlace94(current, disabled: sending),
             if (seeded != null)
               IconButton(
                 key: const ValueKey('place-share75'),

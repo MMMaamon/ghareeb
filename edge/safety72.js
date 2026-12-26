@@ -351,6 +351,29 @@ async function reviewMetrics73(c,items) {
 
 async function safetyAction72(c,input) {
   const choice = input.choice;
+  if(choice==='savePlace94'||choice==='read94') {
+    const row=c.rows.find(r=>r.kind==='myShelf94'&&r.actor===c.me);
+    const data={...row?.data};
+    if(choice==='savePlace94'){
+      const key=input.scenario;
+      if(typeof key!=='string'||typeof input.enabled!=='boolean')ghFail('gh_invalid');
+      const visible=roundIndex72(c).questions;
+      const valid=k=>roundDetails72.has(k)||visible.has(k);
+      const kept=(data.places??[]).filter(k=>valid(k)&&k!==key);
+      if(input.enabled){
+        if(!valid(key))ghFail('gh_missing',404);
+        if(kept.length>=100)ghFail('gh_limit',429);
+        kept.unshift(key);
+      }
+      data.places=kept;
+    } else {
+      const key=input.receipt;
+      if(typeof key!=='string'||key.length>240||!/^[a-zA-Z0-9_-]+\/[a-zA-Z0-9_.:/-]+\/[0-9T:.+Z-]+$/.test(key))ghFail('gh_invalid');
+      data.events=[key,...(data.events??[]).filter(k=>k!==key)].slice(0,80);
+    }
+    c.save({kind:'myShelf94',id:c.me,actor:c.me,data});
+    return;
+  }
   if(choice==='favorite93'){
     const target=ghId(input.member);
     if(target===c.me || typeof input.enabled!=='boolean')ghFail('gh_invalid');

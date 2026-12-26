@@ -20,14 +20,15 @@ Future<void> _profile(
     }
   }
   final nameless = _nameless91(context);
-  await pushPage<void>(
+  await _detail94(
     context,
     (_) => _LiveProfile(
       memberId: memberId,
       revealed: revealed ?? !nameless,
       origin: origin,
     ),
-    private: true,
+    person: memberId,
+    visible: revealed ?? !nameless,
   );
 }
 
@@ -37,10 +38,10 @@ Future<void> _thread(
   bool? hidden,
 }) async {
   final nameless = hidden ?? _nameless91(context);
-  await pushPage<void>(
+  await _detail94(
     context,
     (_) => _LiveThread(entryId: entryId, hidden: nameless),
-    private: true,
+    post: entryId,
   );
 }
 

@@ -100,7 +100,7 @@ function feedQueries75(db, me, snapshot) {
                                WHERE json_extract(j.value,'$.member')=?1))),
       answered(id) AS MATERIALIZED (${openRounds75})
       SELECT * FROM g72_items WHERE kind<'roundAnswer' AND kind NOT IN ('gate75','invite75')
-        AND (kind NOT IN ('journey75','dailyPrefs','extraLater','extraWatch','favorite93') OR actor=?1)
+        AND (kind NOT IN ('journey75','dailyPrefs','extraLater','extraWatch','favorite93','myShelf94') OR actor=?1)
         AND (kind<>'extraInvite' OR actor=?1 OR target=?1)
       UNION ALL SELECT r.* FROM answered a CROSS JOIN g72_items r INDEXED BY g72_scope
         WHERE r.scope=a.id AND r.kind IN ('roundAnswer','roundComment')
@@ -251,6 +251,14 @@ async function feed72(env,me,params) {
   roundTrim72(c,params);
   // A private bookmark is never a relationship, an alert or a message grant.
   const known=new Set(c.feed.members.map(m=>m.id));
+  const shelf=c.rows.find(r=>r.kind==='myShelf94'&&r.actor===c.me)?.data??{};
+  const allowed=new Set((c.feed.place69?.prompts??[]).map(q=>q.id));
+  c.feed.safety67.shelf94=true;
+  c.feed.safety67.places94=(shelf.places??[]).filter(k=>roundDetails72.has(k)||allowed.has(k));
+  // A receipt is private and carries no post text. Return only receipts
+  // for events still visible to this viewer.
+  const read=new Set(shelf.events??[]);
+  c.feed.safety67.read94=c.feed.activity.map(a=>a.kind+'/'+a.id+'/'+a.created_at).filter(key=>read.has(key));
   c.feed.safety67.favorites93=c.rows
     .filter(r=>r.kind==='favorite93'&&r.actor===c.me&&c.visible(r.target))
     .sort((a,b)=>b.created_at-a.created_at).map(r=>{
@@ -411,7 +419,7 @@ async function mutateOnce72(env,me,input,now,repeated) {
     default:ghFail('gh_invalid');
   }
   if(!committed && c.changed)await c.commit();
-  if((op==='safety67' && input.choice==='favorite93') ||
+  if((op==='safety67' && ['favorite93','savePlace94','read94'].includes(input.choice)) ||
       (op==='place69' && input.task==='result93') ||
       ['watch71','later','dismissOpinion'].includes(op) ||
       (op==='safety67' && input.choice==='inspect')){

@@ -191,9 +191,11 @@ void main() {
     t,
   ) async {
     await _mount(t);
+    await _open(t, 'communities94');
     await _open(t, 'discover67-topic-relations');
     expect(key('discover67-daily'), findsNothing);
     await _open(t, 'nav-discover67');
+    await _open(t, 'questions91-door');
     await _open(t, 'discover67-waiting');
     expect(key('discover67-daily'), findsNothing);
     await _finish(t);

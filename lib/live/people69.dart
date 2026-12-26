@@ -5,7 +5,7 @@ Future<void> _openPeople69(BuildContext context) async {
   final scope = ProviderScope.containerOf(context, listen: false);
   final viewer = scope.read(liveProvider).me?.id;
   if (viewer == null || !_scopeCommunity72(scope)) return;
-  await pushPage<void>(context, (_) => _People69(viewer), private: true);
+  await _detail94(context, (_) => _People69(viewer));
 }
 
 String _reason69(MeetingKind kind) => switch (kind) {

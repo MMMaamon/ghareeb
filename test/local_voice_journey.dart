@@ -37,6 +37,7 @@ void _voiceJourney() {
       };
       expect(eligible, isNotEmpty);
       await _press(t, 'nav-discover67');
+      await _press(t, 'communities94');
       await _press(t, 'voice-home');
       await saveReview(t, 'local-voice-hub-$variant');
       final open = find.byWidgetPredicate((widget) {
@@ -272,6 +273,7 @@ void _voiceJourney() {
           );
       final others = all.where((e) => (e.replyTo ?? e.parent) == source);
       await _press(t, 'nav-discover67');
+      await _press(t, 'communities94');
       await _press(t, 'voice-home');
       await _press(t, 'voice-scope-mine');
       expect(key('voice-open-$source'), findsNothing);
@@ -320,6 +322,7 @@ void _voiceJourney() {
       await scope.read(liveProvider.notifier).refresh();
       await t.pumpAndSettle();
       await _press(t, 'nav-discover67');
+      await _press(t, 'communities94');
       await _press(t, 'voice-home');
       expect(key('voice-start-${bus.id}'), findsOneWidget);
       expect(w.posts, hasLength(count));

@@ -45,6 +45,17 @@ class _SocialHome extends ConsumerStatefulWidget {
 
 class _SocialHomeState extends ConsumerState<_SocialHome> {
   int page = 0;
+  String _shelf94 = 'savedPosts94';
+  String _discover94 = 'people-tab94';
+  final _origin94 = GlobalKey();
+  final _feed94 = ScrollController();
+
+  @override
+  void dispose() {
+    _feed94.dispose();
+    super.dispose();
+  }
+
   _ActivityScope _activityScope = _ActivityScope.all;
   String? topic;
   String query = '';
@@ -83,9 +94,9 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
     }
     final person = focus['person'], post = focus['post'];
     if (person != null && board.members.containsKey(person)) {
-      await _profile(context, person);
+      await _profile(_origin94.currentContext ?? context, person);
     } else if (post != null && board.entries.containsKey(post)) {
-      await _thread(context, post);
+      await _thread(_origin94.currentContext ?? context, post);
     } else {
       notice(context, context.tr('الرابط ده مش متاح حاليًا.'));
     }
@@ -97,8 +108,26 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
 
   void _toggleAliases() => unawaited(_setNameless91(context, ref, !hidden));
 
-  void go(int index) {
+  void go(int index, {bool returning = false}) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (!returning &&
+        index == 0 &&
+        page == 0 &&
+        !search &&
+        _feed94.hasClients) {
+      for (final position in _feed94.positions) {
+        unawaited(
+          position.animateTo(
+            0,
+            duration: const Duration(milliseconds: 270),
+            curve: Curves.easeOutCubic,
+          ),
+        );
+      }
+      return;
+    }
     setState(() {
+      if (page == 5 && index == 5) _discover94 = 'people-tab94';
       page = index;
       search = false;
       query = '';
@@ -140,6 +169,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
       }
 
       return _Shell67(
+        home: this,
         page: page,
         go: go,
         search: search,
@@ -150,22 +180,53 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
           search = !search;
           query = '';
         }),
-        query: (v) => setState(() => query = v.trim().toLowerCase()),
-        child: switch (page) {
-          2 => _activity(s),
-          3 => const _LiveInbox(),
-          4 => _account(s),
-          1 => _HistoryPane92('saved', _timeline(s)),
-          5 => _HistoryPane92(
-            'discover',
-            _Discover67(
-              hidden: hidden,
-              onTopic: pick,
-              onWaiting: () => pick(null),
+        query: (v) => setState(() => query = _search94(v)),
+        child: KeyedSubtree(
+          key: _origin94,
+          child: switch (page) {
+            2 => _activity(s),
+            3 => const _LiveInbox(),
+            4 => _account(s),
+            1 =>
+              s.safety67['shelf94'] == true
+                  ? Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+                          child: _Sections94(
+                            {
+                              'savedPosts94': context.tr('المنشورات'),
+                              'savedReplies94': context.tr('الردود'),
+                              'savedPeople94': context.tr('شخصيات'),
+                              'savedPlaces94': context.tr('مواقف'),
+                            },
+                            _shelf94,
+                            (tab) => setState(() => _shelf94 = tab),
+                          ),
+                        ),
+                        Expanded(
+                          child: switch (_shelf94) {
+                            'savedPeople94' => _Favorites93(query: query),
+                            'savedPlaces94' => _SavedPlaces94(query: query),
+                            _ => _HistoryPane92(_shelf94, _timeline(s)),
+                          },
+                        ),
+                      ],
+                    )
+                  : _HistoryPane92('saved', _timeline(s)),
+            5 => _HistoryPane92(
+              'discover',
+              _Discover67(
+                section: _discover94,
+                select: (id) => setState(() => _discover94 = id),
+                hidden: hidden,
+                onTopic: pick,
+                onWaiting: () => pick(null),
+              ),
             ),
-          ),
-          _ => _timeline(s),
-        },
+            _ => _timeline(s),
+          },
+        ),
       );
     }
     final labels = [
@@ -379,7 +440,9 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
   Widget _timeline(LiveState s) {
     final b = s.board!;
     final bookmarks = page == 1;
-    final savedPage = (s.history92?['saved'] as Json?)?['items'] as Json?;
+    final shelf = s.safety67['shelf94'] == true;
+    final savedPage =
+        (s.history92?[shelf ? _shelf94 : 'saved'] as Json?)?['items'] as Json?;
     final stored = savedPage?['ids'] as List?;
     final enhanced = _community72(ref);
     final recent = enhanced && !bookmarks && mode == _FeedMode.recent;
@@ -458,7 +521,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                           d.source,
                           d.prompt,
                           d.response,
-                        ].any((e) => e.body.toLowerCase().contains(query))),
+                        ].any((e) => _search94(e.body).contains(query))),
               )
               .toList(growable: false)
         : const <_Dialogue>[];
@@ -590,13 +653,18 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
     final list = ordered
         .where(
           (e) =>
+              !bookmarks ||
+              !shelf ||
+              (e.parent == null) == (_shelf94 == 'savedPosts94'),
+        )
+        .where(
+          (e) =>
               query.isEmpty ||
-              e.body.toLowerCase().contains(query) ||
-              (_quoteSource(b, e)?.body.toLowerCase().contains(query) ??
-                  false) ||
+              _search94(e.body).contains(query) ||
+              _search94(_quoteSource(b, e)?.body ?? '').contains(query) ||
               (!bookmarks &&
                   (b.replies[e.id] ?? const <Entry>[]).any(
-                    (reply) => reply.body.toLowerCase().contains(query),
+                    (reply) => _search94(reply.body).contains(query),
                   )),
         )
         .toList();
@@ -877,7 +945,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             ),
           // People's own words fill this page. Questions have one door, in
           // Explore, and an empty page asks for the first words instead.
-          if (strange) ...[
+          if (strange || (beforeFirst && enhanced)) ...[
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -900,7 +968,10 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                 ),
               ],
             ),
-            const _Stranger88(line: true),
+            if (strange)
+              const _Stranger88(line: true)
+            else
+              const _DrawnDoor94(),
           ],
           if (beforeFirst && (cold || !strange)) ...[
             const SizedBox(height: 10),
@@ -948,7 +1019,8 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 6,
             children: [
-              Text(title, style: Theme.of(context).textTheme.titleMedium),
+              if (!bookmarks || !shelf)
+                Text(title, style: Theme.of(context).textTheme.titleMedium),
               TextButton.icon(
                 key: const ValueKey('live-mask'),
                 onPressed: _toggleAliases,
@@ -1274,10 +1346,11 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
     return RefreshIndicator(
       onRefresh: ref.read(liveProvider.notifier).refresh,
       child: ListView.builder(
+        controller: home ? _feed94 : null,
         key: PageStorageKey((
           'live-feed',
           page,
-          bookmarks ? (savedPage?['after']) : null,
+          bookmarks ? (_shelf94, savedPage?['after']) : null,
           mode,
           topic,
           query,
@@ -1919,16 +1992,21 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                     leading: IconButton(
                       tooltip: context.tr('شوف مواقف لنفس الشخص'),
                       padding: EdgeInsets.zero,
-                      onPressed: () => _profile(
-                        context,
-                        member.id,
-                        revealed: !masked,
-                        fromEntry:
-                            (reply || quote != null) &&
-                                post?.authorId == member.id
-                            ? post
-                            : null,
-                      ),
+                      onPressed: () {
+                        unawaited(
+                          ref.read(liveProvider.notifier).readAlert94(a),
+                        );
+                        _profile(
+                          context,
+                          member.id,
+                          revealed: !masked,
+                          fromEntry:
+                              (reply || quote != null) &&
+                                  post?.authorId == member.id
+                              ? post
+                              : null,
+                        );
+                      },
                       icon: Badge(
                         isLabelVisible: s.unread(a),
                         child: a['kind'] == 'thanks'
@@ -2042,6 +2120,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
                       ],
                     ),
                     onTap: () {
+                      unawaited(ref.read(liveProvider.notifier).readAlert94(a));
                       if (enhanced && a['kind'] == 'branch71') {
                         _openWatched71(
                           context,
@@ -2343,7 +2422,7 @@ class _FeedEntry extends StatelessWidget {
                         e.replyTo == null,
                   )
                   .lastOrNull
-        : replies.where((e) => e.body.toLowerCase().contains(query)).lastOrNull;
+        : replies.where((e) => _search94(e.body).contains(query)).lastOrNull;
     final turn = focus?.response ?? latest ?? exchange?.returned ?? sample;
     final reader = enhanced ? _circleIndex(board) : null;
     final hasBranches =

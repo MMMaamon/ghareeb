@@ -80,7 +80,12 @@ class LiveState {
   final Set<String> pickSources;
   final DateTime? seenAt;
   Member? get me => board?.me;
+  static String receipt94(Json event) =>
+      "${event['kind']}/${event['id']}/${event['created_at']}";
   bool unread(Json event) {
+    if ((safety67['read94'] as List? ?? const []).contains(receipt94(event))) {
+      return false;
+    }
     if (!_notifyAllowed69(safety67, event['kind'])) return false;
     if (event['kind'] == 'branch71' && !_branchBadge71(watch71, event)) {
       return false;
@@ -634,6 +639,31 @@ class LiveController extends Notifier<LiveState> {
       throw const CommunityError('gh_session');
     }
     return data;
+  }
+
+  // Do not block the opened thread, mark sibling alerts, or carry a
+  // delayed acknowledgement into the next account.
+  Future<void> readAlert94(Json event) async {
+    final actor = state.me?.id;
+    if (actor == null ||
+        state.safety67['shelf94'] != true ||
+        !state.unread(event) ||
+        !state.activity.any(
+          (a) => LiveState.receipt94(a) == LiveState.receipt94(event),
+        )) {
+      return;
+    }
+    try {
+      await _requestJson({
+        'op': 'safety67',
+        'viewer': actor,
+        'choice': 'read94',
+        'receipt': LiveState.receipt94(event),
+      });
+      if (ref.mounted && state.me?.id == actor) await refresh();
+    } on Object {
+      // A failed receipt leaves the original unread indicator intact.
+    }
   }
 
   /// Brings one persona into view, as a link to it does.

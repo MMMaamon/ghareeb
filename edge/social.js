@@ -739,9 +739,13 @@ async function history92(db, viewer, params) {
     if (!item || typeof item.key!=='string' || item.key.length>48 || Object.hasOwn(pages,item.key)) ghFail('gh_invalid');
     const key=item.key;
     const out = {};
-    if (key==='saved') {
+    if (['saved','savedPosts94','savedReplies94'].includes(key)) {
+      // Filter before paginating so older replies remain reachable even
+      // when every item in the first page of bookmarks is a root.
+      const type=key==='savedPosts94'?' AND e.parent_id IS NULL':
+        key==='savedReplies94'?' AND e.parent_id IS NOT NULL':'';
       page(out,'items','g47_saved s JOIN g47_entries e ON s.post=e.id',
-        `s.actor=?1 AND ${historyReadable92}`,[],'s.created_at',item.items);
+        `s.actor=?1 AND ${historyReadable92}${type}`,[],'s.created_at',item.items);
     } else if(key==='discover'){
       // Page people, not replies. A single busy thread cannot use up
       // the page. Visibility applies before ranking and again at rendering.

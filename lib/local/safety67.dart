@@ -189,6 +189,33 @@ extension LocalSafety67 on LocalWorld {
       throw const CommunityError('gh_session');
     }
     final op = data['choice'];
+    if (op == 'savePlace94' || op == 'read94') {
+      final receipt = op == 'read94';
+      final id = receipt ? data['receipt'] : data['scenario'];
+      if (id is! String ||
+          id.isEmpty ||
+          id.length > 240 ||
+          (!receipt && data['enabled'] is! bool)) {
+        throw const CommunityError('gh_invalid');
+      }
+      final key = receipt ? 'read94:$viewer' : 'places94:$viewer';
+      final old = (safety67[key] as List? ?? const []).whereType<String>();
+      if (receipt) {
+        safety67[key] = [id, ...old.where((v) => v != id)].take(80).toList();
+      } else {
+        final questions = _questions70();
+        bool valid(String v) =>
+            placeRounds69.containsKey(v) || questions.containsKey(v);
+        final kept = old.where((v) => valid(v) && v != id).toList();
+        if (data['enabled'] == true) {
+          if (!valid(id)) throw const CommunityError('gh_missing');
+          if (kept.length >= 100) throw const CommunityError('gh_limit');
+          kept.insert(0, id);
+        }
+        safety67[key] = kept;
+      }
+      return;
+    }
     if (op == 'favorite93') {
       final id = data['member'];
       if (id is! String ||
@@ -381,6 +408,14 @@ extension LocalSafety67 on LocalWorld {
     }
     return {
       'examples': fictional,
+      'shelf94': true,
+      'read94': safety67['read94:$viewer'] ?? const <String>[],
+      'places94': [
+        for (final v
+            in (safety67['places94:$viewer'] as List? ?? const [])
+                .whereType<String>())
+          if (placeRounds69.containsKey(v) || _questions70().containsKey(v)) v,
+      ],
       'favorites93': [
         for (final id in members.keys)
           if (id != viewer &&
@@ -456,6 +491,8 @@ extension LocalSafety67 on LocalWorld {
           key.startsWith('favorite93:$owner:') ||
           (key.startsWith('favorite93:') && key.endsWith(':$owner')),
     );
+    safety67.remove('read94:$owner');
+    safety67.remove('places94:$owner');
     publicKeys.remove(owner);
     seen.remove(owner);
     members.remove(owner);

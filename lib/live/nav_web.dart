@@ -32,10 +32,12 @@ void setTabSession(String? value) {
   }
 }
 
-void clearSharedRoute() {
+void clearSharedRoute() => publicPage94('/');
+
+void publicPage94(String location) {
   try {
     final history = web.window.history;
-    history.replaceState(history.state, '', '/');
+    history.replaceState(history.state, '', location);
   } catch (_) {
     /* The current page remains usable. */
   }

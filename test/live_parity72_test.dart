@@ -111,6 +111,7 @@ void main() {
       await _tap(t, 'questions91-door');
       expect(key('place-home69'), findsOneWidget);
       await _back(t);
+      await _tap(t, 'communities94');
       await _tap(t, 'discover67-topic-work');
       await _tap(t, 'topic-follow67');
       expect(api.writes.any((data) => data['op'] == 'daily67'), isTrue);

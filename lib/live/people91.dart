@@ -257,85 +257,51 @@ class _Invite91 extends StatelessWidget {
 }
 
 /// One small way to every question and game, after the people.
-class _QuestionsDoor91 extends StatelessWidget {
-  const _QuestionsDoor91();
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme;
-    return Material(
-      color: c.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: c.outlineVariant),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        key: const ValueKey('questions91-door'),
-        contentPadding: const EdgeInsetsDirectional.fromSTEB(14, 6, 10, 6),
-        leading: const _FogFace90(),
-        title: Text(
-          context.tr('مواقف وأسئلة'),
-          style: const TextStyle(fontWeight: FontWeight.w800),
-        ),
-        subtitle: Text(context.tr('غريب النهارده، ولو كنت مكاني، وموقف اليوم')),
-        trailing: const Icon(Icons.chevron_right_rounded),
-        onTap: () {
-          if (!canOpenPage(context)) return;
-          pushPage<void>(context, (_) => const _Questions91(), private: true);
-        },
-      ),
-    );
-  }
-}
-
 class _Questions91 extends ConsumerWidget {
-  const _Questions91();
+  const _Questions91({this.waiting});
+  final Widget? waiting;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(liveProvider);
     if (s.board?.me == null) return const Scaffold();
-    return Scaffold(
+    final real = _meetOn88(ref);
+    return ListView(
       key: const ValueKey('questions91'),
-      appBar: AppBar(title: Text(context.tr('مواقف وأسئلة'))),
-      body: SafeArea(
-        top: false,
-        child: ListView(
-          padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 40),
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 10,
-                  children: [
-                    const _Stranger88(),
-                    if (ref.watch(_meetProvider88) != null) const _MetDoor88(),
-                    // The same first three questions, said to a newcomer.
-                    if (!ref.watch(_introSkipped75) && _newHere75(s))
-                      _Invitation75(
-                        state: s,
-                        skip: ref.read(_introSkipped75.notifier).skip,
-                      )
-                    else
-                      _PlaceFeature70(s),
-                    const _DayRow90(),
-                    Center(
-                      child: TextButton(
-                        key: const ValueKey('discover69-welcome'),
-                        onPressed: () => _openWelcome69(context),
-                        child: Text(context.tr('بدايتك في غريب')),
-                      ),
-                    ),
-                  ],
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 40),
+      children: [
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: [
+                if (real) const _Stranger88() else const _DrawnDoor94(),
+                if (real && ref.watch(_meetProvider88) != null)
+                  const _MetDoor88(),
+                // The same first three questions, said to a newcomer.
+                if (!ref.watch(_introSkipped75) && _newHere75(s))
+                  _Invitation75(
+                    state: s,
+                    skip: ref.read(_introSkipped75.notifier).skip,
+                  )
+                else
+                  _PlaceFeature70(s),
+                if (real) const _DayRow90() else _DailyQuestion(),
+                ?waiting,
+                Center(
+                  child: TextButton(
+                    key: const ValueKey('discover69-welcome'),
+                    onPressed: () => _openWelcome69(context),
+                    child: Text(context.tr('بدايتك في غريب')),
+                  ),
                 ),
-              ),
+              ],
             ),
-          ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -349,17 +315,19 @@ class _Person91 extends ConsumerStatefulWidget {
     required this.board,
     required this.onMessage,
     required this.onMore,
+    this.origin,
   });
   final Member author;
   final Community board;
   final VoidCallback onMessage, onMore;
+  final String? origin;
 
   @override
   ConsumerState<_Person91> createState() => _PersonState91();
 }
 
 class _PersonState91 extends ConsumerState<_Person91> {
-  bool? replies;
+  String? section;
   String get person => widget.author.id;
 
   @override
@@ -389,8 +357,29 @@ class _PersonState91 extends ConsumerState<_Person91> {
       own.where((e) => e.parent != null).toList(),
     );
     final nameless = ref.watch(_names91) == Names91.hidden;
-    final second = replies ?? (posts.isEmpty && answers.isNotEmpty);
-    final rows = second ? answers : posts;
+    final groups = _lenses93(widget.board, person);
+    final interactions = {...groups}..remove(_Lens93.together);
+    final shared = groups[_Lens93.together];
+    final initial = interactions.isNotEmpty
+        ? 'people94'
+        : shared != null
+        ? 'together94'
+        : posts.isEmpty && answers.isNotEmpty
+        ? 'person91-replies'
+        : 'person91-posts';
+    final choice = section ?? initial;
+    final second = choice == 'person91-replies';
+    final dialogue = choice == 'people94' || choice == 'together94';
+    final rows = dialogue
+        ? const <Entry>[]
+        : second
+        ? answers
+        : posts;
+    final lenses = choice == 'together94'
+        ? <_Lens93, List<_Moment92>>{
+            if (shared != null) _Lens93.together: shared,
+          }
+        : interactions;
     final counts = <String, int>{};
     for (final e in own) {
       if (topics.containsKey(e.topic)) {
@@ -408,44 +397,9 @@ class _PersonState91 extends ConsumerState<_Person91> {
           .map((t) => topics[t]!.label),
     );
 
-    Widget tab(bool value, String id, String label, int count) {
-      final on = second == value;
-      return Expanded(
-        child: Semantics(
-          button: true,
-          selected: on,
-          child: InkWell(
-            key: ValueKey('person91-$id'),
-            onTap: () => setState(() => replies = value),
-            borderRadius: BorderRadius.circular(10),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 48),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(
-                    color: on ? c.primary : c.outlineVariant,
-                    width: on ? 3 : 1,
-                  ),
-                ),
-              ),
-              child: Text(
-                count == 0
-                    ? label
-                    : '$label · ${MaterialLocalizations.of(context).formatDecimal(count)}',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: on ? c.primary : c.onSurfaceVariant,
-                  fontWeight: on ? FontWeight.w800 : FontWeight.w500,
-                  fontSize: 15.5,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
+    String named(String label, int n) => n == 0
+        ? label
+        : '$label · ${MaterialLocalizations.of(context).formatDecimal(n)}';
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -454,8 +408,10 @@ class _PersonState91 extends ConsumerState<_Person91> {
           key: PageStorageKey((
             'person91',
             person,
-            second,
-            (archive?[second ? 'answers' : 'posts'] as Json?)?['after'],
+            choice,
+            dialogue
+                ? null
+                : (archive?[second ? 'answers' : 'posts'] as Json?)?['after'],
           )),
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 32),
           itemCount: rows.length + (archive != null && rows.length > 5 ? 2 : 1),
@@ -476,32 +432,68 @@ class _PersonState91 extends ConsumerState<_Person91> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _face(context, state, self, favourite),
-                if (_community72(ref)) _ProfilePlace70(person: person),
-                _Conversations92(
-                  board: widget.board,
-                  person: person,
-                  hidden: nameless,
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    tab(
-                      false,
-                      'posts',
-                      context.tr('المنشورات'),
+                const SizedBox(height: 10),
+                _Sections94(
+                  {
+                    'people94': context.tr('مع الناس'),
+                    'person91-posts': named(
+                      self ? context.tr('مواقفي') : context.tr('مواقفه'),
                       archive?['postCount'] as int? ?? posts.length,
                     ),
-                    tab(
-                      true,
-                      'replies',
-                      context.tr('الردود'),
+                    'person91-replies': named(
+                      self ? context.tr('ردودي') : context.tr('ردوده'),
                       archive?['replyCount'] as int? ?? answers.length,
                     ),
-                  ],
+                    if (!self) 'together94': context.tr('بينكم'),
+                  },
+                  choice,
+                  (tab) => setState(() => section = tab),
                 ),
-                const SizedBox(height: 12),
-                if (archive != null) _Pager92(second ? 'answers' : 'posts'),
-                if (rows.isEmpty) ...[
+                const SizedBox(height: 10),
+                if (dialogue) ...[
+                  if (lenses.isNotEmpty)
+                    _Conversations92(
+                      key: ValueKey(choice),
+                      board: widget.board,
+                      person: person,
+                      hidden: nameless,
+                      groups: lenses,
+                      origin: widget.origin,
+                    )
+                  else
+                    Paper(
+                      child: Column(
+                        children: [
+                          const SizedBox(
+                            height: 64,
+                            child: CharacterScene.listen(),
+                          ),
+                          Text(
+                            choice == 'together94'
+                                ? context.tr('لسه مفيش حوار بينكم.')
+                                : context.tr(
+                                    'هنا هتظهر المواقف اللي فيها ردّ وأخذ وعطا.',
+                                  ),
+                            textAlign: TextAlign.center,
+                          ),
+                          TextButton(
+                            onPressed: () => setState(
+                              () =>
+                                  section = posts.isEmpty && answers.isNotEmpty
+                                  ? 'person91-replies'
+                                  : 'person91-posts',
+                            ),
+                            child: Text(context.tr('كل المشاركات')),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+                if (_community72(ref) && choice != 'person91-replies')
+                  _ProfilePlace70(person: person),
+                if (!dialogue && archive != null)
+                  _Pager92(second ? 'answers' : 'posts'),
+                if (!dialogue && rows.isEmpty) ...[
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     child: Text(
@@ -553,11 +545,11 @@ class _PersonState91 extends ConsumerState<_Person91> {
         children: [
           ExcludeSemantics(
             child: SizedBox(
-              height: short ? 112 : 158,
+              height: short ? 82 : 112,
               child: FogScene(
                 key: const ValueKey('person91-scene'),
                 glimpse: Glimpse(look: widget.author.avatar),
-                ghost: short ? 100 : 140,
+                ghost: short ? 72 : 102,
               ),
             ),
           ),
@@ -614,14 +606,11 @@ class _PersonState91 extends ConsumerState<_Person91> {
                           label: Text(context.tr('رسالة')),
                         ),
                     ],
-                    OutlinedButton(
+                    TextButton.icon(
+                      icon: const Icon(Icons.auto_stories_outlined, size: 18),
                       key: const ValueKey('person91-more'),
                       onPressed: widget.onMore,
-                      child: Text(
-                        self
-                            ? context.tr('اعرف نفسك أكتر')
-                            : context.tr('اعرفه أكتر'),
-                      ),
+                      label: Text(context.tr('بصمة الشخصية')),
                     ),
                   ],
                 ),

@@ -137,7 +137,11 @@ class _Dismissals67 extends Notifier<Set<String>> {
 }
 
 class _Discover67 extends ConsumerStatefulWidget {
+  final String section;
+  final ValueChanged<String> select;
   const _Discover67({
+    required this.section,
+    required this.select,
     required this.hidden,
     required this.onTopic,
     required this.onWaiting,
@@ -238,178 +242,189 @@ class _Discover67State extends ConsumerState<_Discover67> {
       _HomeConversations(ref.watch(liveProvider), widget.hidden),
       if (!strange) ...[const SizedBox(height: 14), _DailyQuestion()],
     ];
-    return ListView(
+    final section = widget.section;
+    return Column(
       key: const PageStorageKey('discover67'),
-      padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 46),
       children: [
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 812),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const _Favorites93(),
-                _Meet69(links: !strange),
-                _Voices93(hidden: widget.hidden),
-                const SizedBox(height: 8),
-                if (_groupsOn87(ref)) ...[
-                  const _GroupsDoor87(),
-                  const SizedBox(height: 10),
-                ],
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  alignment: WrapAlignment.spaceBetween,
-                  children: [
-                    title(context.tr('مجتمعات')),
-                    _RoleLink68(hidden: widget.hidden),
-                    TextButton.icon(
-                      key: const ValueKey('discover67-groups'),
-                      icon: const SizedBox(
-                        width: 33,
-                        height: 26,
-                        child: CharacterScene.invite(),
-                      ),
-                      onPressed: () => _openTies67(context),
-                      label: Text(context.tr('أصحابي ومجموعاتي')),
-                    ),
-                  ],
-                ),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 2,
-                  children: [
-                    for (final t in topics.entries)
-                      ActionChip(
-                        key: ValueKey('discover67-topic-${t.key}'),
-                        backgroundColor: t.value.color.withValues(alpha: .09),
-                        side: BorderSide.none,
-                        label: Text(
-                          t.value.label,
-                          style: TextStyle(
-                            color: topicInk(context, t.value),
-                            fontWeight: FontWeight.w700,
-                          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+          child: _Sections94(
+            {
+              'people-tab94': context.tr('شخصيات'),
+              'questions91-door': context.tr('مواقف'),
+              'communities94': context.tr('مجتمعات'),
+            },
+            section,
+            widget.select,
+          ),
+        ),
+        Expanded(
+          child: section == 'questions91-door'
+              ? _Questions91(
+                  waiting: index.waiting == null
+                      ? null
+                      : _Waiting67(
+                          waiting: index.waiting!,
+                          hidden: widget.hidden,
+                          onWaiting: widget.onWaiting,
                         ),
-                        onPressed: () => widget.onTopic(t.key),
-                      ),
-                  ],
-                ),
-                if (spotlight) ...[
-                  const SizedBox(height: 12),
-                  _Spotlight67(
-                    entry: dailyExamples.firstWhere(
-                      (e) =>
-                          circle.contextFor(e) != null &&
-                          circle.contextFor(e)!.authorId != e.authorId,
-                      orElse: () => dailyExamples.first,
-                    ),
-                    hidden: widget.hidden,
-                    board: board,
-                  ),
-                ],
-                if (alone) ...[const SizedBox(height: 16), const _Invite91()],
-                // Filters over nobody only look broken.
-                if (people.isNotEmpty ||
-                    selected != null ||
-                    excluded.isNotEmpty) ...[
-                  const SizedBox(height: 18),
-                  title(context.tr('ناس ممكن تفهمك')),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 3,
+                )
+              : SingleChildScrollView(
+                  key: PageStorageKey('discover67-$section'),
+                  padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 46),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final path in <_Path67?>[null, ..._Path67.values])
-                        ChoiceChip(
-                          key: ValueKey(
-                            'discover67-reason-${path?.name ?? 'all'}',
-                          ),
-                          selected: selected == path,
-                          label: Text(
-                            path == null
-                                ? context.tr('الكل')
-                                : _pathLabel67(context, path),
-                          ),
-                          onSelected: (_) => choose(path),
+                      if (section == 'communities94') ...[
+                        if (_groupsOn87(ref)) ...[
+                          const _GroupsDoor87(),
+                          const SizedBox(height: 10),
+                        ],
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          alignment: WrapAlignment.spaceBetween,
+                          children: [
+                            _RoleLink68(hidden: widget.hidden),
+                            TextButton.icon(
+                              key: const ValueKey('discover67-groups'),
+                              icon: const SizedBox(
+                                width: 33,
+                                height: 26,
+                                child: CharacterScene.invite(),
+                              ),
+                              onPressed: () => _openTies67(context),
+                              label: Text(context.tr('أصحابي ومجموعاتي')),
+                            ),
+                          ],
                         ),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 2,
+                          children: [
+                            for (final t in topics.entries)
+                              ActionChip(
+                                key: ValueKey('discover67-topic-${t.key}'),
+                                backgroundColor: t.value.color.withValues(
+                                  alpha: .09,
+                                ),
+                                side: BorderSide.none,
+                                label: Text(
+                                  t.value.label,
+                                  style: TextStyle(
+                                    color: topicInk(context, t.value),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                onPressed: () => widget.onTopic(t.key),
+                              ),
+                          ],
+                        ),
+
+                        const SizedBox(height: 14),
+                        ...talks(),
+                      ] else ...[
+                        if (strange)
+                          const _Stranger88(line: true)
+                        else
+                          const _DrawnDoor94(),
+                        const SizedBox(height: 8),
+                        _Meet69(links: !strange),
+                        _Voices93(hidden: widget.hidden),
+                        if (spotlight) ...[
+                          const SizedBox(height: 12),
+                          _Spotlight67(
+                            entry: dailyExamples.firstWhere(
+                              (e) =>
+                                  circle.contextFor(e) != null &&
+                                  circle.contextFor(e)!.authorId != e.authorId,
+                              orElse: () => dailyExamples.first,
+                            ),
+                            hidden: widget.hidden,
+                            board: board,
+                          ),
+                        ],
+                        if (alone) ...[
+                          const SizedBox(height: 16),
+                          const _Invite91(),
+                        ],
+                        // Filters over nobody only look broken.
+                        if (people.isNotEmpty ||
+                            selected != null ||
+                            excluded.isNotEmpty) ...[
+                          const SizedBox(height: 18),
+                          title(context.tr('ناس ممكن تفهمك')),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 3,
+                            children: [
+                              for (final path in <_Path67?>[
+                                null,
+                                ..._Path67.values,
+                              ])
+                                ChoiceChip(
+                                  key: ValueKey(
+                                    'discover67-reason-${path?.name ?? 'all'}',
+                                  ),
+                                  selected: selected == path,
+                                  label: Text(
+                                    path == null
+                                        ? context.tr('الكل')
+                                        : _pathLabel67(context, path),
+                                  ),
+                                  onSelected: (_) => choose(path),
+                                ),
+                            ],
+                          ),
+                          if (excluded.isNotEmpty)
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: TextButton.icon(
+                                key: const ValueKey('discover67-reset'),
+                                icon: const Icon(Icons.undo_rounded),
+                                onPressed: () => ref
+                                    .read(_discoveryDismissals67.notifier)
+                                    .clear(),
+                                label: Text(
+                                  context.tr('رجّع الاقتراحات اللي خبيتها'),
+                                ),
+                              ),
+                            ),
+                          if (people.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Text(
+                                context.tr('مفيش اقتراحات تانية هنا حاليًا.'),
+                                style: TextStyle(color: c.onSurfaceVariant),
+                              ),
+                            ),
+                          for (final row in people.take(limit))
+                            Padding(
+                              padding: const EdgeInsets.only(top: 10),
+                              child: _Person67(
+                                match: row,
+                                board: board,
+                                hidden: widget.hidden,
+                              ),
+                            ),
+                          if (people.length > limit)
+                            TextButton(
+                              onPressed: () => setState(() => limit += 4),
+                              child: Text(context.tr('عرض المزيد')),
+                            ),
+                        ],
+                        if (index.recent.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          _Weekly67(
+                            index: index,
+                            hidden: widget.hidden,
+                            me: board.me!.id,
+                          ),
+                        ],
+                      ],
                     ],
                   ),
-                  if (excluded.isNotEmpty)
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton.icon(
-                        key: const ValueKey('discover67-reset'),
-                        icon: const Icon(Icons.undo_rounded),
-                        onPressed: () =>
-                            ref.read(_discoveryDismissals67.notifier).clear(),
-                        label: Text(context.tr('رجّع الاقتراحات اللي خبيتها')),
-                      ),
-                    ),
-                  if (people.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text(
-                        context.tr('مفيش اقتراحات تانية هنا حاليًا.'),
-                        style: TextStyle(color: c.onSurfaceVariant),
-                      ),
-                    ),
-                  for (final row in people.take(limit))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: _Person67(
-                        match: row,
-                        board: board,
-                        hidden: widget.hidden,
-                      ),
-                    ),
-                  if (people.length > limit)
-                    TextButton(
-                      onPressed: () => setState(() => limit += 4),
-                      child: Text(context.tr('عرض المزيد')),
-                    ),
-                ],
-                // Every question and game the app has, behind one row.
-                if (strange) ...[
-                  const SizedBox(height: 16),
-                  const _QuestionsDoor91(),
-                ],
-                if (index.waiting != null) ...[
-                  const SizedBox(height: 16),
-                  _Waiting67(
-                    waiting: index.waiting,
-                    hidden: widget.hidden,
-                    onWaiting: widget.onWaiting,
-                  ),
-                ],
-                if (index.recent.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  _Weekly67(
-                    index: index,
-                    hidden: widget.hidden,
-                    me: board.me!.id,
-                  ),
-                ],
-                const SizedBox(height: 14),
-                if (meets)
-                  Theme(
-                    data: Theme.of(
-                      context,
-                    ).copyWith(dividerColor: Colors.transparent),
-                    child: ExpansionTile(
-                      key: const ValueKey('discover88-more'),
-                      tilePadding: EdgeInsets.zero,
-                      title: Text(
-                        context.tr('طرق تانية تتعرّف بيها'),
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                      children: talks(),
-                    ),
-                  )
-                else
-                  ...talks(),
-              ],
-            ),
-          ),
+                ),
         ),
       ],
     );
@@ -752,6 +767,7 @@ class _Weekly67 extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
     return Material(
+      key: const PageStorageKey('week-open94'),
       color: c.surface,
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,

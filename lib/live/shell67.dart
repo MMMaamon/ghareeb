@@ -8,6 +8,8 @@ bool _scopeCommunity72(ProviderContainer scope) =>
 /// Compose and profile routes preserve the feed's scroll offset.
 class _Shell67 extends ConsumerWidget {
   const _Shell67({
+    required this.home,
+    this.detail = false,
     required this.page,
     required this.go,
     required this.child,
@@ -18,6 +20,8 @@ class _Shell67 extends ConsumerWidget {
     required this.topic,
     required this.hidden,
   });
+  final _SocialHomeState home;
+  final bool detail;
   final int page;
   final ValueChanged<int> go;
   final Widget child;
@@ -29,7 +33,8 @@ class _Shell67 extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(liveProvider);
     final c = Theme.of(context).colorScheme;
-    final me = s.me!;
+    final me = s.me;
+    if (me == null || s.board == null) return const SizedBox.shrink();
     final width = MediaQuery.sizeOf(context).width;
     final large = MediaQuery.textScalerOf(context).scale(16) > 20;
     final wide = width >= 950 && !large;
@@ -77,6 +82,7 @@ class _Shell67 extends ConsumerWidget {
         _createPost67(context, topic: page == 0 ? topic : null);
         return;
       }
+      if (i == 7 && page == 7) return;
       if (i == 7) {
         _profile(context, me.id, revealed: true);
         return;
@@ -144,6 +150,23 @@ class _Shell67 extends ConsumerWidget {
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 18),
         children: [
+          // Detail pages have their own app bar and no persona picker.
+          // Keep the targets aligned with the rail on the root page.
+          if (detail)
+            SizedBox(
+              height:
+                  kToolbarHeight +
+                  (ref.watch(_playground) == null
+                      ? 0
+                      : 12 +
+                            2 *
+                                (MediaQuery.textScalerOf(context).scale(14) *
+                                        1.4)
+                                    .round()),
+              child: const Center(
+                child: FittedBox(fit: BoxFit.scaleDown, child: Wordmark()),
+              ),
+            ),
           side(0),
           side(5),
           side(3),
@@ -206,69 +229,75 @@ class _Shell67 extends ConsumerWidget {
         if (search)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: TextField(
-              key: const ValueKey('live-search'),
-              autofocus: true,
-              onChanged: query,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: context.tr('ابحث في المواقف والردود'),
-              ),
-            ),
+            child: _SearchBox94(onQuery: query, saved: page == 1),
           ),
         Expanded(child: child),
       ],
     );
     return PopScope(
-      canPop: page == 0 && !search,
+      canPop: detail || (page == 0 && !search),
       onPopInvokedWithResult: (pop, _) {
-        if (!pop) go(search ? page : 0);
+        if (!pop && !detail) {
+          if (page == 5 && home._discover94 != 'people-tab94') {
+            go(5);
+          } else {
+            go(search ? page : 0);
+          }
+        }
       },
       child: Scaffold(
-        key: const ValueKey('live-home'),
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          titleSpacing: 12,
-          title: page == 0
-              ? (width < 416 || large
-                    ? const GhareebMark(width: 35)
-                    : const Wordmark())
-              : Text(names[page], maxLines: 1, overflow: TextOverflow.ellipsis),
-          actions: [
-            // Names are shown unless the reader chose otherwise. The way
-            // back stands here, and the choice itself is with the colours.
-            if (hidden && (page == 0 || page == 2 || page == 5))
-              IconButton(
-                key: const ValueKey('social-mask68'),
-                tooltip: context.tr('إظهار الألقاب'),
-                icon: const Icon(Icons.visibility_outlined),
-                onPressed: toggleAliases,
+        key: detail ? const ValueKey('detail94') : const ValueKey('live-home'),
+        appBar: detail
+            ? null
+            : AppBar(
+                automaticallyImplyLeading: false,
+                titleSpacing: 12,
+                title: page == 0
+                    ? (width < 416 || large
+                          ? const GhareebMark(width: 35)
+                          : const Wordmark())
+                    : Text(
+                        names[page],
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                actions: [
+                  // Names are shown unless the reader chose otherwise. The way
+                  // back stands here, and the choice itself is with the colours.
+                  if (hidden && (page == 0 || page == 2 || page == 5))
+                    IconButton(
+                      key: const ValueKey('social-mask68'),
+                      tooltip: context.tr('إظهار الألقاب'),
+                      icon: const Icon(Icons.visibility_outlined),
+                      onPressed: toggleAliases,
+                    ),
+                  if (page == 0 || page == 1)
+                    IconButton(
+                      key: const ValueKey('live-search-button'),
+                      tooltip: search ? context.tr('إغلاق') : context.tr('بحث'),
+                      onPressed: toggleSearch,
+                      icon: Icon(
+                        search ? Icons.close_rounded : Icons.search_rounded,
+                      ),
+                    ),
+                  if (wide)
+                    IconButton(
+                      key: const ValueKey('live-refresh'),
+                      tooltip: context.tr('تحديث'),
+                      onPressed: s.busy
+                          ? null
+                          : () => ref.read(liveProvider.notifier).refresh(),
+                      icon: const Icon(Icons.refresh_rounded),
+                    ),
+                  barButton(2),
+                  barButton(4),
+                  const SizedBox(width: 6),
+                ],
               ),
-            if (page == 0 || page == 1)
-              IconButton(
-                key: const ValueKey('live-search-button'),
-                tooltip: context.tr('بحث'),
-                onPressed: toggleSearch,
-                icon: Icon(search ? Icons.close_rounded : Icons.search_rounded),
-              ),
-            if (wide)
-              IconButton(
-                key: const ValueKey('live-refresh'),
-                tooltip: context.tr('تحديث'),
-                onPressed: s.busy
-                    ? null
-                    : () => ref.read(liveProvider.notifier).refresh(),
-                icon: const Icon(Icons.refresh_rounded),
-              ),
-            barButton(2),
-            barButton(4),
-            const SizedBox(width: 6),
-          ],
-        ),
         body: SafeArea(
           child: Column(
             children: [
-              if (s.offline)
+              if (!detail && s.offline)
                 Material(
                   color: c.errorContainer,
                   child: ListTile(
@@ -277,7 +306,7 @@ class _Shell67 extends ConsumerWidget {
                     onTap: () => ref.read(liveProvider.notifier).refresh(),
                   ),
                 )
-              else if (s.busy)
+              else if (!detail && s.busy)
                 const LinearProgressIndicator(minHeight: 2),
               Expanded(
                 child: Row(
@@ -287,11 +316,15 @@ class _Shell67 extends ConsumerWidget {
                     if (wide) rail(),
                     Flexible(
                       child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 746),
+                        constraints: BoxConstraints(
+                          maxWidth: detail && wide && width >= 1200
+                              ? 746 + 270
+                              : 746,
+                        ),
                         child: content,
                       ),
                     ),
-                    if (wide && width >= 1200)
+                    if (!detail && wide && width >= 1200)
                       SizedBox(
                         width: 270,
                         child: ListView(
@@ -357,6 +390,7 @@ class _Shell67 extends ConsumerWidget {
                               selected: i == page,
                               button: true,
                               label: names[i],
+                              onTap: () => open(i),
                               excludeSemantics: true,
                               child: InkWell(
                                 key: k(i),

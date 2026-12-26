@@ -86,6 +86,7 @@ void main() {
         // With large text the first conversation is outside the lazy
         // viewport. Scroll the feed until its shortcuts have been built.
         await _tap(t, 'nav-discover67');
+        await _tap(t, 'communities94');
         await _tap(t, 'opinion-home');
         await _tap(t, 'opinion-open-$id');
         await _tap(t, 'opinion-profile-$id');

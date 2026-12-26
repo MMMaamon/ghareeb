@@ -300,7 +300,7 @@ async function member(browser, dispatch, subject, trace, { person, guest = false
   }
   // A member's page opens with the member: the drawing, the nickname, the words.
   async function met(other) {
-    const page = await see('المنشورات');
+    const page = await see('مواقفه');
     assert.ok(page.includes(other.name), 'The page opened without its nickname');
   }
   async function home() {
@@ -330,11 +330,11 @@ async function member(browser, dispatch, subject, trace, { person, guest = false
   async function profile(other, fromReply) {
     await tap(row(new RegExp('^' + other.name)));
     await met(other);
-    if (fromReply) await tap(row(/^الردود/));
+    await tap(row(fromReply ? /^ردوده/ : /^مواقفه/));
     await see(fromReply ? reply : story);
     // What the answers say about a member is one step behind their page.
     const count = writes.length;
-    await tap(/^اعرفه أكتر$/);
+    await tap(/^بصمة الشخصية$/);
     await see(fromReply ? 'الردّ اللي شدّك' : 'المنشور الأصلي');
     await tap(/^رجوع$/);
     await met(other);
@@ -759,3 +759,58 @@ if (process.env.GH_LIVE_PREVIEW === '1') {
     t.diagnostic('The same invitation resolved before and after login, with no duplicate membership.');
   });
 }
+
+hostedTest('94 | Persistent navigation, filtered collections, reload and individual activity', async (t,register)=>{
+  const a=await register('first'), b=await register('second');
+  await a.page.bringToFront();
+  const root=await a.publish(story,false);
+  await b.refresh();
+  await b.see(story);
+  await b.tap(/^حفظ$/);
+  await b.see('إزالة من المحفوظات');
+  const answer=await b.publish(reply,true);
+  await b.page.setViewportSize({width:390,height:844});
+  await b.until(() => b.page.getByRole('button', { name: /^شخصيتي$/ }).count(), 'compact navigation');
+  await b.tap(b.row(new RegExp('^'+a.board.me.name)));
+  await b.see('بينكم');
+  await b.tap(/^احفظ الشخصية$/);
+  await b.see('في قائمتي الخاصة');
+  await b.tap(/^الرسائل$/);
+  await b.see('محادثاتك');
+  await b.tap(/^اكتشف$/);
+  await b.see('غريب النهارده');
+  await b.tap(/^مجتمعات$/);
+  await b.see('أصحابي ومجموعاتي');
+  await b.tap(/^مواقف$/);
+  await b.see('لو كنت مكاني');
+  await b.tap(/^الرئيسية$/);
+  await b.tap(/^لو كنت مكاني$/);
+  await b.tap(/^احفظ الموقف$/);
+  await b.until(()=>b.board.safety67.places94.length===1,'saving a question');
+  await b.tap(/^الرئيسية$/);
+  await b.tap(/^المحفوظات$/);
+  await b.see(story);
+  await b.tap(/^شخصيات$/);
+  await b.see(a.board.me.name);
+  await b.tap(/^مواقف$/);
+  await b.see('لو كنت مكاني');
+  assert.deepEqual(b.board.following,[]);
+  await a.refresh();
+  await a.see(reply);
+  assert.deepEqual(a.board.safety67.places94,[]);
+  await a.tap(/^النشاط$/);
+  await a.tap(a.row(/ردّ على موقفك/));
+  await a.see('المنشور الأصلي');
+  await a.until(()=>a.board.safety67.read94.length===1,'acknowledging only one reply');
+  assert.equal(new URL(a.page.url()).searchParams.get('post'),answer.id);
+  await a.page.reload({waitUntil:'domcontentloaded'});
+  await a.page.waitForSelector('flutter-view',{state:'attached'});
+  const sem=a.page.locator('flt-semantics-placeholder');
+  if (await sem.count()) await a.tap(sem);
+  await a.see('المنشور الأصلي');
+  await a.see(reply);
+  await a.tap(/^رجوع$/);
+  await a.home();
+  assert(!new URL(a.page.url()).searchParams.has('post'));
+  assert.equal(root.id,answer.parent_id);
+});

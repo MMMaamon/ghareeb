@@ -38,6 +38,7 @@ void _heardJourney() {
             !complete.values.any((a) => a.replyTo == e.id),
       );
       await _press(t, 'nav-discover67');
+      await _press(t, 'communities94');
       await _press(t, 'heard-home');
       await saveReview(t, 'local-heard-hub-$variant');
       final open = find.byWidgetPredicate((widget) {
@@ -186,6 +187,7 @@ void _heardJourney() {
       );
       expect(notification['actor'], peer.authorId);
       await _press(t, 'nav-discover67');
+      await _press(t, 'communities94');
       await _press(t, 'heard-home');
       await _press(t, 'heard-tab-mine');
       expect(t.widget<ChoiceChip>(key('heard-tab-mine')).selected, isTrue);
@@ -273,6 +275,7 @@ void _heardJourney() {
       );
       final peer = board.entries[note.replyTo]!;
       await _press(t, 'nav-discover67');
+      await _press(t, 'communities94');
       await _press(t, 'heard-home');
       await _press(t, 'heard-tab-waiting');
       await _press(t, 'heard-open-${peer.id}');

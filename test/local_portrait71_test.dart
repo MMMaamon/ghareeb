@@ -39,6 +39,7 @@ Future<void> _finish(WidgetTester t) async {
 
 Future<void> _profileOf(WidgetTester t, String question) async {
   await _tap(t, 'nav-discover67');
+  await _tap(t, 'communities94');
   await _tap(t, 'opinion-home');
   await _tap(t, 'opinion-open-$question');
   await _tap(t, 'opinion-profile-$question');

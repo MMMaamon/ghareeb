@@ -46,6 +46,7 @@ void _circleJourney() {
         final board = previous.board!;
         final before = world.posts.length;
         await _press(t, 'nav-discover67');
+        await _press(t, 'communities94');
         await _press(t, 'circle-home');
         expect(key('circle-discovery'), findsOneWidget);
         final author = _circleIds('circle-follow-discovery-').single;

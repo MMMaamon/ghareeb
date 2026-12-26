@@ -97,44 +97,8 @@ class _BookmarkPerson93 extends ConsumerWidget {
               {'choice': 'favorite93', 'member': id, 'enabled': !on},
               success: on
                   ? context.tr('اتشالت من قائمتك')
-                  : context.tr('هتلاقيها في «اكتشف» في قائمتك الخاصة'),
+                  : context.tr('هتلاقيها في «المحفوظات» تحت «شخصيات»'),
             ),
-    );
-  }
-}
-
-class _Favorites93 extends ConsumerWidget {
-  const _Favorites93();
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(liveProvider);
-    final people = _favorites93(state);
-    if (people.isEmpty) return const SizedBox.shrink();
-    return ExpansionTile(
-      key: const PageStorageKey('favorites93'),
-      tilePadding: const EdgeInsets.symmetric(horizontal: 8),
-      leading: const Icon(Icons.bookmark_outline_rounded),
-      title: Text(context.tr('قائمتي الخاصة')),
-      trailing: Text(_num88(people.length)),
-      children: [
-        for (final id in people)
-          ListTile(
-            key: ValueKey('favorite93-$id'),
-            title: Text(state.board!.members[id]!.name),
-            onTap: () => _profile(context, id, revealed: true),
-            trailing: IconButton(
-              tooltip: context.tr('إزالة من قائمتي'),
-              onPressed: state.busy || state.offline
-                  ? null
-                  : () => _act(context, ref, 'safety67', {
-                      'choice': 'favorite93',
-                      'member': id,
-                      'enabled': false,
-                    }),
-              icon: const Icon(Icons.bookmark_remove_outlined),
-            ),
-          ),
-      ],
     );
   }
 }

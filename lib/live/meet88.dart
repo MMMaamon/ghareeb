@@ -228,11 +228,7 @@ Future<void> _openMeet88(BuildContext context, {_Local88? local}) async {
   final scope = ProviderScope.containerOf(context, listen: false);
   final viewer = scope.read(liveProvider).me?.id;
   if (viewer == null && local == null) return;
-  await pushPage<void>(
-    context,
-    (_) => _Meet88(viewer: viewer, local: local),
-    private: true,
-  );
+  await _detail94(context, (_) => _Meet88(viewer: viewer, local: local));
 }
 
 /// Somebody to meet today. Among people's posts this is one quiet [line], and
@@ -272,7 +268,7 @@ class _StrangerState88 extends ConsumerState<_Stranger88>
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(_meetProvider88);
-    if (data == null) return const SizedBox.shrink();
+    if (data == null) return const _DrawnDoor94();
     final meet = data['meet'] as Json?, ready = data['ready'] == true;
     if (widget.line) return _StrangerLine90(meet: meet, ready: ready);
     return meet?['done'] == true
@@ -289,9 +285,8 @@ class _StrangerLine90 extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final done = meet?['done'] == true;
-    if (done ? meet!['hello'] != null : meet == null && !ready) {
-      return const SizedBox.shrink();
-    }
+    if (done && meet!['hello'] != null) return const _MetDoor88();
+    if (meet == null && !ready) return const _DrawnDoor94();
     final c = Theme.of(context).colorScheme;
     final step = meet?['step'] as int? ?? 0;
     final person = meet?['person'] as Json?;
@@ -357,6 +352,36 @@ class _StrangerLine90 extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _DrawnDoor94 extends StatelessWidget {
+  const _DrawnDoor94();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    return Material(
+      color: c.surface,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        key: const ValueKey('drawn94'),
+        leading: const SizedBox(
+          width: 42,
+          height: 42,
+          child: CharacterScene.invite(),
+        ),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        title: Text(
+          context.tr('غريب النهارده'),
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        subtitle: Text(context.tr('جرّب ٣ مواقف مع شخصية خيالية')),
+        onTap: () =>
+            _openMeet88(context, local: _drawn88(context, DateTime.now())),
       ),
     );
   }

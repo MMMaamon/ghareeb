@@ -333,6 +333,7 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
               ? _Person91(
                   key: ValueKey(('person91', person)),
                   author: author,
+                  origin: widget.origin?.id,
                   board: board,
                   onMessage: message,
                   onMore: () {

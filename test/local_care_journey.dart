@@ -30,6 +30,7 @@ void _careJourney() {
         final planned = state.later.single;
         // Special kinds of conversation live in Explore.
         await _press(t, 'nav-discover67');
+        await _press(t, 'communities94');
         await _visible(t, 'care-home');
         expect(key('care-home').hitTestable(), findsOneWidget);
         await saveReview(t, 'local-care-home-$variant');
@@ -90,6 +91,7 @@ void _careJourney() {
       await _switchTo(t, source.authorId);
       expect(_session(t).activity.first['post'], q.id);
       await _press(t, 'nav-discover67');
+      await _press(t, 'communities94');
       await _press(t, 'care-home');
       await _press(t, 'care-answer-${q.id}');
       expect(t.widget<Text>(key('care-source')).data, source.body);
@@ -135,6 +137,7 @@ void _careJourney() {
       final source = b.entries[q['reply_to']]!;
       expect(source.parent, isNotNull);
       await _press(t, 'nav-discover67');
+      await _press(t, 'communities94');
       await _press(t, 'care-home');
       await _press(t, 'care-tab-sent');
       for (final (label, entry) in [

@@ -134,6 +134,8 @@ part 'discover67.dart';
 part 'interaction67.dart';
 part 'daily67.dart';
 part 'shell67.dart';
+part 'navigation94.dart';
+part 'shelf94.dart';
 part 'playground.dart';
 part 'vault.dart';
 part 'recovery.dart';

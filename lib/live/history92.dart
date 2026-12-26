@@ -208,7 +208,12 @@ List<_Moment92> _moments92(Community board, String person) {
 }
 
 class _Conversations92 extends ConsumerStatefulWidget {
+  final Map<_Lens93, List<_Moment92>> groups;
+  final String? origin;
   const _Conversations92({
+    super.key,
+    required this.groups,
+    this.origin,
     required this.board,
     required this.person,
     required this.hidden,
@@ -267,7 +272,7 @@ class _ConversationsState92 extends ConsumerState<_Conversations92> {
 
   @override
   Widget build(BuildContext context) {
-    final groups = _lenses93(widget.board, widget.person);
+    final groups = widget.groups;
     if (groups.isEmpty) return const SizedBox.shrink();
     final active = groups.containsKey(_lens) ? _lens : groups.keys.first;
     final examples = groups[active]!;
@@ -284,7 +289,16 @@ class _ConversationsState92 extends ConsumerState<_Conversations92> {
     }
     final index = math.max(
       0,
-      examples.indexWhere((m) => m.response.id == _anchor),
+      examples.indexWhere(
+        (m) => _anchor != null
+            ? m.response.id == _anchor
+            : widget.origin != null &&
+                  [
+                    m.response.id,
+                    m.start.id,
+                    m.again?.id,
+                  ].contains(widget.origin),
+      ),
     );
     final now = examples[index];
     final next = examples[(index + 1) % examples.length];

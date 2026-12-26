@@ -192,6 +192,7 @@ void main() {
         final root = first.started.root;
         final other = first.answered.root;
         await _tap(t, 'nav-discover67');
+        await _tap(t, 'communities94');
         await _tap(t, 'roles68-discover');
         expect(key('roles68'), findsOneWidget);
         expect(key('roles68-words-${root.id}'), findsOneWidget);

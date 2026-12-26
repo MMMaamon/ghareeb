@@ -285,8 +285,9 @@ void main() {
         findsOneWidget,
       );
       await _tap(t, key('voice-profile93'));
-      await _tap(t, key('lens93-together'));
+      await _tap(t, key('together94'));
       expect(key('watch93-own'), findsOneWidget);
+      await _tap(t, key('people94'));
       await _tap(t, key('lens93-different'));
       await _tap(t, key('moment-ask93'));
       expect(key('live-composer'), findsOneWidget);
@@ -324,7 +325,7 @@ void main() {
         );
         await _tap(t, find.text(_writer).first);
         expect(api.views, contains('person:writer'));
-        expect(find.text('المنشورات · 61'), findsOneWidget);
+        expect(find.text('مواقفه · 61'), findsOneWidget);
         expect(key('public-dialogue92'), findsOneWidget);
         final card = key('public-dialogue92');
         expect(key('favorite93'), findsOneWidget);
@@ -521,16 +522,12 @@ void main() {
       (t) async {
         await _start(t, size: size, scale: scale);
         await _tap(t, key('nav-discover67'));
-        final order = [
-          key('discover69-people'),
-          key('groups87-door'),
-          key('questions91-door'),
-        ];
-        for (final part in order.skip(1)) {
-          await _see(t, part);
-          expect(part, findsOneWidget);
-        }
-        expect(find.text('لو كنت مكاني'), findsNothing);
+        await _see(t, key('discover69-people'));
+        expect(key('groups87-door'), findsNothing);
+        await _tap(t, key('communities94'));
+        await _see(t, key('groups87-door'));
+        expect(key('groups87-door'), findsOneWidget);
+        expect(key('discover69-people'), findsNothing);
         expect(key('stranger88-open'), findsNothing);
         await _tap(t, key('questions91-door'));
         for (final part in [
@@ -555,10 +552,12 @@ void main() {
       final name = t.getRect(key('live-profile-name'));
       final scene = t.getRect(find.byType(FogScene).hitTestable().first);
       expect(scene.top, lessThan(name.top));
+      await _tap(t, key('person91-posts'));
       await _see(t, find.text('الإيجار زاد فجأة.'));
       expect(find.text('الإيجار زاد فجأة.'), findsOneWidget);
-      // A reply may be previewed in context above either tab. Its full
-      // card belongs in Replies alone.
+      // Full cards and public interactions have separate sections.
+      await _tap(t, key('people94'));
+      await _see(t, key('public-dialogue92'));
       final row = key('person91-row-said');
       final answer = find.text('اسأل عن مكان القهوة.');
       expect(
@@ -583,6 +582,28 @@ void main() {
     });
   }
 
+  for (final size in [const Size(390, 844), const Size(1440, 900)]) {
+    testWidgets(
+      'Main actions stay in the same place from profile and question at $size',
+      (t) async {
+        await _start(t, size: size);
+        final inbox = key('live-tab-3');
+        final rect = t.getRect(inbox);
+        await _tap(t, key('nav-portrait67'));
+        expect(t.getRect(inbox), rect);
+        await _tap(t, key('live-tab-0'));
+        expect(key('detail94'), findsNothing);
+        await _tap(t, key('home-place92'));
+        expect(key('detail94'), findsOneWidget);
+        expect(t.getRect(inbox), rect);
+        await _tap(t, key('nav-discover67'));
+        expect(key('people-tab94'), findsOneWidget);
+        expect(key('detail94'), findsNothing);
+        await _finish(t);
+      },
+    );
+  }
+
   testWidgets('The own page starts with the drawing and the first post', (
     t,
   ) async {
@@ -590,7 +611,15 @@ void main() {
     await _tap(t, key('nav-portrait67'));
     expect(t.widget<Text>(key('live-profile-name')).data, _me);
     expect(key('profile-design86'), findsOneWidget);
-    expect(find.byType(PersonaAvatar).hitTestable(), findsNothing);
+    expect(key('detail94'), findsOneWidget);
+    expect(key('live-tab-3').hitTestable(), findsOneWidget);
+    expect(
+      find.descendant(
+        of: key('nav-portrait67'),
+        matching: find.byType(PersonaAvatar),
+      ),
+      findsOneWidget,
+    );
     await _tap(t, key('person91-write'));
     expect(find.byType(TextField), findsWidgets);
     await _finish(t);

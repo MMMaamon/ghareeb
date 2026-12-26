@@ -86,6 +86,7 @@ void main() {
           (e) => e.replyTo == question && e.id != suggestion,
         );
         await _tap(t, 'nav-discover67');
+        await _tap(t, 'communities94');
         await _tap(t, 'opinion-home');
         await _tap(t, 'opinion-open-$question');
         await _tap(t, 'opinion-thread-$question');

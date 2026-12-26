@@ -117,6 +117,7 @@ void main() {
         final profile = booking['author_id'] as String;
         final name = w.members[profile]!['name'] as String;
         await _tap(t, 'nav-discover67');
+        await _tap(t, 'communities94');
         await _tap(t, 'opinion-home');
         await _tap(t, 'opinion-open-${booking['id']}');
         await _tap(t, 'opinion-profile-${booking['id']}');

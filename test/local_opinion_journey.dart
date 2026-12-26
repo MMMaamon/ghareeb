@@ -63,6 +63,7 @@ void _opinionJourney() {
             direct.any((answer) => answer.id == e.replyTo),
       );
       await _press(t, 'nav-discover67');
+      await _press(t, 'communities94');
       await _press(t, 'opinion-home');
       expect(key('opinion-hub'), findsOneWidget);
       expect(key('opinion-open-$id'), findsOneWidget);
@@ -111,6 +112,7 @@ void _opinionJourney() {
       expect(received['id'], sent['id']);
       expect(received['post'], id);
       await _press(t, 'nav-discover67');
+      await _press(t, 'communities94');
       await _press(t, 'opinion-home');
       await _press(t, 'opinion-tab-inbox');
       final incoming = 'opinion-incoming-${received["id"]}';
@@ -175,6 +177,7 @@ void _opinionJourney() {
       final invitation = await _receiveOpinion(t, id);
       final scope = _scope(t);
       await _press(t, 'nav-discover67');
+      await _press(t, 'communities94');
       await _press(t, 'opinion-home');
       await _press(t, 'opinion-tab-inbox');
       await _press(t, 'opinion-dismiss-$invitation');
@@ -240,6 +243,7 @@ void _opinionJourney() {
       final source = state.board!.entries[id]!;
       final alias = state.board!.members[source.authorId]!.name;
       await _press(t, 'nav-discover67');
+      await _press(t, 'communities94');
       await _press(t, 'opinion-home');
       await _press(t, 'opinion-open-$id');
       expect(find.textContaining(alias), findsNothing);

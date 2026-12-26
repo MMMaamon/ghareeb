@@ -304,104 +304,123 @@ Future<_StoryStart?> _chooseStart67(
   constraints: const BoxConstraints(maxWidth: 540),
   builder: (ctx) {
     final c = Theme.of(ctx).colorScheme;
-    return SafeArea(
-      top: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 22),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    ctx.tr('تحب تحكي إيه؟'),
-                    style: Theme.of(ctx).textTheme.titleLarge,
+    const quick = {
+      _StoryStart.vent,
+      _StoryStart.place,
+      _StoryStart.today,
+      _StoryStart.opinion,
+    };
+    bool expanded = current != null && !quick.contains(current);
+    return StatefulBuilder(
+      builder: (context, update) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 22),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      ctx.tr('تحب تحكي إيه؟'),
+                      style: Theme.of(ctx).textTheme.titleLarge,
+                    ),
                   ),
-                ),
-                IconButton(
-                  key: const ValueKey('post-start-close'),
-                  onPressed: () => closePage<_StoryStart>(ctx),
-                  tooltip: ctx.tr('إغلاق'),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              key: const ValueKey('post-start-free'),
-              onPressed: () => closePage(ctx, _StoryStart.free),
-              icon: const Icon(Icons.edit_outlined, size: 20),
-              label: Text(_StoryStart.free.label(ctx)),
-            ),
-            const SizedBox(height: 12),
-            LayoutBuilder(
-              builder: (context, box) {
-                final cols =
-                    box.maxWidth >= MediaQuery.textScalerOf(context).scale(282)
-                    ? 2
-                    : 1;
-                return Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final choice in _StoryStart.values.skip(1))
-                      if (choice != _StoryStart.later || allowUpdate)
-                        SizedBox(
-                          width: choice == _StoryStart.later
-                              ? box.maxWidth
-                              : (box.maxWidth - (cols - 1) * 8) / cols,
-                          child: TextButton(
-                            key: ValueKey('post-start-${choice.name}'),
-                            onPressed: () => closePage(ctx, choice),
-                            style: TextButton.styleFrom(
-                              minimumSize: const Size(50, 64),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
-                              ),
-                              backgroundColor: choice == current
-                                  ? c.primaryContainer
-                                  : c.surfaceContainerLow,
-                              foregroundColor: choice == current
-                                  ? c.onPrimaryContainer
-                                  : c.onSurface,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                CharacterPose(
-                                  index: choice.pose,
-                                  size: 36,
-                                  fallback: choice.label(ctx),
+                  IconButton(
+                    key: const ValueKey('post-start-close'),
+                    onPressed: () => closePage<_StoryStart>(ctx),
+                    tooltip: ctx.tr('إغلاق'),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                key: const ValueKey('post-start-free'),
+                onPressed: () => closePage(ctx, _StoryStart.free),
+                icon: const Icon(Icons.edit_outlined, size: 20),
+                label: Text(_StoryStart.free.label(ctx)),
+              ),
+              const SizedBox(height: 12),
+              LayoutBuilder(
+                builder: (context, box) {
+                  final cols =
+                      box.maxWidth >=
+                          MediaQuery.textScalerOf(context).scale(282)
+                      ? 2
+                      : 1;
+                  return Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final choice in _StoryStart.values.skip(1))
+                        if ((expanded || quick.contains(choice)) &&
+                            (choice != _StoryStart.later || allowUpdate))
+                          SizedBox(
+                            width: choice == _StoryStart.later
+                                ? box.maxWidth
+                                : (box.maxWidth - (cols - 1) * 8) / cols,
+                            child: TextButton(
+                              key: ValueKey('post-start-${choice.name}'),
+                              onPressed: () => closePage(ctx, choice),
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(50, 64),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
                                 ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    choice.label(ctx),
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.bold,
-                                      height: 1.5,
+                                backgroundColor: choice == current
+                                    ? c.primaryContainer
+                                    : c.surfaceContainerLow,
+                                foregroundColor: choice == current
+                                    ? c.onPrimaryContainer
+                                    : c.onSurface,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  CharacterPose(
+                                    index: choice.pose,
+                                    size: 36,
+                                    fallback: choice.label(ctx),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      choice.label(ctx),
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                        height: 1.5,
+                                      ),
                                     ),
                                   ),
-                                ),
-                                if (choice == _StoryStart.later)
-                                  const Icon(
-                                    Icons.arrow_forward_rounded,
-                                    size: 20,
-                                  ),
-                              ],
+                                  if (choice == _StoryStart.later)
+                                    const Icon(
+                                      Icons.arrow_forward_rounded,
+                                      size: 20,
+                                    ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                  ],
-                );
-              },
-            ),
-          ],
+                    ],
+                  );
+                },
+              ),
+              TextButton.icon(
+                key: const ValueKey('post-more94'),
+                onPressed: () => update(() => expanded = !expanded),
+                icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+                label: Text(
+                  expanded ? ctx.tr('عرض أقل') : ctx.tr('عرض المزيد'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
