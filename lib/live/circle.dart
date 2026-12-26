@@ -315,7 +315,8 @@ Future<void> _changeCircleFollow(
 /// One small action next to the words that prompted the follow. Existing
 /// connections keep their controls in the menu to avoid accidental removal.
 class _CircleQuick extends ConsumerWidget {
-  const _CircleQuick(this.entry, {required this.hidden});
+  const _CircleQuick(this.entry, {required this.hidden, this.onDark = false});
+  final bool onDark;
   final Entry entry;
   final bool hidden;
   @override
@@ -349,6 +350,7 @@ class _CircleQuick extends ConsumerWidget {
         key: key,
         onPressed: press,
         tooltip: label,
+        color: onDark ? Colors.white : null,
         icon: const Icon(Icons.person_add_alt_rounded, size: 21),
       );
     }
@@ -357,6 +359,8 @@ class _CircleQuick extends ConsumerWidget {
       onPressed: press,
       style: TextButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 8),
+        foregroundColor: onDark ? Colors.white : null,
+        backgroundColor: onDark ? Colors.white12 : null,
         minimumSize: const Size(56, 44),
       ),
       icon: const Icon(Icons.add_rounded, size: 18),

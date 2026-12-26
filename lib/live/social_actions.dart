@@ -794,7 +794,7 @@ class _EntryActions extends ConsumerWidget {
         ? ContentRef.post(e.id)
         : ContentRef.reply(e.id);
     final effect = board.myImpacts[key.key];
-    final count = board.replies[e.id]?.length ?? 0;
+    final count = e.visibleReplyCount ?? board.replies[e.id]?.length ?? 0;
     final c = Theme.of(context).colorScheme;
 
     Future<void> publicNote([String? existing]) async {
@@ -1725,6 +1725,27 @@ class _EntryActions extends ConsumerWidget {
                       _effectIndex(board).mine[e.id] == null
                   ? () => publicNote()
                   : null,
+            ),
+          if (strip &&
+              !slots.reacting &&
+              editor == null &&
+              effect != null &&
+              _canWriteEffect(board, e) &&
+              _effectIndex(board).mine[e.id] == null)
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                Text(
+                  context.tr('إيه اللي فرّق معاك؟'),
+                  style: TextStyle(color: c.onSurfaceVariant, fontSize: 14),
+                ),
+                TextButton(
+                  key: ValueKey('impact-explain92-$entryId'),
+                  onPressed: s.busy || s.offline ? null : () => publicNote(),
+                  child: Text(context.tr('اكتب ردّ للكل')),
+                ),
+              ],
             ),
           if (editor != null) editor,
           if (chat != null && chat.note != null)

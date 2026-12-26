@@ -32,7 +32,7 @@ class FeedLimitTest(unittest.TestCase):
         move = ('viewer', 'life', 'هسمع منه الأول', 'moveHear', 'root', None)
         echo = ('viewer', 'life', 'قصدك أسمع للآخر؟', 'echoCheck', 'root', None)
         effect = ('viewer', 'life', 'حسيت إني مفهوم', 'effectUnderstood', 'root', None)
-        bindings = [('viewer', None, None), ('viewer', None), ('viewer',),
+        bindings = [('viewer', None, None, '[]'), ('viewer', None, '[]'), ('viewer',),
                     (1, 42, 'example-reaction', 'viewer'), move,
                     move + ('test-id', 10, 'viewer', 0, 180),
                     echo, echo + ('check-id', 10, 'viewer', 0, 180),

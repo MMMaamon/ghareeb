@@ -51,6 +51,7 @@ class LiveState {
     this.look86 = const {},
     this.rooms87 = const {},
     this.meets88 = const {},
+    this.history92,
     this.seenAt,
   });
   final String? previousName;
@@ -74,6 +75,7 @@ class LiveState {
 
   /// First messages waiting for an answer, and answers not read yet.
   final Json meets88;
+  final Json? history92;
   final List<StoryPick> picks;
   final Set<String> pickSources;
   final DateTime? seenAt;
@@ -133,6 +135,7 @@ class LiveState {
       look86: data['look86'] as Json? ?? const {},
       rooms87: data['rooms'] as Json? ?? const {},
       meets88: data['meets'] as Json? ?? const {},
+      history92: data['history92'] as Json?,
       board: board,
       picks: List.unmodifiable(
         (data['picks'] as List? ?? [])
@@ -207,6 +210,7 @@ class LiveState {
     look86: look86,
     rooms87: rooms ?? rooms87,
     meets88: meets ?? meets88,
+    history92: history92,
     seenAt: seenAt,
     busy: busy,
     offline: error != null,
@@ -240,6 +244,39 @@ class LiveController extends Notifier<LiveState> {
   /// What the server last sent, in its own words. While it still holds, the
   /// server answers with one short line instead of the whole community.
   String? _tide;
+  final _archives92 = <Object, Json>{};
+  Future<void> _count92(bool second) async {
+    final actor = _signedMember86;
+    if (actor == null || state.safety67['compare92'] != true) return;
+    try {
+      await _requestJson({
+        'op': 'safety67',
+        'choice': 'compare92',
+        'viewer': actor,
+        'second': second,
+      });
+    } catch (_) {
+      // Analytics never hold up a conversation, and are never queued.
+    }
+  }
+
+  void _release92(Object screen) {
+    if (_archives92.remove(screen) == null) return;
+    scheduleMicrotask(() {
+      if (ref.mounted && state.me != null) unawaited(refresh());
+    });
+  }
+
+  List<Json> _windows92() {
+    final seen = <String>{};
+    return _archives92.values
+        .toList()
+        .reversed
+        .where((r) => seen.add(r['key'] as String))
+        .take(4)
+        .toList();
+  }
+
   final _uri = Uri.base.resolve('/api/community');
   Map<String, String> _focus = const {};
   Map<String, String> get focus => _focus;
@@ -274,6 +311,7 @@ class LiveController extends Notifier<LiveState> {
     _pulse.stop(signOut: true);
     _visit74.reset();
     _tide = null;
+    _archives92.clear();
     _keys = keys;
     final game = ref.read(_playground);
     if (game != null && game.client == client) game.unlocked = keys;
@@ -539,6 +577,7 @@ class LiveController extends Notifier<LiveState> {
     final client = ref.read(liveHttpProvider);
     final query = {
       ..._focus,
+      if (_archives92.isNotEmpty) 'history92': jsonEncode(_windows92()),
       if (_answersOf case final id?) ...{'round': id, 'take': '$_answers'},
     };
     final result =

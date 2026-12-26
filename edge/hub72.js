@@ -272,6 +272,16 @@ async function mutateOnce72(env,me,input,now,repeated) {
   if(op==='safety67' && input.choice==='backup86')return backup86(env,me,input,now);
   if(op==='safety67' && input.choice==='mine86')return mine86(env,me,now);
   if(op==='safety67' && input.choice==='fault86')return clientFault86(env,me,input,now);
+  if(op==='safety67' && input.choice==='compare92'){
+    if(typeof input.second!=='boolean'||Object.keys(input).some(k=>!['viewer','op','choice','second'].includes(k)))ghFail('gh_invalid');
+    // Consent is checked at write time. Withdrawal in a second tab wins.
+    await db.prepare(`UPDATE g72_items SET data=json_set(data,'$.saw92',json('true'),
+      '$.opened92',json(CASE WHEN ?2 OR json_extract(data,'$.opened92')=1 THEN 'true' ELSE 'false' END))
+      WHERE actor=?1 AND id=?1 AND kind='journey75' AND json_extract(data,'$.compare92')=1
+      AND (json_extract(data,'$.saw92') IS NULL OR (?2 AND json_extract(data,'$.opened92')=0))`)
+      .bind(user,input.second?1:0).run();
+    return ghReply({ok:true});
+  }
   if(op==='safety67' && input.choice==='visit'){
     await acknowledgeVisit74(env,user,input,now);
     return ghReply({ok:true});

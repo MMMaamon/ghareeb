@@ -301,6 +301,7 @@ void main() {
         }
         await _press(t, 'direct70-$id-laughter');
         expect(strip, findsNothing);
+        expect(key('impact-explain92-$id'), findsOneWidget);
         await t.pump(const Duration(seconds: 3));
         await t.pumpAndSettle();
         await _press(t, 'live-impact-$id');

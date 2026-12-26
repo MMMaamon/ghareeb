@@ -1079,6 +1079,21 @@ class _PlaceState69 extends ConsumerState<_Place69> {
   ) {
     final own = rows.where((r) => r['member'] == widget.viewer).firstOrNull;
     final mine = own?['vote'] as int? ?? ballots?['mine'] as int?;
+    final reasons = <String>{};
+    final speakers = <Object?>{};
+    if (mine != null) {
+      for (final row in rows) {
+        if (row['vote'] != mine || row['second71'] != null) continue;
+        final why = (row['why'] as String?)?.trim() ?? '';
+        if (why.isEmpty ||
+            reasons.contains(why) ||
+            !speakers.add(row['member'])) {
+          continue;
+        }
+        reasons.add(why);
+        if (reasons.length == 2) break;
+      }
+    }
     final quiet = (ballots?['counts'] as List? ?? const []).cast<int>();
     final total = quiet.fold(written, (sum, n) => sum + n);
     final tally = pollTally(
@@ -1150,6 +1165,19 @@ class _PlaceState69 extends ConsumerState<_Place69> {
               total == 0 ? 0 : tally.counts[index] / total,
               index == mine,
               c,
+            ),
+          if (reasons.length == 2)
+            ExpansionTile(
+              key: const ValueKey('two-reasons92'),
+              tilePadding: EdgeInsets.zero,
+              title: Text(context.tr('نفس الاختيار، سببين مختلفين')),
+              children: [
+                for (final reason in reasons)
+                  ListTile(
+                    leading: const Icon(Icons.format_quote_rounded),
+                    title: Text(reason),
+                  ),
+              ],
             ),
           // A small count says little. One more person says something real.
           if (mine != null &&

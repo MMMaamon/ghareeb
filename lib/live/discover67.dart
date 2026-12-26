@@ -531,7 +531,7 @@ class _Spotlight67 extends ConsumerWidget {
                   style: TextButton.styleFrom(foregroundColor: Colors.white),
                   child: Text(context.tr('افتح النقاش كامل')),
                 ),
-                if (!hidden) _CircleQuick(entry, hidden: false),
+                if (!hidden) _CircleQuick(entry, hidden: false, onDark: true),
               ],
             ),
           ],

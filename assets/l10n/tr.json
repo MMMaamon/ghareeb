@@ -3647,5 +3647,17 @@
   "اعرفه أكتر": "Daha yakından tanı",
   "الرسائل هتتفتح لما يتابعك هو كمان.": "O da seni takip edince mesajlar açılacak.",
   "الصفحة الشخصية": "Profil",
-  "كل الأعضاء بيشوفوا مواقفك وردودك العامة، ولقبك ورسمتك جنبها. روابط الأسئلة الجاهزة والتحديات يقدر يفتحها أي شخص معاه الرابط.": "Tüm üyeler herkese açık hikâyelerini ve yanıtlarını, yanında takma adın ve çiziminle birlikte görür. Hazır soru ve meydan okuma bağlantılarını bağlantıya sahip herkes açabilir."
+  "كل الأعضاء بيشوفوا مواقفك وردودك العامة، ولقبك ورسمتك جنبها. روابط الأسئلة الجاهزة والتحديات يقدر يفتحها أي شخص معاه الرابط.": "Tüm üyeler herkese açık hikâyelerini ve yanıtlarını, yanında takma adın ve çiziminle birlikte görür. Hazır soru ve meydan okuma bağlantılarını bağlantıya sahip herkes açabilir.",
+  "صفحة أحدث": "Daha yeni sayfa",
+  "صفحة أقدم": "Daha eski sayfa",
+  "غريب بيحفظ رسالة التعارف والردّ عليها. التشفير من طرف لطرف بيبدأ بعدهم.": "Ghareeb tanışma mesajını ve yanıtını saklar. Uçtan uca şifreleme bu iki mesajdan sonra başlar.",
+  "مجتمع تجريبي بشخصيات خيالية": "Kurgusal kişilerle topluluk demosu",
+  "نفس الاختيار، سببين مختلفين": "Aynı seçim, iki farklı neden",
+  "كروت مفتوحة {0}": "Açık kartlar {0}",
+  "لقاءات بدأت {0} · اكتملت {1} · رسالة تعارف {2} · ردّ متبادل {3}": "Başlanan {0} · Tamamlanan {1} · İlk mesaj {2} · Yanıt {3}",
+  "فتحوا موقف تاني لنفس الشخص {0} من {1}": "Aynı kişinin başka bir durumuna bakanlar {0} / {1}",
+  "كمّلوا الحوار في يوم تاني خلال أسبوع": "Bir hafta içinde başka bir gün konuşmayı sürdürdüler",
+  "بنحسب المشاركات والمتابعات والردود، وهل شفت حوار وفتحت موقف تاني. أعداد مجمّعة من غير نصوص أو أسماء. إيقاف القياس بيمسح موافقتك وبيانات القياس.": "Gönderileri, takipleri, yanıtları, bir konuşma ve başka bir durum görüp görmediğini sayarız. Yalnızca isim ve metin içermeyen toplamlar gösterilir. Kapatınca onay ve ölçümler silinir.",
+  "جرّب موقف من غير حساب": "Hesap açmadan bir durum dene",
+  "إيه اللي فرّق معاك؟": "Senin için ne fark yarattı?"
 }

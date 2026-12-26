@@ -1443,6 +1443,11 @@ class _LiveChatState extends _DirectState<_LiveChat> {
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Column(
                 children: [
+                  if (opening != null) ...[
+                    const _IntroNotice92(),
+                    _Opening90(opening),
+                    const Divider(height: 24),
+                  ],
                   if (messages.isEmpty && opening == null)
                     const SizedBox(height: 80, child: CharacterScene.listen()),
                   Text(
@@ -1465,10 +1470,6 @@ class _LiveChatState extends _DirectState<_LiveChat> {
                         : context.tr('إلغاء المتابعة أو الحظر بيقفل المحادثة.'),
                     textAlign: TextAlign.center,
                   ),
-                  if (opening != null) ...[
-                    const SizedBox(height: 16),
-                    _Opening90(opening),
-                  ],
                 ],
               ),
             );

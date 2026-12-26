@@ -3647,5 +3647,17 @@
   "اعرفه أكتر": "Mieux connaître",
   "الرسائل هتتفتح لما يتابعك هو كمان.": "Les messages s’ouvriront quand cette personne te suivra aussi.",
   "الصفحة الشخصية": "Profil",
-  "كل الأعضاء بيشوفوا مواقفك وردودك العامة، ولقبك ورسمتك جنبها. روابط الأسئلة الجاهزة والتحديات يقدر يفتحها أي شخص معاه الرابط.": "Tous les membres voient tes histoires et réponses publiques, avec ton pseudo et ton dessin à côté. Toute personne ayant le lien peut ouvrir les questions et les défis proposés."
+  "كل الأعضاء بيشوفوا مواقفك وردودك العامة، ولقبك ورسمتك جنبها. روابط الأسئلة الجاهزة والتحديات يقدر يفتحها أي شخص معاه الرابط.": "Tous les membres voient tes histoires et réponses publiques, avec ton pseudo et ton dessin à côté. Toute personne ayant le lien peut ouvrir les questions et les défis proposés.",
+  "صفحة أحدث": "Page plus récente",
+  "صفحة أقدم": "Page plus ancienne",
+  "غريب بيحفظ رسالة التعارف والردّ عليها. التشفير من طرف لطرف بيبدأ بعدهم.": "Ghareeb conserve le premier message et sa réponse. Le chiffrement de bout en bout commence ensuite.",
+  "مجتمع تجريبي بشخصيات خيالية": "Démo avec des personnages fictifs",
+  "نفس الاختيار، سببين مختلفين": "Même choix, deux raisons différentes",
+  "كروت مفتوحة {0}": "Cartes ouvertes {0}",
+  "لقاءات بدأت {0} · اكتملت {1} · رسالة تعارف {2} · ردّ متبادل {3}": "Rencontres commencées {0} · Terminées {1} · Messages envoyés {2} · Réponses {3}",
+  "فتحوا موقف تاني لنفس الشخص {0} من {1}": "Autre situation de la même personne consultée, {0} sur {1}",
+  "كمّلوا الحوار في يوم تاني خلال أسبوع": "Dialogue repris un autre jour dans les sept jours",
+  "بنحسب المشاركات والمتابعات والردود، وهل شفت حوار وفتحت موقف تاني. أعداد مجمّعة من غير نصوص أو أسماء. إيقاف القياس بيمسح موافقتك وبيانات القياس.": "On compte les publications, abonnements, réponses et si tu as vu un dialogue et ouvert une autre situation. Totaux sans nom ni texte. La désactivation efface le consentement et les mesures.",
+  "جرّب موقف من غير حساب": "Découvrir une situation sans compte",
+  "إيه اللي فرّق معاك؟": "Qu’est-ce qui a fait la différence pour toi ?"
 }

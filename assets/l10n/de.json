@@ -3647,5 +3647,17 @@
   "اعرفه أكتر": "Mehr kennenlernen",
   "الرسائل هتتفتح لما يتابعك هو كمان.": "Nachrichten öffnen sich, sobald man dir zurückfolgt.",
   "الصفحة الشخصية": "Profil",
-  "كل الأعضاء بيشوفوا مواقفك وردودك العامة، ولقبك ورسمتك جنبها. روابط الأسئلة الجاهزة والتحديات يقدر يفتحها أي شخص معاه الرابط.": "Alle Mitglieder sehen deine öffentlichen Geschichten und Antworten, mit deinem Alias und deiner Zeichnung daneben. Vorgegebene Fragen und Challenges kann jede Person mit dem Link öffnen."
+  "كل الأعضاء بيشوفوا مواقفك وردودك العامة، ولقبك ورسمتك جنبها. روابط الأسئلة الجاهزة والتحديات يقدر يفتحها أي شخص معاه الرابط.": "Alle Mitglieder sehen deine öffentlichen Geschichten und Antworten, mit deinem Alias und deiner Zeichnung daneben. Vorgegebene Fragen und Challenges kann jede Person mit dem Link öffnen.",
+  "صفحة أحدث": "Neuere Seite",
+  "صفحة أقدم": "Ältere Seite",
+  "غريب بيحفظ رسالة التعارف والردّ عليها. التشفير من طرف لطرف بيبدأ بعدهم.": "Ghareeb speichert die erste Kontaktanfrage und die Antwort. Erst danach beginnt die Ende-zu-Ende-Verschlüsselung.",
+  "مجتمع تجريبي بشخصيات خيالية": "Demo mit fiktiven Personen",
+  "نفس الاختيار، سببين مختلفين": "Gleiche Wahl, zwei Gründe",
+  "كروت مفتوحة {0}": "Offene Karten {0}",
+  "لقاءات بدأت {0} · اكتملت {1} · رسالة تعارف {2} · ردّ متبادل {3}": "Begonnen {0} · Abgeschlossen {1} · Angeschrieben {2} · Beantwortet {3}",
+  "فتحوا موقف تاني لنفس الشخص {0} من {1}": "Weitere Situation derselben Person geöffnet, {0} von {1}",
+  "كمّلوا الحوار في يوم تاني خلال أسبوع": "An einem anderen Tag derselben Woche weitergeredet",
+  "بنحسب المشاركات والمتابعات والردود، وهل شفت حوار وفتحت موقف تاني. أعداد مجمّعة من غير نصوص أو أسماء. إيقاف القياس بيمسح موافقتك وبيانات القياس.": "Wir zählen Beiträge, Abos, Antworten und ob du einen Dialog und eine weitere Situation gesehen hast. Nur Summen ohne Namen oder Texte. Abschalten löscht Zustimmung und Messdaten.",
+  "جرّب موقف من غير حساب": "Eine Situation ohne Konto ausprobieren",
+  "إيه اللي فرّق معاك؟": "Was hat dir geholfen?"
 }

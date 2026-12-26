@@ -3647,5 +3647,17 @@
   "اعرفه أكتر": "Conocer mejor",
   "الرسائل هتتفتح لما يتابعك هو كمان.": "Los mensajes se abrirán cuando también te siga.",
   "الصفحة الشخصية": "Perfil",
-  "كل الأعضاء بيشوفوا مواقفك وردودك العامة، ولقبك ورسمتك جنبها. روابط الأسئلة الجاهزة والتحديات يقدر يفتحها أي شخص معاه الرابط.": "Todos los miembros ven tus historias y respuestas públicas, con tu alias y tu dibujo al lado. Cualquiera que tenga el enlace puede abrir las preguntas y los retos preparados."
+  "كل الأعضاء بيشوفوا مواقفك وردودك العامة، ولقبك ورسمتك جنبها. روابط الأسئلة الجاهزة والتحديات يقدر يفتحها أي شخص معاه الرابط.": "Todos los miembros ven tus historias y respuestas públicas, con tu alias y tu dibujo al lado. Cualquiera que tenga el enlace puede abrir las preguntas y los retos preparados.",
+  "صفحة أحدث": "Página más reciente",
+  "صفحة أقدم": "Página anterior",
+  "غريب بيحفظ رسالة التعارف والردّ عليها. التشفير من طرف لطرف بيبدأ بعدهم.": "Ghareeb guarda la presentación y la respuesta. El cifrado de extremo a extremo empieza después de estos dos mensajes.",
+  "مجتمع تجريبي بشخصيات خيالية": "Comunidad de prueba con personajes ficticios",
+  "نفس الاختيار، سببين مختلفين": "Misma elección, dos motivos distintos",
+  "كروت مفتوحة {0}": "Tarjetas abiertas {0}",
+  "لقاءات بدأت {0} · اكتملت {1} · رسالة تعارف {2} · ردّ متبادل {3}": "Iniciados {0} · Completados {1} · Saludos {2} · Respuestas {3}",
+  "فتحوا موقف تاني لنفس الشخص {0} من {1}": "Vieron otra situación de la misma persona, {0} de {1}",
+  "كمّلوا الحوار في يوم تاني خلال أسبوع": "Retomaron el diálogo otro día en un plazo de una semana",
+  "بنحسب المشاركات والمتابعات والردود، وهل شفت حوار وفتحت موقف تاني. أعداد مجمّعة من غير نصوص أو أسماء. إيقاف القياس بيمسح موافقتك وبيانات القياس.": "Contamos publicaciones, seguimientos, respuestas y si viste un diálogo y otra situación. Solo totales sin nombres ni texto. Al desactivar se borran el consentimiento y las métricas.",
+  "جرّب موقف من غير حساب": "Prueba una situación sin cuenta",
+  "إيه اللي فرّق معاك؟": "¿Qué marcó la diferencia para ti?"
 }

@@ -438,6 +438,7 @@ class _ManageState72 extends ConsumerState<_Manage72> {
               await _act(context, ref, 'safety67', {
                 'choice': key,
                 'enabled': enabled,
+                if (key == 'journey75' && enabled) 'compare92': true,
               });
             },
     );
@@ -607,7 +608,7 @@ class _ManageState72 extends ConsumerState<_Manage72> {
                       'journey75',
                       context.tr('أوافق على قياس التفاعل'),
                       context.tr(
-                        'نحسب مشاركتك ومتابعاتك والردود المتبادلة بعد موافقتك. بنعرض أعداد مجمّعة من غير نصوص أو رسائل. إيقاف القياس بيشيلك من النتائج.',
+                        'بنحسب المشاركات والمتابعات والردود، وهل شفت حوار وفتحت موقف تاني. أعداد مجمّعة من غير نصوص أو أسماء. إيقاف القياس بيمسح موافقتك وبيانات القياس.',
                       ),
                     ),
                   ]),

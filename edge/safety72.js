@@ -354,7 +354,7 @@ async function safetyAction72(c,input) {
   if(choice==='journey75'){
     if(typeof input.enabled!=='boolean')ghFail('gh_invalid');
     if(!input.enabled)c.remove('journey75',c.me);
-    else c.save({kind:'journey75',id:c.me,actor:c.me,data:{}});
+    else c.save({kind:'journey75',id:c.me,actor:c.me,data:input.compare92===true?{compare92:true}:{}});
     return;
   }
   if (preferenceNames72.includes(choice) || choice === 'measure') {
@@ -441,7 +441,13 @@ async function safetyView72(c) {
   const prefs = privacy72(c,c.me);
   const view = {admin:canReview73(c),paused:paused72(c),cases:[],queue:[]};
   for (const field of preferenceNames72) view[field] = prefs[field] === true;
-  if(c.rows.some(r=>r.kind==='journey75' && r.actor===c.me))view.journey75=true;
+  const journey=c.rows.find(r=>r.kind==='journey75' && r.actor===c.me);
+  if(journey)view.journey75=true;
+  if(journey?.data.compare92===true){
+    view.compare92=true;
+    view.saw92=journey.data.saw92===true;
+    view.opened92=journey.data.opened92===true;
+  }
   if(view.admin && operator72(c))view.operator75=true;
   // Owners and appointed reviewers read different explanations.
   if(view.admin && !view.operator75)view.staff83=true;

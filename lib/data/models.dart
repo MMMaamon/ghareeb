@@ -79,6 +79,7 @@ class Entry {
           ? json['passage'] as int
           : null,
       replyTargetUnavailable = json['reply_target_unavailable'] == true,
+      visibleReplyCount = json['reply_count'] as int?,
       hasPeerReply =
           json['parent_id'] == null && json['has_peer_reply'] == true,
       illustrated = json['parent_id'] == null && json['illustrated'] == true,
@@ -166,6 +167,7 @@ class Entry {
   final bool voted, illustrated;
 
   /// A visible first reply can be outside the bounded recent-reply snapshot.
+  final int? visibleReplyCount;
   final bool hasPeerReply;
 }
 

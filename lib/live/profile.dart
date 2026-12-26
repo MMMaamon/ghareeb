@@ -240,7 +240,12 @@ class _LiveProfileState extends ConsumerState<_LiveProfile> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _HistoryPane92(
+    'person:$person',
+    _screen92(context),
+    anchor: widget.origin?.id,
+  );
+  Widget _screen92(BuildContext context) {
     // Do not restore old routes on a quick unblock or account change.
     ref.listen(liveProvider, (_, value) {
       allowed(value);

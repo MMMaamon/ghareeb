@@ -2,7 +2,7 @@ part of 'network.dart';
 
 /// Reactions and replies have different audiences. Only the strip submits a
 /// private impact. A passage is always reviewed as a public reply first.
-class _Reactions70 extends ConsumerWidget {
+class _Reactions70 extends ConsumerStatefulWidget {
   const _Reactions70({
     required this.entry,
     required this.close,
@@ -17,6 +17,48 @@ class _Reactions70 extends ConsumerWidget {
   final VoidCallback? onWrite;
   final ImpactKind? selected;
   final String viewer;
+
+  @override
+  ConsumerState<_Reactions70> createState() => _StripState92();
+}
+
+class _StripState92 extends ConsumerState<_Reactions70> {
+  Entry get entry => widget.entry;
+  ImpactKind? get selected => widget.selected;
+  String get viewer => widget.viewer;
+  VoidCallback? get close => widget.close;
+  VoidCallback? get more => widget.more;
+  VoidCallback? get onWrite => widget.onWrite;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      // Scroll only when clipped. Keep the triggering comment in view.
+      final scroll = Scrollable.maybeOf(context);
+      final box = context.findRenderObject();
+      final viewport = scroll?.context.findRenderObject();
+      if (box is! RenderBox ||
+          viewport is! RenderBox ||
+          !box.hasSize ||
+          !viewport.hasSize) {
+        return;
+      }
+      final top = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
+      if (top < 0 || top + box.size.height > viewport.size.height) {
+        unawaited(
+          Scrollable.ensureVisible(
+            context,
+            alignment: .70,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 210),
+            curve: Curves.easeOut,
+          ),
+        );
+      }
+    });
+  }
 
   Future<void> _toggle(
     BuildContext context,
@@ -47,12 +89,12 @@ class _Reactions70 extends ConsumerWidget {
       {'post': entry.id, 'kind': clear ? null : kind.name},
       success: clear ? context.tr('اتشال تفاعلك.') : context.tr('تفاعلك وصل.'),
     );
-    // The button already shows the choice. Open it again for the next step.
+    // The button shows the selection. Writing a public reply stays optional.
     if (done && context.mounted) close?.call();
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
     final ready = ref.watch(liveProvider.select((s) => !s.busy && !s.offline));
     return Column(

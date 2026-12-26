@@ -146,7 +146,7 @@ class _Shape90 extends StatelessWidget {
             onPressed: () =>
                 _openMeet88(context, local: _drawn88(context, DateTime.now())),
             icon: const Icon(Icons.blur_on_rounded, size: 22),
-            label: Text(context.tr('جرّب تقابل غريب من غير حساب')),
+            label: Text(context.tr('جرّب موقف من غير حساب')),
           ),
         ),
       ],

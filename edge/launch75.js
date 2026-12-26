@@ -81,12 +81,20 @@ async function launchAPI75(env,me,input,now){
 // records, so withdrawn content stops contributing. No idle polling counts.
 async function launchStats75(db){
   const tally=await db.prepare(`WITH group75 AS (
-    SELECT actor AS m,created_at AS since FROM g72_items WHERE kind='journey75' AND actor=id
+    SELECT actor AS m,created_at AS since,data FROM g72_items WHERE kind='journey75' AND actor=id
   ), own AS (
     SELECT e.author_id AS m,e.id,e.parent_id,e.created_at FROM g47_entries e
     JOIN group75 g ON g.m=e.author_id AND e.created_at>=g.since WHERE e.body IS NOT NULL AND e.moderated=0
   ), outcomes AS (
     SELECT g.m,
+      COALESCE(json_extract(g.data,'$.saw92'),0) AS eligible92,
+      COALESCE(json_extract(g.data,'$.opened92'),0) AS opened92,
+      EXISTS(SELECT 1 FROM own p JOIN g47_entries r ON (r.reply_to=p.id OR (r.reply_to IS NULL AND r.parent_id=p.id))
+        JOIN g47_entries q ON q.reply_to=r.id AND q.author_id=p.m AND q.body IS NOT NULL AND q.moderated=0
+        WHERE p.m=g.m AND r.body IS NOT NULL AND r.moderated=0 AND r.author_id<>g.m
+          AND r.created_at>=p.created_at AND q.created_at/86400000>r.created_at/86400000
+          AND q.created_at<=r.created_at+604800000
+          AND EXISTS(SELECT 1 FROM g47_entries root WHERE root.id=r.parent_id AND root.moderated=0 AND root.body IS NOT NULL)) AS returned92,
       EXISTS(SELECT 1 FROM own p WHERE p.m=g.m AND p.parent_id IS NULL) AS stories,
       EXISTS(SELECT 1 FROM own p WHERE p.m=g.m AND p.parent_id IS NOT NULL) AS replies,
       EXISTS(SELECT 1 FROM g72_items r WHERE r.actor=g.m AND r.kind IN ('roundAnswer','roundBallot') AND r.created_at>=g.since) AS choices,
@@ -100,7 +108,10 @@ async function launchStats75(db){
         WHERE p.m=g.m AND r.body IS NOT NULL AND r.moderated=0 AND r.author_id<>g.m) AS exchanged
     FROM group75 g
   ) SELECT COUNT(*) AS total,SUM(stories) AS stories,SUM(replies) AS replies,
-    SUM(choices) AS choices,SUM(follows) AS follows,SUM(answered) AS answered,SUM(exchanged) AS exchanged
+    SUM(choices) AS choices,SUM(follows) AS follows,SUM(answered) AS answered,SUM(exchanged) AS exchanged,
+    SUM(returned92) AS returned92,
+    CASE WHEN SUM(eligible92)>=10 THEN SUM(eligible92) END AS eligible92,
+    CASE WHEN SUM(eligible92)>=10 THEN SUM(opened92) END AS opened92
     FROM outcomes HAVING COUNT(*)>=10`).first();
   return tally || null;
 }

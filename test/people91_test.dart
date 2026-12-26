@@ -65,7 +65,47 @@ final _talk = [
 ];
 
 class _Site {
-  _Site(this.posts);
+  _Site(this.posts, {this.archive = false});
+  final bool archive;
+  final views = <String>[];
+  Json history(Uri uri) {
+    final result = <String, dynamic>{};
+    for (final item
+        in (jsonDecode(uri.queryParameters['history92'] ?? '[]') as List)
+            .cast<Json>()) {
+      final path = item['key'] as String;
+      views.add(path);
+      final older = item['items'] != null;
+      result[path] = switch (path) {
+        'saved' => {
+          'items': {
+            'ids': [older ? 'first' : 'said'],
+            if (!older) 'next': [1, 'said'],
+          },
+        },
+        'person:writer' => {
+          'postCount': 61,
+          'replyCount': 2,
+          'topics': ['work', 'money'],
+          'posts': {
+            'ids': ['second', 'first'],
+          },
+          'answers': {
+            'ids': ['again', 'said'],
+          },
+        },
+        'thread:first' => {
+          'total': 2,
+          'items': {
+            'ids': ['answer', 'again'],
+          },
+        },
+        _ => <String, dynamic>{},
+      };
+    }
+    return result;
+  }
+
   final List<Json> posts;
   final asked = <Json>[];
 
@@ -101,6 +141,10 @@ class _Site {
       'mutual': <String>[],
       'hasUnreadDirect': false,
       'posts': posts,
+      if (archive) ...{
+        'history92': history(request.url),
+        'saved': ['first', 'said'],
+      },
     });
   }
 }
@@ -113,6 +157,7 @@ Future<_Site> _start(
   Size size = const Size(390, 844),
   double scale = 1,
   bool nameless = false,
+  bool archive = false,
 }) async {
   t.view
     ..devicePixelRatio = 1
@@ -128,7 +173,7 @@ Future<_Site> _start(
   addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
   SharedPreferences.setMockInitialValues({});
   _device = await SharedPreferences.getInstance();
-  final site = _Site(posts ?? _talk);
+  final site = _Site(posts ?? _talk, archive: archive);
   final client = MockClient(site.handle);
   addTearDown(client.close);
   await _open(t, client);
@@ -206,6 +251,71 @@ Future<void> _finish(WidgetTester t) async {
 
 void main() {
   setUpAll(loadReviewFonts);
+
+  for (final width in [320.0, 390.0, 1150.0]) {
+    testWidgets(
+      'Separate history, linked dialogue, another discussion and saved cursor at $width',
+      (t) async {
+        final api = await _start(
+          t,
+          size: Size(width, 840),
+          archive: true,
+          posts: [
+            ..._talk,
+            {
+              ..._post(
+                'again',
+                'writer',
+                'سمعت رأيه واتفقنا نوضّح الموضوع سوا.',
+                hour: 7,
+                parent: 'first',
+              ),
+              'reply_to': 'answer',
+            },
+          ],
+        );
+        await _tap(t, find.text(_writer).first);
+        expect(api.views, contains('person:writer'));
+        expect(find.text('المنشورات · 61'), findsOneWidget);
+        expect(key('public-dialogue92'), findsOneWidget);
+        final card = key('public-dialogue92');
+        expect(
+          find.descendant(
+            of: card,
+            matching: find.text('كلمته لوحدنا وبهدوء.'),
+          ),
+          findsOneWidget,
+        );
+        await _tap(t, key('moment-next92'));
+        expect(
+          find.descendant(
+            of: card,
+            matching: find.text('اسأل عن مكان القهوة.'),
+          ),
+          findsOneWidget,
+        );
+        await _tap(t, key('moment-next92'));
+        await _tap(t, key('moment-thread92'));
+        expect(api.views, contains('thread:first'));
+        expect(key('live-thread'), findsOneWidget);
+        await _back(t);
+        expect(key('public-dialogue92'), findsOneWidget);
+        await _back(t);
+        await _tap(t, key('home-saved92'));
+        expect(api.views, contains('saved'));
+        expect(find.text('اسأل عن مكان القهوة.'), findsWidgets);
+        await _tap(t, key('history-older92'));
+        expect(
+          find.text('مديري شكر زميلي على شغلي قدّام الفريق.'),
+          findsWidgets,
+        );
+        await _tap(t, key('history-newer92'));
+        expect(find.text('اسأل عن مكان القهوة.'), findsWidgets);
+        expect(api.asked, isEmpty);
+        await _finish(t);
+      },
+    );
+  }
 
   testWidgets('Words stand beside a nickname and a drawing from the start', (
     t,
@@ -286,7 +396,16 @@ void main() {
         expect(key('first91'), findsOneWidget);
         // No choice is asked for here.
         expect(key('daily75-first'), findsNothing);
-        expect(find.text('لو كنت مكاني'), findsNothing);
+        // This is a shortcut, not a forced poll in the feed.
+        expect(key('home-place92'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: key('home-place92'),
+            matching: find.text('لو كنت مكاني'),
+          ),
+          findsOneWidget,
+        );
+        expect(key('home-saved92'), findsOneWidget);
         await _tap(t, key('invite91'));
         // The way in says nothing about who sent it.
         expect(Uri.parse(copied!.split('\n').last).path, '/');
@@ -342,10 +461,19 @@ void main() {
       expect(scene.top, lessThan(name.top));
       await _see(t, find.text('الإيجار زاد فجأة.'));
       expect(find.text('الإيجار زاد فجأة.'), findsOneWidget);
-      expect(find.text('اسأل عن مكان القهوة.'), findsNothing);
+      // A reply may be previewed in context above either tab. Its full
+      // card belongs in Replies alone.
+      final row = key('person91-row-said');
+      final answer = find.text('اسأل عن مكان القهوة.');
+      expect(
+        find.descendant(of: key('public-dialogue92'), matching: answer),
+        findsOneWidget,
+      );
+      expect(row, findsNothing);
       await _tap(t, key('person91-replies'));
-      await _see(t, find.text('اسأل عن مكان القهوة.'));
-      expect(find.text('اسأل عن مكان القهوة.'), findsOneWidget);
+      await _see(t, row);
+      expect(find.descendant(of: row, matching: answer), findsOneWidget);
+      expect(key('person91-row-second'), findsNothing);
 
       // One button holds the rest, and the way back is the page itself.
       await _tap(t, key('person91-more'));

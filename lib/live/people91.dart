@@ -373,8 +373,21 @@ class _PersonState91 extends ConsumerState<_Person91> {
             .where((e) => e.authorId == person && index.visible(e.id))
             .toList()
           ..sort(_byNewest);
-    final posts = own.where((e) => e.parent == null).toList();
-    final answers = own.where((e) => e.parent != null).toList();
+    final archive = state.history92?['person:$person'] as Json?;
+    List<Entry> part(String field, List<Entry> fallback) {
+      final ids = (archive?[field] as Json?)?['ids'] as List?;
+      if (ids == null) return fallback;
+      return [
+        for (final id in ids)
+          if (widget.board.entries[id] case final entry?) entry,
+      ];
+    }
+
+    final posts = part('posts', own.where((e) => e.parent == null).toList());
+    final answers = part(
+      'answers',
+      own.where((e) => e.parent != null).toList(),
+    );
     final nameless = ref.watch(_names91) == Names91.hidden;
     final second = replies ?? (posts.isEmpty && answers.isNotEmpty);
     final rows = second ? answers : posts;
@@ -386,7 +399,11 @@ class _PersonState91 extends ConsumerState<_Person91> {
     }
     final favourite = _listed91(
       context,
-      (counts.keys.toList()..sort((a, b) => counts[b]!.compareTo(counts[a]!)))
+      ((archive?['topics'] as List?)?.whereType<String>().where(
+                topics.containsKey,
+              ) ??
+              (counts.keys.toList()
+                ..sort((a, b) => counts[b]!.compareTo(counts[a]!))))
           .take(3)
           .map((t) => topics[t]!.label),
     );
@@ -434,10 +451,18 @@ class _PersonState91 extends ConsumerState<_Person91> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 700),
         child: ListView.builder(
-          key: PageStorageKey(('person91', person, second)),
+          key: PageStorageKey((
+            'person91',
+            person,
+            second,
+            (archive?[second ? 'answers' : 'posts'] as Json?)?['after'],
+          )),
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 32),
-          itemCount: rows.length + 1,
+          itemCount: rows.length + (archive != null && rows.length > 5 ? 2 : 1),
           itemBuilder: (context, i) {
+            if (i > rows.length) {
+              return _Pager92(second ? 'answers' : 'posts', footer: true);
+            }
             if (i > 0) {
               return _CirclePost(
                 key: ValueKey('person91-row-${rows[i - 1].id}'),
@@ -451,14 +476,30 @@ class _PersonState91 extends ConsumerState<_Person91> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _face(context, state, self, favourite),
+                _Conversations92(
+                  board: widget.board,
+                  person: person,
+                  hidden: nameless,
+                ),
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    tab(false, 'posts', context.tr('المنشورات'), posts.length),
-                    tab(true, 'replies', context.tr('الردود'), answers.length),
+                    tab(
+                      false,
+                      'posts',
+                      context.tr('المنشورات'),
+                      archive?['postCount'] as int? ?? posts.length,
+                    ),
+                    tab(
+                      true,
+                      'replies',
+                      context.tr('الردود'),
+                      archive?['replyCount'] as int? ?? answers.length,
+                    ),
                   ],
                 ),
                 const SizedBox(height: 12),
+                if (archive != null) _Pager92(second ? 'answers' : 'posts'),
                 if (rows.isEmpty) ...[
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 14),

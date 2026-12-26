@@ -216,7 +216,14 @@ class _LiveThreadState extends ConsumerState<_LiveThread> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _rootId == null
+      ? _screen92(context)
+      : _HistoryPane92(
+          'thread:$_rootId',
+          _screen92(context),
+          anchor: widget.entryId,
+        );
+  Widget _screen92(BuildContext context) {
     ref.listen(liveProvider, (_, next) => _available(next));
     final state = ref.watch(liveProvider);
     final board = state.board;
@@ -294,6 +301,12 @@ class _LiveThreadState extends ConsumerState<_LiveThread> {
 
   Widget _timeline(Community board, LiveState state) {
     final view = _LiveDiscussion(board, board.entries[_rootId]!, _numbers);
+    final history = state.history92?['thread:$_rootId'] as Json?;
+    final page = history?['items'] as Json?;
+    if (page != null && _branch == null) {
+      final shown = (page['ids'] as List).whereType<String>().toSet();
+      view.turns.removeWhere((r) => !shown.contains(r.id));
+    }
     final branch = _branch;
     final missingBranch =
         branch != null && (_branchLost || !board.entries.containsKey(branch));
@@ -350,6 +363,7 @@ class _LiveThreadState extends ConsumerState<_LiveThread> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (branch == null && history != null) const _Pager92('items'),
             if (!missingBranch)
               Padding(
                 padding: EdgeInsetsDirectional.fromSTEB(
@@ -382,6 +396,7 @@ class _LiveThreadState extends ConsumerState<_LiveThread> {
                   child: CustomScrollView(
                     key: ValueKey((
                       'live-reader',
+                      page?['after'],
                       selected.id,
                       branch,
                       _reselect,

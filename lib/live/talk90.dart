@@ -497,6 +497,7 @@ class _HelloState90 extends ConsumerState<_Hello90> {
               const _Away88(),
           ],
           if (writing) ...[
+            const _IntroNotice92(),
             _field(
               context,
               hint: guest
@@ -527,16 +528,13 @@ class _HelloState90 extends ConsumerState<_Hello90> {
                 child: Text(context.tr('مش دلوقتي')),
               ),
             const SizedBox(height: 6),
-            Text(
-              guest
-                  ? context.tr(
-                      'أول رسالة والردّ عليها بيعدّوا على غريب، وبعدهم كلامكم مشفّر بينكم إنتوا الاتنين.',
-                    )
-                  : said?['passed'] == true
-                  ? context.tr('عدّيتها، وهو مش هيعرف. تقدر تردّ في أي وقت.')
-                  : context.tr('مش هيعرف إنك قريتها غير لو ردّيت.'),
-              style: quiet.copyWith(fontSize: 13.5),
-            ),
+            if (!guest)
+              Text(
+                said?['passed'] == true
+                    ? context.tr('عدّيتها، وهو مش هيعرف. تقدر تردّ في أي وقت.')
+                    : context.tr('مش هيعرف إنك قريتها غير لو ردّيت.'),
+                style: quiet.copyWith(fontSize: 13.5),
+              ),
           ] else if (meet['talk'] == true)
             FilledButton.icon(
               key: const ValueKey('hello90-talk'),

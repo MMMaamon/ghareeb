@@ -803,12 +803,30 @@ class _OwnerState83 extends ConsumerState<_OwnerPanel83> {
         ]),
         style: TextStyle(color: c.onSurfaceVariant),
       ),
+      if (view['meetings92'] case final Json m)
+        Text(
+          context.tr(
+            'لقاءات بدأت {0} · اكتملت {1} · رسالة تعارف {2} · ردّ متبادل {3}',
+            [
+              number(m['starts'] as int),
+              number(m['completed'] as int),
+              number(m['sent'] as int),
+              number(m['answered'] as int),
+            ],
+          ),
+          key: const ValueKey('owner92-meetings'),
+          style: TextStyle(color: c.onSurfaceVariant),
+        ),
       if (view['strangers'] case final Json strangers)
         Text(
-          context.tr('غريب النهارده: كروت مفتوحة {0}، مقابلات {1}', [
-            number(strangers['open'] as int),
-            number(strangers['met'] as int),
-          ]),
+          view['meetings92'] != null
+              ? context.tr('كروت مفتوحة {0}', [
+                  number(strangers['open'] as int),
+                ])
+              : context.tr('غريب النهارده: كروت مفتوحة {0}، مقابلات {1}', [
+                  number(strangers['open'] as int),
+                  number(strangers['met'] as int),
+                ]),
           key: const ValueKey('owner89-strangers'),
           style: TextStyle(color: c.onSurfaceVariant),
         ),

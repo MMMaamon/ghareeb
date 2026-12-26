@@ -115,6 +115,7 @@ part 'dual69.dart';
 part 'welcome69.dart';
 part 'talk90.dart';
 part 'people91.dart';
+part 'history92.dart';
 part 'first90.dart';
 part 'place69.dart';
 part 'portrait69.dart';
@@ -477,7 +478,7 @@ class _WelcomeNetworkState extends ConsumerState<_WelcomeNetwork> {
             TextButton(
               key: const ValueKey('live-demo'),
               onPressed: () => openSite('/?demo=1'),
-              child: Text(context.tr('افتح التجربة المحلية')),
+              child: Text(context.tr('مجتمع تجريبي بشخصيات خيالية')),
             ),
           if (signed)
             TextButton(

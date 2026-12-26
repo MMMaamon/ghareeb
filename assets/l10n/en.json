@@ -3647,5 +3647,17 @@
   "اعرفه أكتر": "Get to know them",
   "الرسائل هتتفتح لما يتابعك هو كمان.": "Messages open once they follow you back.",
   "الصفحة الشخصية": "Profile",
-  "كل الأعضاء بيشوفوا مواقفك وردودك العامة، ولقبك ورسمتك جنبها. روابط الأسئلة الجاهزة والتحديات يقدر يفتحها أي شخص معاه الرابط.": "All members see your public stories and replies, with your nickname and drawing beside them. Anyone with a link to a preset question or challenge can open it."
+  "كل الأعضاء بيشوفوا مواقفك وردودك العامة، ولقبك ورسمتك جنبها. روابط الأسئلة الجاهزة والتحديات يقدر يفتحها أي شخص معاه الرابط.": "All members see your public stories and replies, with your nickname and drawing beside them. Anyone with a link to a preset question or challenge can open it.",
+  "صفحة أحدث": "Newer page",
+  "صفحة أقدم": "Older page",
+  "غريب بيحفظ رسالة التعارف والردّ عليها. التشفير من طرف لطرف بيبدأ بعدهم.": "Ghareeb stores the introduction and its reply. End-to-end encryption starts after these two messages.",
+  "مجتمع تجريبي بشخصيات خيالية": "Explore a demo with fictional people",
+  "نفس الاختيار، سببين مختلفين": "Same choice, two different reasons",
+  "كروت مفتوحة {0}": "Open cards {0}",
+  "لقاءات بدأت {0} · اكتملت {1} · رسالة تعارف {2} · ردّ متبادل {3}": "Started {0} · Completed {1} · Contacted {2} · Answered {3}",
+  "فتحوا موقف تاني لنفس الشخص {0} من {1}": "Opened another situation from the same person, {0} of {1}",
+  "كمّلوا الحوار في يوم تاني خلال أسبوع": "Continued the exchange on another day within a week",
+  "بنحسب المشاركات والمتابعات والردود، وهل شفت حوار وفتحت موقف تاني. أعداد مجمّعة من غير نصوص أو أسماء. إيقاف القياس بيمسح موافقتك وبيانات القياس.": "We count posts, follows and replies, and whether you saw a dialogue and opened another situation. Only totals are shown, without names or text. Opt out to delete consent and metrics.",
+  "جرّب موقف من غير حساب": "Try a situation without an account",
+  "إيه اللي فرّق معاك؟": "What made a difference to you?"
 }

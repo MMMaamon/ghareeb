@@ -488,7 +488,9 @@ const ghFeed = `${ghScope},
   ),
   focus(id, root_id, ref) AS (
     SELECT e.id, COALESCE(e.parent_id,e.id), e.reply_to FROM g47_entries e
-    WHERE (e.id=?3 /* extra-window */) AND ${ghWindowVisible('e')} AND ${ghRootReadable}
+    WHERE (e.id=?3 /* extra-window */
+      OR e.id IN (SELECT value FROM json_each(?4))
+      OR e.id IN (SELECT s.post FROM g47_saved s WHERE s.actor=?1 ORDER BY s.created_at DESC,s.post DESC LIMIT 100)) AND ${ghWindowVisible('e')} AND ${ghRootReadable}
   ),
   -- Keep new author updates, their roots and their visible source replies
   -- together, including when all three predate the ordinary feed windows.
@@ -625,6 +627,8 @@ const ghFeed = `${ghScope},
       WHERE peer.parent_id=e.id AND peer.author_id<>e.author_id
         AND peer.reply_to IS NULL AND ${ghVisible('peer')}
     ) END AS has_peer_reply,
+    CASE WHEN e.parent_id IS NULL THEN (SELECT COUNT(*) FROM g47_entries child
+      WHERE child.parent_id=e.id AND ${ghWindowVisible('child')}) END AS reply_count,
     s.post AS saved, i.kind AS impact, i.id AS impact_id, thanks.stamp AS thanked_at,
     w.post AS watched_root, e.rowid > w.after_entry AS after_watch
   FROM g47_entries e JOIN g47_members m ON m.id=e.author_id
@@ -672,7 +676,8 @@ const ghPeople = `${ghScope}
     SELECT target FROM g47_follows WHERE actor=?1
     UNION SELECT actor FROM (SELECT actor FROM g47_follows WHERE target=?1
                              ORDER BY created_at DESC LIMIT 50)
-    UNION SELECT ?
+    UNION SELECT ?2
+    UNION SELECT value FROM json_each(?3)
     ${typeof meets88 === 'function' ? 'UNION SELECT b FROM g88_talks WHERE a=?1 UNION SELECT a FROM g88_talks WHERE b=?1' : ''}
   ) AND m.id NOT IN (SELECT person FROM excluded)`;
 
@@ -689,12 +694,132 @@ function ghEchoResolved(row, byId) {
     (original.reply_to == null || byId.has(original.reply_to));
 }
 
+// Scoped history is independent of the front page. Never cache a previous
+// response on the device: each read resolves fresh permissions and exact IDs.
+// A small stack preserves a conversation opened from a profile or bookmark.
+const historySize92 = 96;
+const historyReadable92 = `${ghVisible('e')} AND ${ghRootReadable}`;
+const historyAuthor92 = `${historyReadable92}
+  AND (e.reply_to IS NULL OR EXISTS (SELECT 1 FROM g47_entries t
+    WHERE t.id=e.reply_to AND t.parent_id=e.parent_id AND ${ghVisible('t')}))`;
+
+async function history92(db, viewer, params) {
+  const request = params.get('history92');
+  const pages = {}, ids = new Set(), people = new Set(), queries = [], apply = [];
+  if (!request) return { pages, ids, people };
+  if (request.length > 3600) ghFail('gh_invalid');
+  let stack;
+  try { stack = JSON.parse(request); } catch { ghFail('gh_invalid'); }
+  if (!Array.isArray(stack) || stack.length > 4) ghFail('gh_invalid');
+  const read = (sql, args, use) => {
+    queries.push(db.prepare(sql).bind(viewer,...args));
+    apply.push(use);
+  };
+  // The timestamp and UUID are ordering bounds only. They grant no access.
+  function page(out, name, from, condition, args, clock, cursor) {
+    let bound = '';
+    if (cursor != null) {
+      if (!Array.isArray(cursor) || cursor.length!==2 || !Number.isSafeInteger(cursor[0])) ghFail('gh_invalid');
+      const n = args.length+2;
+      bound = `AND (${clock}, e.id) < (?${n}, ?${n+1})`;
+      args = [...args,cursor[0],ghId(cursor[1])];
+    }
+    read(`${ghScope} SELECT e.id,e.parent_id,e.reply_to,${clock} AS stamp FROM ${from}
+      WHERE ${condition} ${bound} ORDER BY ${clock} DESC,e.id DESC LIMIT ${historySize92+1}`, args, rows => {
+      const items = rows.slice(0,historySize92), last = items.at(-1);
+      for (const row of items) {
+        ids.add(row.id);
+        if (row.reply_to) ids.add(row.reply_to);
+      }
+      out[name]={ids:items.map(r=>r.id),after:cursor?.[1] ?? null,
+        next:rows.length>items.length?[last.stamp,last.id]:null};
+    });
+  }
+  for (const item of stack) {
+    if (!item || typeof item.key!=='string' || item.key.length>48 || Object.hasOwn(pages,item.key)) ghFail('gh_invalid');
+    const key=item.key;
+    const out = {};
+    if (key==='saved') {
+      page(out,'items','g47_saved s JOIN g47_entries e ON s.post=e.id',
+        `s.actor=?1 AND ${historyReadable92}`,[],'s.created_at',item.items);
+    } else if(key==='discover'){
+      // Independent of the number of *stories* published since a conversation.
+      // Per speaker, reserve a second distinct discussion with another person.
+      read(`${ghScope} SELECT e.id,e.author_id,e.parent_id,e.reply_to,t.author_id AS partner
+        FROM g47_entries e JOIN g47_entries t ON t.id=COALESCE(e.reply_to,e.parent_id)
+        WHERE e.parent_id IS NOT NULL AND e.author_id<>?1 AND e.author_id<>t.author_id
+        AND e.created_at>=?2 AND ${historyReadable92} AND ${ghVisible('t')}
+        ORDER BY e.created_at DESC,e.id DESC LIMIT 480`,[Date.now()-30*86400000],rows=>{
+          const pairs=new Map();
+          for (const row of rows) {
+            const pair=pairs.get(row.author_id);
+            if (!pair) pairs.set(row.author_id,[row]);
+            else if (pair.length===1 && pair[0].partner!==row.partner && pair[0].parent_id!==row.parent_id) pair.push(row);
+          }
+          for(const pair of [...pairs.values()].filter(p=>p.length===2).slice(0,16)){
+            for (const row of pair) {
+              ids.add(row.id);
+              if(row.reply_to)ids.add(row.reply_to);
+            }
+          }
+        });
+    } else if(key.startsWith('person:')) {
+      const person = ghId(key.slice(7));
+      people.add(person);
+      const mine = `e.author_id=?2 AND ${historyAuthor92}`;
+      read(`${ghScope} SELECT e.topic,COUNT(*) AS n,COUNT(e.parent_id) AS answers
+        FROM g47_entries e WHERE ${mine} GROUP BY e.topic ORDER BY n DESC,e.topic`,[person],rows=>{
+          out.topics=rows.map(r=>r.topic);
+          out.postCount=rows.reduce((n,r)=>n+r.n-r.answers,0);
+          out.replyCount=rows.reduce((n,r)=>n+r.answers,0);
+        });
+      page(out,'posts','g47_entries e',mine+' AND e.parent_id IS NULL',[person],'e.created_at',item.posts);
+      page(out,'answers','g47_entries e',mine+' AND e.parent_id IS NOT NULL',[person],'e.created_at',item.answers);
+      // Reserve an actual exchange in both directions, even for a prolific
+      // speaker. The client still checks every edge before showing a quote.
+      read(`${ghScope} SELECT e.id,t.id AS prompt,x.id AS answer FROM g47_entries e
+        JOIN g47_entries t ON t.id=COALESCE(e.reply_to,e.parent_id)
+        LEFT JOIN g47_entries x ON x.id=(SELECT a.id FROM g47_entries a WHERE a.reply_to=e.id
+          AND a.author_id=t.author_id AND a.parent_id=e.parent_id AND ${ghVisible('a')}
+          ORDER BY a.created_at DESC,a.id DESC LIMIT 1)
+        WHERE e.author_id=?2 AND t.author_id<>?2 AND ${historyReadable92} AND ${ghVisible('t')}
+        ORDER BY e.created_at DESC,e.id DESC LIMIT 12`,[person],rows=>{
+          for (const r of rows) {
+            ids.add(r.id);ids.add(r.prompt);if(r.answer)ids.add(r.answer);
+          }
+        });
+    } else if(key.startsWith('thread:')) {
+      const root=ghId(key.slice(7));
+      ids.add(root);
+      const anchor=item.anchor ? ghId(item.anchor) : root;
+      const replies=`e.parent_id=?2 AND ${historyReadable92}`;
+      read(`${ghScope} SELECT COUNT(*) AS n FROM g47_entries e WHERE ${replies}`,[root],rows=>{out.total=rows[0].n;});
+      // Show a deep-linked reply once, on the first page. The bound below
+      // excludes it on later pages, even if many newer replies were added.
+      page(out,'items','g47_entries e',replies+' AND e.id<>?3',[root,anchor],'e.created_at',item.items);
+      if(anchor!==root) {
+        read(`${ghScope} SELECT e.id,e.reply_to FROM g47_entries e WHERE e.id=?3 AND ${replies}`,
+          [root,anchor],rows=>{
+            if(!rows.length)return;
+            ids.add(anchor);
+            if(rows[0].reply_to)ids.add(rows[0].reply_to);
+            if(!item.items)out.items.ids.push(anchor);
+          });
+      }
+    } else ghFail('gh_invalid');
+    pages[key]=out;
+  }
+  if(queries.length) (await db.batch(queries)).forEach((r,i)=>apply[i](r.results));
+  return { pages, ids, people };
+}
+
 async function ghSnapshot(db, me, params) {
   const person = ghFocus(params, 'person');
   const post = ghFocus(params, 'post');
+  const archive = await history92(db,me.id,params);
   const [feed, people, blocks, received] = await db.batch([
-    db.prepare(typeof extraWindow72 === 'function' ? extraWindow72(ghFeed) : ghFeed).bind(me.id, person, post),
-    db.prepare(ghPeople).bind(me.id, person === me.id ? null : person),
+    db.prepare(typeof extraWindow72 === 'function' ? extraWindow72(ghFeed) : ghFeed).bind(me.id, person, post, JSON.stringify([...archive.ids])),
+    db.prepare(ghPeople).bind(me.id, person === me.id ? null : person, JSON.stringify([...archive.people].filter(p=>p!==me.id))),
     db.prepare(`SELECT m.id, m.avatar, m.tag, m.created_at FROM g47_blocks b
                 JOIN g47_members m ON b.target=m.id WHERE b.actor=?`).bind(me.id),
     db.prepare(ghReceived).bind(me.id),
@@ -741,7 +866,7 @@ async function ghSnapshot(db, me, params) {
       id: row.id, author_id: row.author_id, topic: row.topic, kind: row.kind,
       body: row.body, intent: row.intent, created_at: ghDate(row.created_at),
       parent_id: row.parent_id, helpful: 0, voted: false,
-      ...(row.parent_id === null ? {has_peer_reply: !!row.has_peer_reply} : {}),
+      ...(row.parent_id === null ? {has_peer_reply: !!row.has_peer_reply,reply_count:row.reply_count} : {}),
       ...(linked ? { quote_id: source.id } : row.has_quote ? { quote_unavailable: true } : {}),
       ...(missing ? { reply_target_unavailable: true } : { reply_to: row.reply_to }),
     };
@@ -765,7 +890,13 @@ async function ghSnapshot(db, me, params) {
                     effect: item.kind, thanked: item.thanked_at != null, created_at: ghDate(item.created_at) });
   }
   activity.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  for(const view of Object.values(archive.pages)){
+    for(const field of ['posts','answers','items']){
+      if(view[field])view[field].ids=view[field].ids.filter(id=>byId.has(id));
+    }
+  }
   return {
+    history92:archive.pages,
     signedIn: true, me: ghProfile(me), members: [...members.values()],
     blocked: blocks.results.map(ghProfile), post_intents: true, posts,
     following, mutual, ...(talks.length ? { talks } : {}), saved, watched, activity: activity.slice(0, 80),

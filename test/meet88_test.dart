@@ -487,6 +487,11 @@ void main() {
       await _see(t, key('meeting88-face'));
       expect(key('meeting88-face'), findsOneWidget);
       await _see(t, key('hello90-words'));
+      expect(key('intro-privacy92'), findsOneWidget);
+      expect(
+        t.getBottomLeft(key('intro-privacy92')).dy,
+        lessThanOrEqualTo(t.getTopLeft(key('hello90-words')).dy),
+      );
       await t.enterText(key('hello90-words'), 'أهلًا بيك.');
       await t.pumpAndSettle();
       await _tap(t, key('hello90-send'));
@@ -555,6 +560,11 @@ void main() {
     expect(find.text('ابعتله أول رسالة.'), findsOneWidget);
     await _tap(t, key('stranger90-line'));
     expect(key('meeting88'), findsOneWidget);
+    expect(key('intro-privacy92'), findsOneWidget);
+    expect(
+      t.getBottomLeft(key('intro-privacy92')).dy,
+      lessThanOrEqualTo(t.getTopLeft(key('hello90-words')).dy),
+    );
     await t.enterText(key('hello90-words'), '  سؤال عن الشغل.  ');
     await t.pumpAndSettle();
     await _tap(t, key('hello90-send'));
@@ -647,7 +657,16 @@ void main() {
     expect(line.bottom, lessThan(post.top));
     // The first post is read without scrolling.
     expect(post.bottom, lessThan(500));
-    expect(find.text('لو كنت مكاني'), findsNothing);
+    // This is a shortcut, not a forced poll in the feed.
+    expect(key('home-place92'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: key('home-place92'),
+        matching: find.text('لو كنت مكاني'),
+      ),
+      findsOneWidget,
+    );
+    expect(key('home-saved92'), findsOneWidget);
     expect(find.text('الغرباء شايفينك إزاي'), findsNothing);
     await _questions(t);
     await _see(t, key('stranger88-open'));

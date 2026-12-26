@@ -322,6 +322,13 @@ class _LaunchState75 extends ConsumerState<_Launch75> {
                       stats['total'].toString(),
                     ]),
                   ),
+                  if (stats['eligible92'] is int && stats['opened92'] is int)
+                    Text(
+                      context.tr('فتحوا موقف تاني لنفس الشخص {0} من {1}', [
+                        _num88(stats['opened92']),
+                        _num88(stats['eligible92']),
+                      ]),
+                    ),
                   for (final e in {
                     'stories': context.tr('نشروا موقف'),
                     'replies': context.tr('كتبوا ردّ'),
@@ -329,6 +336,10 @@ class _LaunchState75 extends ConsumerState<_Launch75> {
                     'follows': context.tr('تابعوا شخص'),
                     'answered': context.tr('وصلهم ردّ خلال ٢٤ ساعة'),
                     'exchanged': context.tr('رجعوا وردّوا على اللي جاوبهم'),
+                    if (stats['returned92'] is int)
+                      'returned92': context.tr(
+                        'كمّلوا الحوار في يوم تاني خلال أسبوع',
+                      ),
                   }.entries)
                     Padding(
                       padding: const EdgeInsets.only(top: 14),

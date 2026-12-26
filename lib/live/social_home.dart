@@ -155,10 +155,14 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
           2 => _activity(s),
           3 => const _LiveInbox(),
           4 => _account(s),
-          5 => _Discover67(
-            hidden: hidden,
-            onTopic: pick,
-            onWaiting: () => pick(null),
+          1 => _HistoryPane92('saved', _timeline(s)),
+          5 => _HistoryPane92(
+            'discover',
+            _Discover67(
+              hidden: hidden,
+              onTopic: pick,
+              onWaiting: () => pick(null),
+            ),
           ),
           _ => _timeline(s),
         },
@@ -375,6 +379,8 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
   Widget _timeline(LiveState s) {
     final b = s.board!;
     final bookmarks = page == 1;
+    final savedPage = (s.history92?['saved'] as Json?)?['items'] as Json?;
+    final stored = savedPage?['ids'] as List?;
     final enhanced = _community72(ref);
     final recent = enhanced && !bookmarks && mode == _FeedMode.recent;
     final latestReplies = recent
@@ -528,10 +534,16 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             practice
         ? <Entry>[]
         : bookmarks
-        ? ([
-            for (final id in s.saved)
-              if (b.entries[id] case final item?) item,
-          ]..sort((a, b) => b.created.compareTo(a.created)))
+        ? (stored == null
+              ? ([
+                  for (final id in s.saved)
+                    if (b.entries[id] case final item?) item,
+                ]..sort((a, b) => b.created.compareTo(a.created)))
+              : [
+                  for (final id in stored)
+                    if (s.saved.contains(id) && b.entries[id] != null)
+                      b.entries[id]!,
+                ])
         : b.threads
               .where(
                 (e) =>
@@ -865,7 +877,31 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
             ),
           // People's own words fill this page. Questions have one door, in
           // Explore, and an empty page asks for the first words instead.
-          if (strange) const _Stranger88(line: true),
+          if (strange) ...[
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                TextButton.icon(
+                  key: const ValueKey('home-place92'),
+                  onPressed: () => _openPlace69(context),
+                  icon: const SizedBox(
+                    width: 35,
+                    height: 28,
+                    child: CharacterScene.invite(),
+                  ),
+                  label: Text(context.tr('لو كنت مكاني')),
+                ),
+                TextButton.icon(
+                  key: const ValueKey('home-saved92'),
+                  onPressed: () => go(1),
+                  icon: const Icon(Icons.bookmark_outline_rounded, size: 19),
+                  label: Text(context.tr('المحفوظات')),
+                ),
+              ],
+            ),
+            const _Stranger88(line: true),
+          ],
           if (beforeFirst && (cold || !strange)) ...[
             const SizedBox(height: 10),
             if (cold)
@@ -1241,6 +1277,7 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
         key: PageStorageKey((
           'live-feed',
           page,
+          bookmarks ? (savedPage?['after']) : null,
           mode,
           topic,
           query,
@@ -1259,9 +1296,21 @@ class _SocialHomeState extends ConsumerState<_SocialHome> {
           w < 420 ? 12 : 18,
           32 + MediaQuery.textScalerOf(context).scale(34),
         ),
-        itemCount: count == 0 ? 2 : count + (sparse ? 2 : 1),
+        itemCount: count == 0
+            ? 2
+            : count +
+                  (sparse || (bookmarks && stored != null && count > 5)
+                      ? 2
+                      : 1),
         itemBuilder: (context, i) {
-          if (i == 0) return heading;
+          if (bookmarks && stored != null && count > 5 && i > count) {
+            return const _Pager92('items', footer: true);
+          }
+          if (i == 0) {
+            return bookmarks && stored != null
+                ? Column(children: [heading, const _Pager92('items')])
+                : heading;
+          }
           if (cold || count > 0 && i > count) {
             return Padding(
               padding: const EdgeInsets.only(top: 10),
