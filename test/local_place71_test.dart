@@ -333,6 +333,12 @@ void main() {
         expect(key('place-change71-$answer'), findsOneWidget);
         expect(_decisions(w, 'friend'), hasLength(3));
         expect(find.text(_reason), findsOneWidget);
+        expect(key('place-decision93'), findsOneWidget);
+        expect(find.text('غيّرت اختيارك بعد التفصيلة الجديدة'), findsOneWidget);
+        await _tap(t, 'place-filter93-3');
+        expect(key('place-change71-$answer'), findsOneWidget);
+        expect(find.text(_reason), findsOneWidget);
+        await _tap(t, 'place-filter93-0');
         await saveReview(t, 'local-changes71-$variant');
         await _tap(t, 'place-withdraw71');
         await _tap(t, 'live-confirm');

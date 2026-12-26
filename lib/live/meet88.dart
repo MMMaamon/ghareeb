@@ -923,12 +923,16 @@ class _MeetState88 extends ConsumerState<_Meet88> {
           ),
         ),
         if (showing)
-          Text(
-            right
-                ? context.tr('توقّعك طلع في مكانه.')
-                : context.tr('طلع بيشوفها بشكل تاني.'),
-            style: TextStyle(color: c.onSurfaceVariant, height: 1.6),
-          )
+          Text(switch ((right, rounds.last['mine'] == truth)) {
+            (true, true) => context.tr('توقّعت صح، واخترتوا نفس التصرّف.'),
+            (true, false) => context.tr('توقّعت صح، واختيارك كان مختلف.'),
+            (false, true) => context.tr(
+              'اتّفقتوا في التصرّف، رغم إن توقّعك كان مختلف.',
+            ),
+            (false, false) => context.tr(
+              'اختيارك وتوقّعك الاتنين مختلفين عن تصرّفه.',
+            ),
+          }, style: TextStyle(color: c.onSurfaceVariant, height: 1.6))
         else if (at == 0 &&
             local == null &&
             (mine == null || now['own'] != null))
@@ -1318,6 +1322,11 @@ class _Finale88 extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
+        _Recap93(
+          key: ValueKey('recap93-${meet['id']}'),
+          meet: meet,
+          local: local != null,
+        ),
         if (local == null) ...[
           _Hello90(key: ValueKey(meet['id']), meet: meet),
           const SizedBox(height: 12),
@@ -1515,10 +1524,67 @@ class _JoinAfter88 extends ConsumerWidget {
   );
 }
 
+/// Keep the original index for reporting, even when only one turn is open.
+class _Recap93 extends StatefulWidget {
+  const _Recap93({super.key, required this.meet, required this.local});
+  final Json meet;
+  final bool local;
+  @override
+  State<_Recap93> createState() => _RecapState93();
+}
+
+class _RecapState93 extends State<_Recap93> {
+  int? selected;
+  @override
+  Widget build(BuildContext context) {
+    final rounds = _tieItems(widget.meet['rounds']);
+    final ids = [
+      for (final (i, r) in rounds.indexed)
+        if (placeRounds69.containsKey(r['scene'])) i,
+    ];
+    if (ids.isEmpty) return const SizedBox.shrink();
+    bool together(int i) => rounds[i]['mine'] == rounds[i]['truth'];
+    final at = ids.contains(selected)
+        ? selected!
+        : ids
+                  .where((i) => !together(i) && rounds[i]['why'] != null)
+                  .firstOrNull ??
+              ids.where((i) => rounds[i]['why'] != null).firstOrNull ??
+              ids.first;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 6,
+          alignment: WrapAlignment.center,
+          children: [
+            for (final i in ids)
+              ChoiceChip(
+                key: ValueKey('recap93-turn-$i'),
+                selected: at == i,
+                showCheckmark: false,
+                label: Text(
+                  together(i)
+                      ? context.tr('{0} · اتّفقنا', [_num88(i + 1)])
+                      : context.tr('{0} · اختلفنا', [_num88(i + 1)]),
+                ),
+                onSelected: (_) => setState(() => selected = i),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        _MeetRounds88(meet: widget.meet, only: at, local: widget.local),
+      ],
+    );
+  }
+}
+
 /// The three situations side by side, for either of the two.
 class _MeetRounds88 extends StatelessWidget {
-  const _MeetRounds88({required this.meet});
+  const _MeetRounds88({required this.meet, this.only, this.local = false});
   final Json meet;
+  final int? only;
+  final bool local;
 
   @override
   Widget build(BuildContext context) {
@@ -1548,48 +1614,49 @@ class _MeetRounds88 extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (final (i, r) in _tieItems(meet['rounds']).indexed)
-          if (placeRounds69[r['scene']] case final question?)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Paper(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      context.tr(question.prompt),
-                      style: TextStyle(
-                        color: c.onSurfaceVariant,
-                        height: 1.6,
-                        fontSize: 15,
+          if (only == null || i == only)
+            if (placeRounds69[r['scene']] case final question?)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Paper(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        context.tr(question.prompt),
+                        style: TextStyle(
+                          color: c.onSurfaceVariant,
+                          height: 1.6,
+                          fontSize: 15,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    line(
-                      guest ? context.tr('هو') : context.tr('إنت'),
-                      context.tr(question.choices[r['truth'] as int]),
-                      strong: true,
-                    ),
-                    line(
-                      guest ? context.tr('إنت') : context.tr('هو'),
-                      context.tr(question.choices[r['mine'] as int]),
-                    ),
-                    line(
-                      guest ? context.tr('توقّعك') : context.tr('توقّعه ليك'),
-                      context.tr(question.choices[r['guess'] as int]),
-                    ),
-                    if (r['why'] case final String why)
-                      _Why88(
-                        why,
-                        quiet: !guest,
-                        own: !guest,
-                        meet: meet,
-                        part: i,
+                      const SizedBox(height: 4),
+                      line(
+                        guest ? context.tr('هو') : context.tr('إنت'),
+                        context.tr(question.choices[r['truth'] as int]),
+                        strong: true,
                       ),
-                  ],
+                      line(
+                        guest ? context.tr('إنت') : context.tr('هو'),
+                        context.tr(question.choices[r['mine'] as int]),
+                      ),
+                      line(
+                        guest ? context.tr('توقّعك') : context.tr('توقّعه ليك'),
+                        context.tr(question.choices[r['guess'] as int]),
+                      ),
+                      if (r['why'] case final String why)
+                        _Why88(
+                          why,
+                          quiet: local || !guest,
+                          own: !guest,
+                          meet: local ? null : meet,
+                          part: i,
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
       ],
     );
   }

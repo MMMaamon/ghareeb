@@ -116,6 +116,7 @@ part 'welcome69.dart';
 part 'talk90.dart';
 part 'people91.dart';
 part 'history92.dart';
+part 'voices93.dart';
 part 'first90.dart';
 part 'place69.dart';
 part 'portrait69.dart';

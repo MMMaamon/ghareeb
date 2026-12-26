@@ -219,7 +219,7 @@ async function mine86(env, me, now) {
     db.prepare(`SELECT id,topic,kind,body,intent,parent_id,reply_to,created_at FROM g47_entries
       WHERE author_id=? AND body IS NOT NULL ORDER BY created_at`).bind(me.id),
     db.prepare(`SELECT kind,scope,data,created_at FROM g72_items WHERE actor=? AND kind IN ('roundQuestion','roundAnswer',
-      'roundComment','roundBallot','dailyNote','dailyPrefs','dailyAvatar','safetyPrefs','extraLater') ORDER BY created_at`).bind(me.id),
+      'roundComment','roundBallot','dailyNote','dailyPrefs','dailyAvatar','safetyPrefs','extraLater','favorite93') ORDER BY created_at`).bind(me.id),
     db.prepare('SELECT target,created_at FROM g47_follows WHERE actor=? ORDER BY created_at').bind(me.id),
     db.prepare('SELECT target FROM g47_blocks WHERE actor=?').bind(me.id),
     db.prepare('SELECT post,created_at FROM g47_saved WHERE actor=? ORDER BY created_at').bind(me.id),

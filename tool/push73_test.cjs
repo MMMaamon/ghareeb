@@ -155,3 +155,25 @@ test('Unavailable delivery never rolls back the message; retries are bounded, ex
   await a.send(b,'لما ترجع بالسلامة ابقى طمّني.');
   assert.equal(requests.length,1);
 });
+
+test('Outcome push respects the per-answer switch and the discussion category independently',async t=>{
+  const {a,b,member,subscribe,requests}=await setup(t);
+  const c=await member('push3'),d=await member('push4');
+  const scenario=randomUUID();
+  await a.submit({op:'place69',task:'create',id:scenario,
+    prompt:'لو صاحبك طلب رأيك في قراره هتتكلم معاه دلوقتي ولا هتستنى؟',
+    choices:['هسأله عن ظروفه','هستنى شوية']});
+  for(const actor of [b,c,d]){
+    await actor.submit({op:'place69',task:'answer',scenario,vote:0,
+      action:'هسأله عن ظروفه في الوقت اللي يناسبه',why:'عايز أسمع منه الأول'});
+  }
+  const id=(await b.board()).place69.rounds[scenario].find(r=>r.member===b.id).id;
+  await subscribe(b,endpoint);await subscribe(c,other);await subscribe(d,endpoint2);
+  await b.submit({op:'place69',task:'result93',scenario,id,enabled:false});
+  await c.submit({op:'safety67',choice:'quietWatch',enabled:true});
+  assert.equal(requests.length,0);
+  const result='القرار اتغير لما اتكلمنا بالتفصيل';
+  await a.submit({op:'return70',scenario,action:'اتقابلنا بعد الشغل وسمعته',result});
+  assert.deepEqual(requests.map(r=>r.url),[endpoint2]);
+  assert(!JSON.stringify(requests).includes(result));
+});

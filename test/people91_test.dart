@@ -252,6 +252,53 @@ Future<void> _finish(WidgetTester t) async {
 void main() {
   setUpAll(loadReviewFonts);
 
+  testWidgets(
+    'Read the same voice in two contexts and ask on the original reply without publishing',
+    (t) async {
+      final api = await _start(
+        t,
+        size: const Size(390, 844),
+        posts: [
+          ..._talk,
+          {
+            ..._post(
+              'shared',
+              'writer',
+              'قلت له هرد عليك بكرة.',
+              topic: 'life',
+              hour: 8,
+              parent: 'own',
+            ),
+            'intent': 'disagree',
+          },
+        ],
+      );
+      await _tap(t, key('nav-discover67'));
+      final card = key('voices93');
+      expect(
+        find.descendant(of: card, matching: find.text('قلت له هرد عليك بكرة.')),
+        findsOneWidget,
+      );
+      await _tap(t, key('voice-other93'));
+      expect(
+        find.descendant(of: card, matching: find.text('اسأل عن مكان القهوة.')),
+        findsOneWidget,
+      );
+      await _tap(t, key('voice-profile93'));
+      await _tap(t, key('lens93-together'));
+      expect(key('watch93-own'), findsOneWidget);
+      await _tap(t, key('lens93-different'));
+      await _tap(t, key('moment-ask93'));
+      expect(key('live-composer'), findsOneWidget);
+      expect(
+        find.text('إيه اللي حابب تفهمه عن التصرّف ده أو ردّ فعل الطرف التاني؟'),
+        findsWidgets,
+      );
+      expect(api.asked, isEmpty);
+      await _finish(t);
+    },
+  );
+
   for (final width in [320.0, 390.0, 1150.0]) {
     testWidgets(
       'Separate history, linked dialogue, another discussion and saved cursor at $width',
@@ -271,6 +318,7 @@ void main() {
                 parent: 'first',
               ),
               'reply_to': 'answer',
+              'intent': 'rethink',
             },
           ],
         );
@@ -279,6 +327,19 @@ void main() {
         expect(find.text('المنشورات · 61'), findsOneWidget);
         expect(key('public-dialogue92'), findsOneWidget);
         final card = key('public-dialogue92');
+        expect(key('favorite93'), findsOneWidget);
+        expect(key('lens93-supported'), findsNothing);
+        await _tap(t, key('lens93-changed'));
+        expect(
+          find.descendant(
+            of: card,
+            matching: find.text('سمعت رأيه واتفقنا نوضّح الموضوع سوا.'),
+          ),
+          findsOneWidget,
+        );
+        expect(key('watch93-first'), findsOneWidget);
+        expect(key('moment-next92'), findsNothing);
+        await _tap(t, key('lens93-all'));
         expect(
           find.descendant(
             of: card,

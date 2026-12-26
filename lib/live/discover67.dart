@@ -248,7 +248,9 @@ class _Discover67State extends ConsumerState<_Discover67> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const _Favorites93(),
                 _Meet69(links: !strange),
+                _Voices93(hidden: widget.hidden),
                 const SizedBox(height: 8),
                 if (_groupsOn87(ref)) ...[
                   const _GroupsDoor87(),

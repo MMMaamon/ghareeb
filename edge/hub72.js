@@ -100,7 +100,7 @@ function feedQueries75(db, me, snapshot) {
                                WHERE json_extract(j.value,'$.member')=?1))),
       answered(id) AS MATERIALIZED (${openRounds75})
       SELECT * FROM g72_items WHERE kind<'roundAnswer' AND kind NOT IN ('gate75','invite75')
-        AND (kind NOT IN ('journey75','dailyPrefs','extraLater','extraWatch') OR actor=?1)
+        AND (kind NOT IN ('journey75','dailyPrefs','extraLater','extraWatch','favorite93') OR actor=?1)
         AND (kind<>'extraInvite' OR actor=?1 OR target=?1)
       UNION ALL SELECT r.* FROM answered a CROSS JOIN g72_items r INDEXED BY g72_scope
         WHERE r.scope=a.id AND r.kind IN ('roundAnswer','roundComment')
@@ -121,6 +121,7 @@ function feedQueries75(db, me, snapshot) {
         ('roundQuestion','dailyNote','tiesLink','tiesRoom','extraInvite','safetyCase')
       UNION SELECT target FROM g72_items WHERE kind IN ('tiesLink','extraInvite','safetyCase')
         OR (kind='roundFlag' AND actor=?2)
+      UNION SELECT target FROM g72_items WHERE actor=?2 AND kind='favorite93'
       UNION SELECT j.value FROM g72_items r,json_each(r.data,'$.muted') j
         WHERE r.kind='dailyPrefs' AND r.actor=?2)
       SELECT id,avatar,tag,created_at FROM g47_members WHERE id IN (SELECT id FROM relevant)`).bind(users,me.id),
@@ -248,6 +249,14 @@ async function feed72(env,me,params) {
   c.feed.activity.sort((a,b)=>b.created_at.localeCompare(a.created_at));
   c.feed.activity=c.feed.activity.slice(0,80);
   roundTrim72(c,params);
+  // A private bookmark is never a relationship, an alert or a message grant.
+  const known=new Set(c.feed.members.map(m=>m.id));
+  c.feed.safety67.favorites93=c.rows
+    .filter(r=>r.kind==='favorite93'&&r.actor===c.me&&c.visible(r.target))
+    .sort((a,b)=>b.created_at-a.created_at).map(r=>{
+      if(!known.has(r.target))c.feed.members.push(c.members.get(r.target));
+      return r.target;
+    });
   return c.feed;
 }
 
@@ -332,6 +341,10 @@ async function mutateOnce72(env,me,input,now,repeated) {
       if(removing){
         if(!c.members.has(member))ghFail('gh_missing',404);
         tiesRevoke72(c,member,op==='block');
+        if(op==='block'){
+          c.remove('favorite93',user+'/'+member);
+          c.remove('favorite93',member+'/'+user);
+        }
         if(op==='block')for(const step of [...roomBlock87(db,user,member),meetBlock88(db,user,member)])c.write(step);
         // Leaving somebody ends what they said in private too.
         c.write(meetLeave90(db,user,member));
@@ -379,7 +392,7 @@ async function mutateOnce72(env,me,input,now,repeated) {
       if(input.task==='answer'){await commitAnswer(c,input.scenario);committed=true;}
       if(input.task==='vote'){await castBallot81(c,input);committed=true;}
       broadcast=input.task==='report'?await hold81(c,'round:'+ghId(input.id??input.scenario))
-        :!['hide','vote','unvote'].includes(input.task);
+        :!['hide','vote','unvote','result93'].includes(input.task);
       if(!broadcast){
         c.notify.clear();c.notify.add(user);
         if(input.task==='report')for(const id of c.admins)c.notify.add(id);
@@ -398,7 +411,9 @@ async function mutateOnce72(env,me,input,now,repeated) {
     default:ghFail('gh_invalid');
   }
   if(!committed && c.changed)await c.commit();
-  if(['watch71','later','dismissOpinion'].includes(op) ||
+  if((op==='safety67' && input.choice==='favorite93') ||
+      (op==='place69' && input.task==='result93') ||
+      ['watch71','later','dismissOpinion'].includes(op) ||
       (op==='safety67' && input.choice==='inspect')){
     c.notify.clear();c.notify.add(user);
   }

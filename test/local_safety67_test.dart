@@ -66,6 +66,33 @@ void main() {
     post = publish('قبل ما أكتب كلامه سألته ينفع أنشره ولا لأ.');
   });
 
+  test(
+    'Private bookmarks belong to one viewer and a block clears both lists',
+    () {
+      void mark(String from, String to) => act(from, 'safety67', {
+        'member': to,
+        'choice': 'favorite93',
+        'enabled': true,
+      });
+      List<Object?> saved(String id) {
+        w.useExample(id);
+        return ((w.feed()['safety67'] as Json)['favorites93'] as List)
+            .cast<Object?>();
+      }
+
+      mark(a, b);
+      mark(a, b);
+      expect(saved(a), [b]);
+      expect(saved(b), isEmpty);
+      mark(b, a);
+      act(a, 'block', {'member': b, 'enabled': true});
+      expect(() => mark(a, b), denied('gh_missing'));
+      act(a, 'block', {'member': b, 'enabled': false});
+      expect(saved(b), isEmpty);
+      expect(saved(a), isEmpty);
+    },
+  );
+
   test('reporter can rehearse review only for a reported fictional turn', () {
     expect(() => review(a, 'hide'), denied('gh_missing'));
     report(a, post);

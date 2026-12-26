@@ -64,6 +64,33 @@ Future<void> tap(WidgetTester t, String id) async {
 
 void main() {
   final denied = throwsA(isA<CommunityError>());
+  test('Result alerts are per answer, private and do not hide outcomes', () {
+    final w = LocalWorld.seeded(), owner = w.viewer;
+    final id = create(w);
+    final first = vote(w, id, 1);
+    final request = {
+      'op': 'place69',
+      'task': 'result93',
+      'scenario': id,
+      'id': first,
+      'enabled': false,
+    };
+    w.mutate(request);
+    expect(jsonEncode(w.placeView69()), contains('quietResult93'));
+    w.useExample(owner);
+    expect(jsonEncode(w.placeView69()), isNot(contains('quietResult93')));
+    expect(() => w.mutate(request), denied);
+    w.mutate(update(id, first));
+    w.useExample(w.examples[1]);
+    expect(outcome(w, id)?['result'], result);
+    expect(
+      (w.feed()['activity'] as List).whereType<Json>().where(
+        (r) => r['kind'] == 'placeReturn' && r['scenario'] == id,
+      ),
+      isEmpty,
+    );
+    expect(() => w.mutate(request), denied);
+  });
   test(
     'only host after a visible answer can publish one separate, validated update',
     () {
@@ -222,6 +249,12 @@ void main() {
         await t.pumpAndSettle();
         await tap(t, 'place-preview69');
         await tap(t, 'place-send69');
+        final alert = key('place-result93');
+        expect(alert, findsOneWidget);
+        await tap(t, 'place-result93');
+        expect(t.widget<SwitchListTile>(alert).value, isFalse);
+        await tap(t, 'place-result93');
+        expect(t.widget<SwitchListTile>(alert).value, isTrue);
         if (phone) await tap(t, 'dual69-side-0');
         expect(key('place-waiting70'), findsNothing);
         expect(find.text(advice), phone ? findsOneWidget : findsNWidgets(2));

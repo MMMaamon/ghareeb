@@ -198,8 +198,14 @@ async function member(browser, dispatch, subject, trace, { person, guest = false
         assert.equal(response.status, 200, data.error);
         assert.match(response.headers.get('cache-control') ?? '', /no-store/);
         if (req.method() === 'GET') {
-          if (url.pathname === '/api/community') board = data;
-          else if (data.messages) {
+          if (url.pathname === '/api/community') {
+            // Match the client on a conditional refresh. A "same" reply
+            // carries no snapshot and can arrive while the other tab registers.
+            if (data.same === true) {
+              assert.equal(data.signedIn, true);
+              assert.ok(board?.me && session);
+            } else board = data;
+          } else if (data.messages) {
             phase = 'incoming envelopes';
             assert.ok(data.channel && publicKey.test(data.pub));
             for (const message of data.messages) {
@@ -555,6 +561,17 @@ hostedTest('two hosted Flutter members share a thread, follow one another and ex
   const answer = await b.publish(reply, true);
   assert.equal(answer.parent_id, root.id);
   await b.profile(a.board.me, false);
+  if (b.board.safety67?.favorites93) {
+    await b.tap(/^احفظ الشخصية$/);
+    await b.see('في قائمتي الخاصة');
+    assert.deepEqual(b.board.safety67.favorites93, [a.board.me.id]);
+    assert.deepEqual(b.board.following, []);
+    assert.deepEqual(b.board.mutual, []);
+    await b.tap(/^في قائمتي الخاصة$/);
+    await b.until(() => b.board.safety67.favorites93.length === 0, 'remove private profile bookmark');
+    await b.tap(/^احفظ الشخصية$/);
+    await b.see('في قائمتي الخاصة');
+  }
   await b.follow();
   assert.deepEqual(b.board.following, [a.board.me.id]);
   assert.deepEqual(b.board.mutual, []);
@@ -564,6 +581,11 @@ hostedTest('two hosted Flutter members share a thread, follow one another and ex
   await a.refresh();
   assert.ok((await a.see(reply)).includes(b.board.me.name));
   assert.deepEqual(a.board.saved, []);
+  if (a.board.safety67?.favorites93) {
+    assert.deepEqual(a.board.safety67.favorites93, []);
+    assert(!a.board.activity.some(event => event.kind === 'favorite93'));
+    t.diagnostic('Profile saved, removed and restored with no follow or alert.');
+  }
   if (a.board.extended72) {
     assert.deepEqual(a.board.my_impacts, {});
     const received = a.board.activity.filter(ev => ev.kind === 'impact' && ev.post === root.id);

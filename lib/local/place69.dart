@@ -413,6 +413,23 @@ extension LocalPlace69 on LocalWorld {
     final mine = _placeRows69(
       questions,
     ).where((r) => r['scenario'] == scenario && r['member'] == viewer).toList();
+    if (task == 'result93') {
+      final answer = mine
+          .where((r) => r['answer'] == null && r['id'] == input['id'])
+          .firstOrNull;
+      if (question == null ||
+          answer == null ||
+          (place69['prompt:$scenario'] as Json?)?['return70'] != null) {
+        throw const CommunityError('gh_missing');
+      }
+      final row = place69[answer['id']] as Json;
+      if (_actionEnabled(input)) {
+        row.remove('quietResult93');
+      } else {
+        row['quietResult93'] = true;
+      }
+      return;
+    }
     if (task == 'second' || task == 'withdrawSecond') {
       _second71(input, scenario, question, mine);
       return;
@@ -577,6 +594,9 @@ extension LocalPlace69 on LocalWorld {
           if (answer['created_at'] is String)
             'created_at': answer['created_at'],
           if (answer['sample'] == true) 'sample': true,
+          if (owner == viewer &&
+              (place69[answer['id']] as Json?)?['quietResult93'] == true)
+            'quietResult93': true,
           'comments': comments,
         });
       }

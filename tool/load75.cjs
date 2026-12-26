@@ -58,7 +58,8 @@ async function timed(action) {
 }
 
 async function measure(db, clients, members, t) {
-  const feed = [], writes = [];
+  const feed = [], writes = [], discovery = [];
+  const view = '?history92='+encodeURIComponent(JSON.stringify([{key:'discover'}]));
   const size = await db.prepare(`SELECT (SELECT count(*) FROM g47_members) members,
     (SELECT count(*) FROM g47_entries) entries,(SELECT count(*) FROM g47_follows) follows`).first();
   assert.deepEqual(size, { members, entries: members*2-4, follows: members });
@@ -71,6 +72,13 @@ async function measure(db, clients, members, t) {
       assert.ok(board.posts.some(post => post.kind === 'story'));
       assert.ok(board.posts.some(post => post.kind === 'reply'));
     }))));
+    discovery.push(await timed(() => Promise.all(clients.map(async c => {
+      const snapshot = await c.board(view);
+      const page = snapshot.history92.discover.voices;
+      const authors = new Set(snapshot.posts.filter(p=>page.ids.includes(p.id)).map(p=>p.author_id));
+      assert.equal(authors.size, 12);
+      assert.ok(page.next);
+    }))));
     writes.push(await timed(() => Promise.all(clients.map(c => c.submit({op:'seen'})))));
     const after = await seen(db, clients);
     assert.ok(after.every((value,i) => value > before[i]));
@@ -80,7 +88,7 @@ async function measure(db, clients, members, t) {
     return { median: ms(ordered[1]), max: ms(ordered.at(-1)) };
   };
   t.diagnostic(JSON.stringify({...size, clients:clients.length, rounds,
-    feedBatchMs:stats(feed), seenBatchMs:stats(writes)}));
+    feedBatchMs:stats(feed), discoverBatchMs:stats(discovery), seenBatchMs:stats(writes)}));
 }
 
 // Verify every table including the synthetic auth/session records. The digests

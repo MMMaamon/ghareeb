@@ -198,3 +198,57 @@ test('Reading signals require new consent, keep two flags only and are revoked',
  assert.equal((await reader.board()).safety67.opened92,true);
  await consent(false);await signal(true);assert.equal(await bits(),null);
 });
+
+test('93 | Private bookmarks survive an empty feed but never grant contact or cross a block',async t=>{
+  const {writer,reader,third,db}=await setup(t);
+  const mark=(user,member,enabled=true,status=200)=>
+    user.submit({op:'safety67',choice:'favorite93',member:member.id,enabled},status);
+  await mark(reader,writer);
+  await mark(reader,writer);
+  const feed=await reader.board();
+  assert.deepEqual(feed.safety67.favorites93,[writer.id]);
+  assert(feed.members.some(m=>m.id===writer.id));
+  assert(!feed.activity.some(a=>a.actor===writer.id));
+  assert.deepEqual((await writer.board()).safety67.favorites93,[]);
+  assert.deepEqual((await third.board()).safety67.favorites93,[]);
+  await mark(reader,writer,false);
+  assert.deepEqual((await reader.board()).safety67.favorites93,[]);
+  await mark(reader,writer);
+  await mark(writer,reader);
+  await writer.block(reader);
+  assert.equal(await db.prepare("SELECT count(*) n FROM g72_items WHERE kind='favorite93'").first('n'),0);
+  await mark(reader,writer,true,404);
+  await writer.submit({op:'block',member:reader.id,enabled:false});
+  assert.deepEqual((await reader.board()).safety67.favorites93,[]);
+});
+
+test('93 | Page distinct voices across a busy thread, preserving two contexts and excluding hidden turns',async t=>{
+  const {db,reader,writer,other,third,add}=await setup(t);
+  const one=await add(other),two=await add(third);
+  const before=await add(writer,'life',one);
+  const second=await add(writer,'life',two);
+  const authors=new Set([writer.id]);
+  for(let i=0;i<16;i++){
+    const id=randomUUID();
+    authors.add(id);
+    await db.prepare('INSERT INTO g47_members(id,account_key,avatar,tag,created_at) VALUES (?,?,?,?,?)')
+      .bind(id,'voice-'+i,1,4100+i,Date.now()-86400000).run();
+    await add({id},'life',one);
+  }
+  for(let i=0;i<490;i++)await add(third,'life',one);
+  authors.add(third.id);
+  const first=await view(reader,'discover'), page=first.history92.discover.voices;
+  assert.equal(page.ids.length,12);
+  assert.equal(page.quiet.length,11);
+  assert(page.next);
+  const last=await view(reader,'discover',{voices:page.next}), next=last.history92.discover.voices;
+  assert.equal(next.next,null);
+  assert(next.ids.includes(before)&&next.ids.includes(second));
+  const speakers=s=>new Set(s.posts.filter(p=>s.history92.discover.voices.ids.includes(p.id)).map(p=>p.author_id));
+  assert.equal(speakers(first).intersection(speakers(last)).size,0);
+  assert.deepEqual(speakers(first).union(speakers(last)),authors);
+  await writer.block(reader);
+  const blocked=await view(reader,'discover',{voices:page.next});
+  assert(!blocked.history92.discover.voices.ids.includes(before));
+  assert(!blocked.history92.discover.voices.ids.includes(second));
+});

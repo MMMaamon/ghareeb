@@ -526,6 +526,7 @@ void main() {
     expect(site.did('play').single, containsPair('mine', 2));
     expect(site.did('play').single, containsPair('guess', 1));
     expect(find.text('عرفته!'), findsOneWidget);
+    expect(find.text('توقّعت صح، واختيارك كان مختلف.'), findsOneWidget);
     expect(find.text('يمكن عنده سبب.'), findsOneWidget);
     expect(_fog(t).sky, 4);
     expect(_fog(t).figure, isNull);
@@ -534,6 +535,10 @@ void main() {
     await _tap(t, key('meet88-next'));
     await _round(t, 0, 1);
     expect(find.text('فاجئك.'), findsOneWidget);
+    expect(
+      find.text('اتّفقتوا في التصرّف، رغم إن توقّعك كان مختلف.'),
+      findsOneWidget,
+    );
     // This answer came without a reason.
     expect(key('why88-1'), findsNothing);
     expect(_fog(t).figure, 2);
@@ -547,6 +552,10 @@ void main() {
     await _tap(t, key('meet88-next'));
     expect(find.text('أفق 690206 مبقاش غريب'), findsOneWidget);
     expect(find.text('توقّعت ١ من ٣ · اتفقتوا في ١'), findsOneWidget);
+    await _tap(t, key('recap93-turn-1'));
+    expect(key('why88-1'), findsNothing);
+    await _tap(t, key('recap93-turn-0'));
+    expect(key('why88-0'), findsOneWidget);
     // What surprised the visitor is the first thing worth writing about.
     expect(find.text('ليه اخترت «${_choice(1, 0)}»؟'), findsOneWidget);
     // What is sent spoils nothing: no nickname, no situation, no answer.

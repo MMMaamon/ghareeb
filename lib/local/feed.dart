@@ -88,6 +88,7 @@ Map<String, Json> placeEvents70(Json view, String me) {
     if (update is Json &&
         update['scenario'] == scenario &&
         update['member'] == owner &&
+        mine?['quietResult93'] != true &&
         when(mine) != null) {
       // A late join or rejoin must not manufacture an unread past event.
       add(update, 'placeReturn', after: mine);

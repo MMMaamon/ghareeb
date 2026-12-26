@@ -123,6 +123,8 @@ extension LocalActions on LocalWorld {
       rows.add({..._actionRecord(), 'member': member});
     }
     if (!block) return;
+    safety67.remove('favorite93:$viewer:$member');
+    safety67.remove('favorite93:$member:$viewer');
     // New mutual follows must start a new conversation after unblocking.
     bool pair(Object? a, Object? b) =>
         (a == viewer && b == member) || (a == member && b == viewer);

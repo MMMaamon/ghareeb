@@ -284,7 +284,8 @@ function pushSocial73(env,c,p,published){
       if(!entry)return;
       identity=entry.id;quiet='quietReplies';
       if(p.op==='return70'){
-        for(const row of c.rows)if(row.kind==='roundAnswer'&&row.scope===p.scenario)recipients.add(row.actor);
+        quiet='quietWatch';
+        for(const row of c.rows)if(row.kind==='roundAnswer'&&row.scope===p.scenario&&!row.data.quietResult93)recipients.add(row.actor);
       }
       eligible=async id=>{
         const read={...c,me:id,visible:other=>c.members.has(other)&&!c.blocked(id,other),feed:{members:[],activity:[]}};

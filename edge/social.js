@@ -743,26 +743,54 @@ async function history92(db, viewer, params) {
       page(out,'items','g47_saved s JOIN g47_entries e ON s.post=e.id',
         `s.actor=?1 AND ${historyReadable92}`,[],'s.created_at',item.items);
     } else if(key==='discover'){
-      // Independent of the number of *stories* published since a conversation.
-      // Per speaker, reserve a second distinct discussion with another person.
-      read(`${ghScope} SELECT e.id,e.author_id,e.parent_id,e.reply_to,t.author_id AS partner
+      // Page people, not replies. A single busy thread cannot use up
+      // the page. Visibility applies before ranking and again at rendering.
+      const cursor=item.voices;
+      if(cursor!=null && (!Array.isArray(cursor)||cursor.length!==2||
+          !Number.isSafeInteger(cursor[0])))ghFail('gh_invalid');
+      const bound=cursor==null?'':'HAVING (MAX(stamp),author_id)<(?3,?4)';
+      const args=[Date.now()-30*86400000];
+      if(cursor!=null)args.push(cursor[0],ghId(cursor[1]));
+      read(`${ghScope}, eligible AS MATERIALIZED (
+        SELECT e.id,e.author_id,e.parent_id,e.reply_to,t.author_id AS partner,e.created_at AS stamp
         FROM g47_entries e JOIN g47_entries t ON t.id=COALESCE(e.reply_to,e.parent_id)
         WHERE e.parent_id IS NOT NULL AND e.author_id<>?1 AND e.author_id<>t.author_id
-        AND e.created_at>=?2 AND ${historyReadable92} AND ${ghVisible('t')}
-        ORDER BY e.created_at DESC,e.id DESC LIMIT 480`,[Date.now()-30*86400000],rows=>{
-          const pairs=new Map();
-          for (const row of rows) {
-            const pair=pairs.get(row.author_id);
-            if (!pair) pairs.set(row.author_id,[row]);
-            else if (pair.length===1 && pair[0].partner!==row.partner && pair[0].parent_id!==row.parent_id) pair.push(row);
-          }
-          for(const pair of [...pairs.values()].filter(p=>p.length===2).slice(0,16)){
-            for (const row of pair) {
-              ids.add(row.id);
-              if(row.reply_to)ids.add(row.reply_to);
-            }
-          }
-        });
+          AND e.created_at>=?2 AND ${historyReadable92} AND ${ghVisible('t')}
+          AND NOT EXISTS (SELECT 1 FROM g47_blocks b
+            WHERE (b.actor=e.author_id AND b.target=t.author_id) OR (b.target=e.author_id AND b.actor=t.author_id))
+      ), speakers AS MATERIALIZED (
+        SELECT author_id,MAX(stamp) AS latest,COUNT(*) AS turns FROM eligible
+        GROUP BY author_id ${bound} ORDER BY latest DESC,author_id DESC LIMIT 13
+      ), choices AS MATERIALIZED (
+        SELECT e.*,s.latest,s.turns,
+          ROW_NUMBER() OVER (PARTITION BY e.author_id ORDER BY stamp DESC,id DESC) AS pos
+        FROM speakers s JOIN eligible e ON e.author_id=s.author_id
+      ), samples AS MATERIALIZED (
+        SELECT a.author_id,a.latest,a.turns,a.id,
+          (SELECT b.id FROM choices b WHERE b.author_id=a.author_id
+           AND b.partner<>a.partner AND b.parent_id<>a.parent_id ORDER BY b.pos LIMIT 1) AS second,
+          (SELECT b.id FROM choices b WHERE b.author_id=a.author_id AND b.partner<>a.partner
+            ORDER BY b.pos LIMIT 1) AS other,
+          (SELECT b.id FROM choices b WHERE b.author_id=a.author_id AND b.parent_id<>a.parent_id
+            ORDER BY b.pos LIMIT 1) AS thread
+        FROM choices a WHERE a.pos=1
+      )
+      SELECT e.* FROM samples s JOIN choices e ON s.author_id=e.author_id
+      WHERE e.id IN (s.id,s.second,COALESCE(s.second,s.other),COALESCE(s.second,s.thread))
+      ORDER BY s.latest DESC,s.author_id DESC,e.pos`,args,rows=>{
+        const speakers=[...new Set(rows.map(row=>row.author_id))];
+        const page=new Set(speakers.slice(0,12));
+        const selected=rows.filter(row=>page.has(row.author_id));
+        const last=selected.at(-1);
+        for(const row of selected){
+          ids.add(row.id);
+          if(row.reply_to)ids.add(row.reply_to);
+        }
+        // Only IDs of public replies. Do not expose per-person counts.
+        out.voices={ids:selected.map(r=>r.id),
+          quiet:selected.filter(r=>r.turns<=2).map(r=>r.id),
+          next:speakers.length>page.size?[last.latest,last.author_id]:null};
+      });
     } else if(key.startsWith('person:')) {
       const person = ghId(key.slice(7));
       people.add(person);
@@ -788,6 +816,19 @@ async function history92(db, viewer, params) {
             ids.add(r.id);ids.add(r.prompt);if(r.answer)ids.add(r.answer);
           }
         });
+      // Keep explicit, self-authored changes of mind and shared turns
+      // discoverable when newer replies have pushed them off the first page.
+      read(`${ghScope}, ranked AS (
+        SELECT e.id,t.id AS prompt,ROW_NUMBER() OVER (PARTITION BY
+          CASE WHEN e.author_id=?1 OR t.author_id=?1 THEN 'shared' ELSE e.intent END
+          ORDER BY e.created_at DESC,e.id DESC) AS n
+        FROM g47_entries e JOIN g47_entries t ON t.id=COALESCE(e.reply_to,e.parent_id)
+        WHERE ((e.author_id=?2 AND (e.intent IN ('rethink','changed','disagree','support','relate')
+          OR t.author_id=?1)) OR (e.author_id=?1 AND t.author_id=?2))
+          AND ${historyReadable92} AND ${ghVisible('t')}
+      ) SELECT id,prompt FROM ranked WHERE n<=3`,[person],rows=>{
+        for(const r of rows){ids.add(r.id);ids.add(r.prompt);}
+      });
     } else if(key.startsWith('thread:')) {
       const root=ghId(key.slice(7));
       ids.add(root);
@@ -891,6 +932,9 @@ async function ghSnapshot(db, me, params) {
   }
   activity.sort((a, b) => b.created_at.localeCompare(a.created_at));
   for(const view of Object.values(archive.pages)){
+    if(view.voices){
+      for(const field of ['ids','quiet'])view.voices[field]=view.voices[field].filter(id=>byId.has(id));
+    }
     for(const field of ['posts','answers','items']){
       if(view[field])view[field].ids=view[field].ids.filter(id=>byId.has(id));
     }

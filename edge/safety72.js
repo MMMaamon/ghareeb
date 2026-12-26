@@ -351,6 +351,18 @@ async function reviewMetrics73(c,items) {
 
 async function safetyAction72(c,input) {
   const choice = input.choice;
+  if(choice==='favorite93'){
+    const target=ghId(input.member);
+    if(target===c.me || typeof input.enabled!=='boolean')ghFail('gh_invalid');
+    const id=c.me+'/'+target;
+    if(!input.enabled){c.remove('favorite93',id);return;}
+    if(!c.visible(target))ghFail('gh_missing',404);
+    const saved=c.rows.filter(r=>r.kind==='favorite93'&&r.actor===c.me);
+    if(saved.some(r=>r.target===target))return;
+    if(saved.filter(r=>c.visible(r.target)).length>=50)ghFail('gh_limit',429);
+    c.save({kind:'favorite93',id,actor:c.me,target,scope:target,data:{}});
+    return;
+  }
   if(choice==='journey75'){
     if(typeof input.enabled!=='boolean')ghFail('gh_invalid');
     if(!input.enabled)c.remove('journey75',c.me);

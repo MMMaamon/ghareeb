@@ -222,6 +222,7 @@ class _Conversations92 extends ConsumerStatefulWidget {
 
 class _ConversationsState92 extends ConsumerState<_Conversations92> {
   String? _anchor;
+  _Lens93 _lens = _Lens93.all;
   final _expanded = <String>{};
   bool _reported = false;
   ScrollPosition? _viewport;
@@ -266,7 +267,10 @@ class _ConversationsState92 extends ConsumerState<_Conversations92> {
 
   @override
   Widget build(BuildContext context) {
-    final examples = _moments92(widget.board, widget.person);
+    final groups = _lenses93(widget.board, widget.person);
+    if (groups.isEmpty) return const SizedBox.shrink();
+    final active = groups.containsKey(_lens) ? _lens : groups.keys.first;
+    final examples = groups[active]!;
     if (examples.isEmpty) return const SizedBox.shrink();
     if (!_reported &&
         examples.length > 1 &&
@@ -284,6 +288,16 @@ class _ConversationsState92 extends ConsumerState<_Conversations92> {
     );
     final now = examples[index];
     final next = examples[(index + 1) % examples.length];
+    final speaker = [
+      now.start,
+      now.response,
+      ?now.again,
+    ].lastWhere((entry) => entry.authorId == widget.person);
+    final root = speaker.parent ?? speaker.id;
+    final ask =
+        widget.board.entries[root]?.intent != PostIntent.listen &&
+        _community72(ref) &&
+        _canDiscussWith(widget.board, speaker);
     final c = Theme.of(context).colorScheme;
     Widget line(Entry e) {
       // A fixed line clamp could hide the second paragraph of a short
@@ -302,6 +316,8 @@ class _ConversationsState92 extends ConsumerState<_Conversations92> {
       final theirs = e.authorId == widget.person;
       final label = theirs
           ? widget.board.members[widget.person]!.name
+          : e.authorId == widget.board.me?.id
+          ? context.tr('أنت')
           : context.tr('الطرف التاني');
       return Container(
         margin: EdgeInsetsDirectional.only(
@@ -389,6 +405,26 @@ class _ConversationsState92 extends ConsumerState<_Conversations92> {
                   ),
               ],
             ),
+            if (groups.length > 1)
+              Wrap(
+                spacing: 6,
+                runSpacing: 2,
+                children: [
+                  for (final group in _Lens93.values)
+                    if (groups.containsKey(group))
+                      ChoiceChip(
+                        key: ValueKey('lens93-${group.name}'),
+                        showCheckmark: false,
+                        selected: active == group,
+                        label: Text(_lensTitle93(context, group)),
+                        onSelected: (_) => setState(() {
+                          _lens = group;
+                          _anchor = null;
+                          _expanded.clear();
+                        }),
+                      ),
+                ],
+              ),
             line(now.start),
             line(now.response),
             if (now.again case final last?) line(last),
@@ -406,6 +442,28 @@ class _ConversationsState92 extends ConsumerState<_Conversations92> {
                   ),
                   child: Text(context.tr('افتح النقاش كامل')),
                 ),
+                if (ask)
+                  TextButton(
+                    key: const ValueKey('moment-ask93'),
+                    onPressed: () {
+                      final state = ref.read(liveProvider);
+                      if (state.board == null ||
+                          state.busy ||
+                          state.offline ||
+                          !_circleAnchorMatches(state.board!, speaker) ||
+                          !_canDiscussWith(state.board!, speaker)) {
+                        return;
+                      }
+                      _composeLive(
+                        context,
+                        parent: root,
+                        replyTo: speaker.parent == null ? null : speaker.id,
+                        initialStyle: ReplyStyle.ask,
+                      );
+                    },
+                    child: Text(ReplyStyle.ask.label),
+                  ),
+                if (_community72(ref)) _Track93(root),
                 if (examples.length > 1)
                   FilledButton.tonal(
                     key: const ValueKey('moment-next92'),

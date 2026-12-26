@@ -204,6 +204,7 @@ function roundRead72(c, index, scenario) {
     if (canCompare && second71) {
       answer.second71 = { vote: second71.vote, why: second71.why, created_at: second71.created_at };
     }
+    if(row.actor===c.me && row.data.quietResult93===true)answer.quietResult93=true;
     answers.set(row.id, answer);
   }
   for (const note of group?.comments.sort((a, b) => a.created_at - b.created_at) ?? []) {
@@ -287,7 +288,7 @@ function roundView72(c) {
     }
     if (outcome) {
       view.returns[scenario] = outcome;
-      if (mine && outcome.created_at > ghDate(mine.created_at)) notify(outcome, 'placeReturn');
+      if (mine && !mine.data.quietResult93 && outcome.created_at > ghDate(mine.created_at)) notify(outcome, 'placeReturn');
     }
   }
 }
@@ -487,6 +488,15 @@ async function roundAction72(c, input) {
   if (input.op === 'return70') return roundReturn72(c, input, question, visible);
   if (input.op !== 'place69') ghFail('gh_invalid');
   const host = question?.actor;
+  if(input.task==='result93'){
+    const mine=visible?.mine;
+    if(!question||!mine||mine.id!==input.id||visible.outcome)ghFail('gh_missing',404);
+    if(typeof input.enabled!=='boolean')ghFail('gh_invalid');
+    const data={...mine.data};
+    if(input.enabled)delete data.quietResult93;else data.quietResult93=true;
+    c.save({...mine,data,updated_at:Math.max(c.now,mine.updated_at+1)});
+    return;
+  }
   if (input.task === 'delete') {
     if (host !== c.me) ghFail('gh_forbidden', 403);
     for (const row of [...c.rows]) {

@@ -189,6 +189,33 @@ extension LocalSafety67 on LocalWorld {
       throw const CommunityError('gh_session');
     }
     final op = data['choice'];
+    if (op == 'favorite93') {
+      final id = data['member'];
+      if (id is! String ||
+          id == viewer ||
+          !members.containsKey(id) ||
+          blocked(viewer, id)) {
+        throw const CommunityError('gh_missing');
+      }
+      final key = 'favorite93:$viewer:$id';
+      if (_actionEnabled(data)) {
+        if (safety67[key] != true &&
+            members.keys
+                    .where(
+                      (p) =>
+                          safety67['favorite93:$viewer:$p'] == true &&
+                          !blocked(viewer, p),
+                    )
+                    .length >=
+                50) {
+          throw const CommunityError('gh_limit');
+        }
+        safety67[key] = true;
+      } else {
+        safety67.remove(key);
+      }
+      return;
+    }
     if (_safetyPrefs69.contains(op)) {
       final key = '$op:$viewer';
       if (_actionEnabled(data)) {
@@ -354,6 +381,13 @@ extension LocalSafety67 on LocalWorld {
     }
     return {
       'examples': fictional,
+      'favorites93': [
+        for (final id in members.keys)
+          if (id != viewer &&
+              !blocked(viewer, id) &&
+              safety67['favorite93:$viewer:$id'] == true)
+            id,
+      ],
       'paused': _paused67(),
       for (final pref in _safetyPrefs69)
         pref: safety67['$pref:$viewer'] == true,
@@ -417,6 +451,11 @@ extension LocalSafety67 on LocalWorld {
     for (final pref in _safetyPrefs69) {
       safety67.remove('$pref:$owner');
     }
+    safety67.removeWhere(
+      (key, _) =>
+          key.startsWith('favorite93:$owner:') ||
+          (key.startsWith('favorite93:') && key.endsWith(':$owner')),
+    );
     publicKeys.remove(owner);
     seen.remove(owner);
     members.remove(owner);

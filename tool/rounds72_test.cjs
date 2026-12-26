@@ -188,3 +188,28 @@ test('account erasure drops dependent replies and retires a prompt without keepi
   assert.ok(!JSON.stringify(records).includes(owner.id));
   await peer.submit(draft,400);
 });
+
+test('93 | A participant controls their own result alert without losing the outcome or changing another answer',async t=>{
+  const {member}=await fixture(t);
+  const host=await member('author'), a=await member('first'), b=await member('peer');
+  const draft=question(), scenario=draft.id;
+  await host.submit(draft);
+  await a.submit(answer(scenario));
+  const id=(await a.board()).place69.rounds[scenario][0].id;
+  await b.submit({...answer(scenario),vote:0,why:'الأهم إنهم يتكلموا بهدوء'});
+  const set={op:'place69',task:'result93',scenario,id,enabled:false};
+  await b.submit(set,404);
+  await a.submit(set);
+  assert.equal((await a.board()).place69.rounds[scenario].find(r=>r.id===id).quietResult93,true);
+  assert(!JSON.stringify((await host.board()).place69).includes('quietResult93'));
+  assert(!JSON.stringify((await b.board()).place69).includes('quietResult93'));
+  await a.submit({...set,enabled:true});
+  assert(!JSON.stringify((await a.board()).place69).includes('quietResult93'));
+  await a.submit(set);
+  await host.submit({op:'return70',scenario,action:'اتكلمنا مع بعض وروحنا سوا',result:'اتصالحوا ورجعت صداقتهم'});
+  const [muted,active]=await Promise.all([a.board(),b.board()]);
+  assert.equal(muted.place69.returns[scenario].result,active.place69.returns[scenario].result);
+  assert(!events(muted).some(e=>e.kind==='placeReturn'));
+  assert(events(active).some(e=>e.kind==='placeReturn'));
+  await a.submit(set,404);
+});

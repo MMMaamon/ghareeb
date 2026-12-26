@@ -476,6 +476,7 @@ class _PersonState91 extends ConsumerState<_Person91> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 _face(context, state, self, favourite),
+                if (_community72(ref)) _ProfilePlace70(person: person),
                 _Conversations92(
                   board: widget.board,
                   person: person,
@@ -601,6 +602,7 @@ class _PersonState91 extends ConsumerState<_Person91> {
                       ),
                     ] else ...[
                       _Follow(memberId: person),
+                      if (_community72(ref)) _BookmarkPerson93(person),
                       if (talks)
                         FilledButton.tonalIcon(
                           key: const ValueKey('live-profile-chat'),

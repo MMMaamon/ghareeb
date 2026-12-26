@@ -367,13 +367,23 @@ class _HelloState90 extends ConsumerState<_Hello90> {
         rounds.where((r) => r['guess'] != r['truth']).firstOrNull ??
         rounds.first;
     final alike = rounds.where((r) => r['mine'] == r['truth']).firstOrNull;
+    final different = rounds.where((r) => r['mine'] != r['truth']).firstOrNull;
     return [
       context.tr('ليه اخترت «{0}»؟', [choice(surprise)]),
       if (alike != null)
         context.tr('أنا كمان كنت هختار «{0}». حصل معاك قبل كده؟', [
           choice(alike),
         ]),
-      context.tr('إيه أكتر حاجة شاغلاك الأيام دي؟'),
+      if (different != null)
+        context.tr('أنا اخترت «{0}» وإنت «{1}». إيه اللي فرق معاك؟', [
+          context.tr(
+            placeRounds69[different['scene']]!.choices[different['mine']
+                as int],
+          ),
+          choice(different),
+        ])
+      else
+        context.tr('إيه أكتر حاجة شاغلاك الأيام دي؟'),
     ];
   }
 

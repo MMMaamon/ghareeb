@@ -116,6 +116,7 @@ class _PlaceState69 extends ConsumerState<_Place69> {
   final _scroll = ScrollController();
   late String current = widget.start;
   late int? choice = widget.choice;
+  int _sort93 = 0;
   bool reveal = false, sending = false, writing = false;
   (String, String)? preview;
   String? error;
@@ -154,6 +155,7 @@ class _PlaceState69 extends ConsumerState<_Place69> {
     if (_scroll.hasClients) _scroll.jumpTo(0);
     setState(() {
       current = key;
+      _sort93 = 0;
       choice = null;
       writing = false;
       preview = null;
@@ -332,6 +334,34 @@ class _PlaceState69 extends ConsumerState<_Place69> {
     final c = Theme.of(context).colorScheme;
     final read = author || rows.isNotEmpty || quiet != null;
     final own = rows.where((r) => r['member'] == widget.viewer).firstOrNull;
+    // Two open answers can have different actions behind the same last option.
+    final vote = own?['vote'] ?? quiet;
+    final mine = vote == options.length - 1 ? null : vote;
+    // Filter only the answers on screen. The poll and its totals are unchanged.
+    final order = <int, String>{
+      0: context.tr('الكل'),
+      if (mine != null &&
+          rows.any((r) => r['vote'] == mine && r['member'] != widget.viewer))
+        1: context.tr('نفس اختياري'),
+      if (mine != null && rows.any((r) => r['vote'] != mine))
+        2: context.tr('اختيار مختلف'),
+      if (rows.any(
+        (r) =>
+            r['second71'] != null &&
+            (r['second71'] as Json)['vote'] != r['vote'],
+      ))
+        3: context.tr('غيّروا اختيارهم'),
+    };
+    final sort = order.containsKey(_sort93) ? _sort93 : 0;
+    final visible = rows.where(
+      (r) => switch (sort) {
+        1 => r['vote'] == mine,
+        2 => r['vote'] != mine,
+        3 =>
+          r['second71'] != null && (r['second71'] as Json)['vote'] != r['vote'],
+        _ => true,
+      },
+    );
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     final now = dailyRound75(DateTime.now());
     final featured = officialRounds75.containsKey(current);
@@ -369,6 +399,7 @@ class _PlaceState69 extends ConsumerState<_Place69> {
           ],
           if (detail != null) ...[
             const SizedBox(height: 12),
+            if (own != null && own['sample'] != true) _Decision93(own, options),
             _Detail71(
               detail,
               decide:
@@ -381,6 +412,25 @@ class _PlaceState69 extends ConsumerState<_Place69> {
           ],
           if (custom != null) ...[
             const SizedBox(height: 12),
+            if (own != null &&
+                own['sample'] != true &&
+                _conclusion70(state, current) == null)
+              SwitchListTile.adaptive(
+                key: const ValueKey('place-result93'),
+                contentPadding: EdgeInsets.zero,
+                value: own['quietResult93'] != true,
+                title: Text(context.tr('بلّغني لما صاحب الموقف يحكي اللي حصل')),
+                subtitle: state.safety67['quietWatch'] == true
+                    ? Text(context.tr('تحديثات النقاشات مكتومة في الإعدادات'))
+                    : null,
+                onChanged: sending || state.offline || state.busy
+                    ? null
+                    : (enabled) => _send({
+                        'task': 'result93',
+                        'id': own['id'],
+                        'enabled': enabled,
+                      }),
+              ),
             _PlaceReturn70(scenario: current),
           ],
         ],
@@ -412,7 +462,23 @@ class _PlaceState69 extends ConsumerState<_Place69> {
                 ),
                 const SizedBox(height: 12),
               ],
-              for (final row in rows) ...[
+              if (order.length > 1 && rows.length > 1) ...[
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final item in order.entries)
+                      ChoiceChip(
+                        key: ValueKey('place-filter93-${item.key}'),
+                        label: Text(item.value),
+                        showCheckmark: false,
+                        selected: sort == item.key,
+                        onSelected: (_) => setState(() => _sort93 = item.key),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+              ],
+              for (final row in visible) ...[
                 _answer(state, row, rows, c, options, host),
                 const SizedBox(height: 12),
               ],
@@ -1078,7 +1144,8 @@ class _PlaceState69 extends ConsumerState<_Place69> {
     Json? ballots,
   ) {
     final own = rows.where((r) => r['member'] == widget.viewer).firstOrNull;
-    final mine = own?['vote'] as int? ?? ballots?['mine'] as int?;
+    final vote = own?['vote'] as int? ?? ballots?['mine'] as int?;
+    final mine = vote == options.length - 1 ? null : vote;
     final reasons = <String>{};
     final speakers = <Object?>{};
     if (mine != null) {
@@ -1163,7 +1230,7 @@ class _PlaceState69 extends ConsumerState<_Place69> {
                   ? context.tr('{0}%', [number(tally.shares[index])])
                   : number(tally.counts[index]),
               total == 0 ? 0 : tally.counts[index] / total,
-              index == mine,
+              index == vote,
               c,
             ),
           if (reasons.length == 2)
